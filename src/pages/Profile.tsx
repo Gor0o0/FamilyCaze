@@ -48,6 +48,18 @@ function Activity() {
   return <WindowPanel title="Recent Activity" className="activity-window"><div className="activity-list">{rows.map((row,i)=><div className="activity-row" key={i}><span>{row.icon}</span><b>{row.label}</b><strong className={row.win?'win':''}>{row.amount}</strong><small>{row.time}</small></div>)}</div><div className="mock-caption">Recent activity · demo</div></WindowPanel>
 }
 
+function DailyLogin() {
+  return <WindowPanel title="Daily Login" className="daily-login-window"><div className="login-days">{['✓','🎁','🎁','🎁','🎁','🎁','🎁'].map((gift,i)=><div className={i===0?'claimed':''} key={i}><span>{gift}</span><small>Day {i+1}</small></div>)}</div></WindowPanel>
+}
+
+function DailyTasks() {
+  return <WindowPanel title="Daily Tasks" className="daily-tasks-window" action={<a className="text-action" href="/tasks">View all ›</a>}><div className="daily-task-list">{[['Play any game (0/1)','+100'],['Win 3 rounds (0/3)','+250'],['Spin the Daily Wheel (0/1)','+50']].map(([task,reward])=><div key={task}><span className="task-check"/><b>{task}</b><strong>🪙 {reward}</strong></div>)}</div></WindowPanel>
+}
+
+function NewsPanel() {
+  return <WindowPanel title="News & Updates" className="news-window" action={<a className="text-action" href="/events">View all ›</a>}><div className="news-items"><div><span>❄️</span><b>Winter Event is now live!</b><small>Today</small></div><div><span>🎁</span><b>New avatar frames in the Shop</b><small>Yesterday</small></div><div><span>🎮</span><b>Mahjong Solitaire added</b><small>Nov 25</small></div></div></WindowPanel>
+}
+
 function SeasonBanner() {
   return <div className="season-banner"><div className="banner-cat">🐱</div><div><small>SEASON 03 · CASINO NIGHTS</small><strong>LUCK LOOKS GOOD ON YOU</strong><span>Collect your next lucky moment</span></div><button>Explore event <ChevronRight size={16}/></button><div className="banner-orbit">✦　♛　✧</div></div>
 }
@@ -55,6 +67,6 @@ function SeasonBanner() {
 export default function Profile() {
   return <div className="profile-page"><div className="profile-grid">
     <div className="main-column"><ProfileOverview/><div className="middle-grid"><Statistics/><div className="middle-stack"><Achievements/><Favorites/></div></div><SeasonBanner/></div>
-    <div className="side-column"><ProfileDecor/><Collections/><Activity/><button className="message-card"><Mail size={16}/><span><b>Mailbox</b><small>3 unread messages</small></span><span className="mail-unread">3</span></button></div>
+    <div className="side-column"><DailyLogin/><DailyTasks/><div className="profile-promo"><span className="sprite-art sprite-slot"/><div><small>LUCKY MOMENT</small><b>Try your luck in Slots!</b></div></div><div className="profile-promo winter"><span className="sprite-art sprite-rocket"/><div><small>SEASONAL EVENT</small><b>Winter Event · Now Live!</b></div></div><NewsPanel/><ProfileDecor/><Collections/><Activity/><button className="message-card"><Mail size={16}/><span><b>Mailbox</b><small>3 unread messages</small></span><span className="mail-unread">3</span></button></div>
   </div><div className="profile-note"><Sparkles size={13}/> Profile preview · all balances and statistics shown are demo values.</div></div>
 }
