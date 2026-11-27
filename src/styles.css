@@ -92,3 +92,29 @@ a { color: inherit; text-decoration: none; }
 .sprite-art{display:inline-block;flex:0 0 auto;width:88px;height:88px;background-image:url('/assets/pixel-icons-sheet.png');background-repeat:no-repeat;background-size:300% 300%;image-rendering:pixelated;background-position:0 0;filter:drop-shadow(0 4px 1px #430d2480)}
 .sprite-slot{background-position:0 0}.sprite-cards{background-position:50% 0}.sprite-roulette{background-position:100% 0}.sprite-dice{background-position:0 50%}.sprite-wheel{background-position:50% 50%}.sprite-rocket{background-position:100% 50%}.sprite-mine{background-position:0 100%}.sprite-mahjong{background-position:50% 100%}.sprite-cat{background-position:100% 100%}
 .game-art{background-image:linear-gradient(135deg,#ffe6a0,#d44761 48%,#59152f),repeating-linear-gradient(0deg,#ffffff14 0 2px,transparent 2px 4px);background-blend-mode:normal}.game-art .sprite-art{width:112px;height:112px;filter:drop-shadow(0 3px 1px #471029)}.game-art:hover .sprite-art{transform:scale(1.08);transition:transform .16s steps(3)}.lobby-hero>.sprite-art{width:108px;height:108px}.game-mascot{width:124px;height:124px;margin:8px auto -20px}.profile-promo>.sprite-art{width:65px;height:65px}.window-title{background-image:linear-gradient(180deg,#a91e42,#68102b),repeating-linear-gradient(90deg,transparent 0 6px,#ffffff0c 6px 8px);background-blend-mode:normal}.window-title>span>svg{filter:drop-shadow(1px 1px 0 #7b263c)}.desktop-shell{background-image:repeating-linear-gradient(0deg,#6d19320a 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#6d193206 0 1px,transparent 1px 4px)}.window{position:relative}.window:after{content:"";position:absolute;inset:36px 0 0;pointer-events:none;opacity:.12;background-image:radial-gradient(#9a3350 0.7px,transparent .8px);background-size:5px 5px;mix-blend-mode:multiply}.window>*{position:relative;z-index:1}.game-symbols{image-rendering:pixelated;border-style:ridge}.profile-avatar{image-rendering:pixelated}
+/* Catalog-specific sprite frame atlas */
+.sprite-art{background-image:url('/assets/catalog-game-icons.png')}
+.sprite-poker{background-position:0 50%}.sprite-dice{background-position:50% 50%}.sprite-wheel{background-position:100% 50%}.sprite-rocket{background-position:100% 50%}
+.game-art{height:132px;overflow:visible;border:0;border-radius:0;background:none;position:relative}
+.game-art:after{content:'♥';position:absolute;right:10px;top:8px;width:25px;height:24px;display:grid;place-items:center;border:2px solid #fff1f3;border-radius:6px;background:linear-gradient(#ff9cb1,#d43c60);color:#fff5f0;font-size:18px;line-height:1;text-shadow:0 1px #9c2143;box-shadow:0 2px #6a1632;transform:rotate(7deg)}
+.game-art .sprite-art{width:132px;height:132px;filter:drop-shadow(0 3px 1px #471029)}
+.game-art:hover .sprite-art{transform:scale(1.04);transition:transform .16s steps(3)}
+.game-catalog{grid-template-columns:repeat(5,minmax(130px,1fr));gap:8px}.favorite-toggle{color:#df4163}.favorite-toggle svg{stroke-width:2.7}.game-art:after{display:none}
+@media(max-width:1240px){.game-catalog{grid-template-columns:repeat(3,minmax(150px,1fr))}}
+@media(max-width:1050px){.game-catalog{grid-template-columns:repeat(2,minmax(150px,1fr))}}
+@media(max-width:560px){.game-catalog{grid-template-columns:1fr}}
+/* Chunky, hand-drawn pixel badges for the left navigation */
+.nav-link{gap:9px;min-height:40px;padding:5px 9px}.nav-pixel-icon{display:block;flex:0 0 32px;width:32px;height:32px;background-image:url('/assets/navigation-icons.png');background-size:400% 400%;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #fff5ea);transition:transform .12s steps(2)}.nav-link:hover .nav-pixel-icon{transform:translateY(-1px) scale(1.06)}
+.nav-icon-profile{background-position:0 0}.nav-icon-casino{background-position:33.333% 0}.nav-icon-rooms{background-position:66.666% 0}.nav-icon-friends{background-position:100% 0}
+.nav-icon-mailbox{background-position:0 33.333%}.nav-icon-inventory{background-position:33.333% 33.333%}.nav-icon-shop{background-position:66.666% 33.333%}.nav-icon-battle-pass{background-position:100% 33.333%}
+.nav-icon-events{background-position:0 66.666%}.nav-icon-leaderboard{background-position:33.333% 66.666%}.nav-icon-tasks{background-position:66.666% 66.666%}.nav-icon-settings{background-position:100% 66.666%}
+.nav-icon-premium{background-position:0 100%}.nav-icon-achievements{background-position:33.333% 100%}
+.nav-link svg{display:none}.nav-link.active .nav-pixel-icon{filter:drop-shadow(0 1px 0 white) drop-shadow(0 0 2px #ffb94e)}
+/* Header illustration layer and truly transparent navigation sprites */
+.topbar{background-image:linear-gradient(90deg,#4b0d2b55,#230b2533),url('/assets/header-city-background.png');background-repeat:no-repeat;background-size:100% 100%,100% 300%;background-position:center,center 70%;overflow:hidden}
+.topbar:before{display:none}.brand-lockup,.page-heading,.header-right{position:relative;z-index:2}.header-mascot{position:absolute;z-index:1;left:33%;bottom:-5px;width:170px;height:138px;object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 3px 1px #31081b)}
+.nav-pixel-icon{background-image:url('/assets/navigation-icons.png');background-color:transparent}
+@media(max-width:1160px){.header-mascot{left:29%;width:140px;height:118px}}
+@media(max-width:900px){.header-mascot{left:29%;width:118px;height:98px;opacity:.92}}
+@media(max-width:760px){.header-mascot{display:none}.topbar{background-size:100% 100%,100% 300%;background-position:center,center 70%}}
+@media(max-width:1160px){.header-mascot{left:24%;width:140px;height:118px}}

@@ -23,6 +23,7 @@ export default function Shell() {
   return <div className="desktop-shell">
     <header className="topbar">
       <div className="brand-lockup"><img src="/assets/caze-logo.png" alt="Caze.exe"/><div className="brand-copy"><strong>Caze.exe</strong><span>Your Lucky Place on the Internet!</span></div></div>
+      <img className="header-mascot" src="/assets/mascot-cat.png" alt="Caze.exe lucky cat mascot"/>
       <div className="page-heading"><strong>{location.pathname === '/profile' ? 'Welcome back to' : title}</strong><span>{location.pathname === '/profile' ? 'Caze.exe! ♥' : '♥ Your Lucky Place on the Internet! ♥'}</span></div>
       <div className="header-right">
         <button className="currency-chip"><span className="coin-icon">C</span><b>12,580</b><Plus size={15}/></button>
@@ -35,7 +36,7 @@ export default function Shell() {
     <div className="shell-body">
       <aside className="sidebar">
         <div className="sidebar-heading"><span>Navigation</span><span className="checker">▥</span></div>
-        <nav>{navItems.map(({label,path,icon:Icon,badge})=><NavLink key={path} to={path} className={({isActive})=>`nav-link ${isActive?'active':''}`}><Icon size={19} strokeWidth={2.2}/><span>{label}</span>{badge&&<b className="nav-badge">{badge}</b>}</NavLink>)}</nav>
+        <nav>{navItems.map(({label,path,badge})=><NavLink key={path} to={path} className={({isActive})=>`nav-link ${isActive?'active':''}`}><span className={`nav-pixel-icon nav-icon-${path.slice(1).replaceAll('/','-')}`} aria-hidden="true"/><span>{label}</span>{badge&&<b className="nav-badge">{badge}</b>}</NavLink>)}</nav>
         <NavLink to="/premium" className="premium-promo"><Crown size={29} fill="currentColor"/><strong>Get Premium!</strong><span>Exclusive perks <b>›</b></span><Sparkles className="promo-sparkle" size={17}/></NavLink>
         <div className="sidebar-foot"><CircleHelp size={14}/> Help center <span>v0.9.2</span></div>
       </aside>
