@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, ChevronDown, CircleHelp, Crown, Mail, Minus, Monitor, Plus, Sparkles, X } from 'lucide-react'
+import { Bell, ChevronDown, CircleHelp, Crown, Gem, Mail, Minus, Monitor, Plus, Sparkles, X } from 'lucide-react'
 import { navItems } from '../data'
 
 const titles: Record<string, string> = {
@@ -27,6 +27,7 @@ export default function Shell() {
       <div className="page-heading"><strong>{location.pathname === '/profile' ? 'Welcome back to' : title}</strong><span>{location.pathname === '/profile' ? 'Caze.exe! ♥' : '♥ Your Lucky Place on the Internet! ♥'}</span></div>
       <div className="header-right">
         <button className="currency-chip"><span className="coin-icon">C</span><b>12,580</b><Plus size={15}/></button>
+        {location.pathname === '/casino' && <button className="gem-chip"><Gem size={16} fill="currentColor"/><b>320</b><Plus size={14}/></button>}
         <button className="xp-chip"><span>✦</span><b>Level 42</b></button>
         <NavLink className="header-icon" to="/mailbox" aria-label="Mailbox"><Mail/><i>3</i></NavLink>
         <button className="header-icon" aria-label="Notifications"><Bell/></button>
