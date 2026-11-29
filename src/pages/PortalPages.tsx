@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Archive, ArrowLeft, Award, Bell, Check, CheckCircle2, ChevronRight, CircleHelp,
@@ -24,10 +24,11 @@ function StatusPill({ children, tone = '' }: { children: ReactNode; tone?: strin
 }
 
 const roomRows = [
-  { name: 'Cherry Lounge', game: 'Slots', id: 'cherry-lounge', players: '3 / 6', privacy: 'Public', status: 'Waiting' },
-  { name: 'Moonlight Mahjong', game: 'Mahjong', id: 'moonlight-mahjong', players: '2 / 4', privacy: 'Public', status: 'In game' },
-  { name: 'Lucky Dice Club', game: 'Dice', id: 'lucky-dice-club', players: '5 / 8', privacy: 'Public', status: 'Waiting' },
-  { name: 'Velvet Table', game: 'Poker', id: 'velvet-table', players: '4 / 6', privacy: 'Friends', status: 'Waiting' },
+  { name: 'Blackjack Club', game: 'Blackjack', id: 'blackjack-club', icon: 'blackjack', players: '4 / 6', privacy: 'Public', status: 'Waiting', host: 'VelvetRose', mode: 'Classic', chat: true, owner: true },
+  { name: 'Late Night Poker', game: 'Poker', id: 'late-night-poker', icon: 'poker', players: '5 / 8', privacy: 'Public', status: 'Waiting', host: 'BearDude', mode: 'High Stakes', chat: true },
+  { name: 'Roulette x10', game: 'Roulette', id: 'roulette-x10', icon: 'roulette', players: '2 / 6', privacy: 'Public', status: 'Waiting', host: 'LustDealer', mode: 'Quick', chat: true, history: true },
+  { name: 'Dice & Chill ♡', game: 'Dice', id: 'dice-and-chill', icon: 'dice', players: '3 / 5', privacy: 'Friends Only', status: 'Waiting', host: 'VexRogue', mode: 'Classic', chat: false, invite: true },
+  { name: 'Highflyers', game: 'Crash', id: 'highflyers', icon: 'rocket', players: '6 / 8', privacy: 'Public', status: 'In Game', host: 'WolfyAce', mode: 'Quick', chat: true },
 ]
 
 function RoomsPage() {
@@ -35,27 +36,80 @@ function RoomsPage() {
   const [tab, setTab] = useState('Public Rooms')
   const [search, setSearch] = useState('')
   const [game, setGame] = useState('All games')
-  const [creating, setCreating] = useState(false)
-  const [roomName, setRoomName] = useState('')
-  const filteredRooms = roomRows.filter(room => (tab !== 'My Rooms' || room.id === 'cherry-lounge') && (tab !== 'Invites' || room.id === 'velvet-table') && room.name.toLowerCase().includes(search.toLowerCase()) && (game === 'All games' || room.game === game))
-  return <>
-    <PortalHeading eyebrow="PLAY TOGETHER" title="Game Rooms" description="Find a friendly table, invite friends, and play together." icon="🎮"/>
-    <div className="portal-toolbar"><Tabs options={['Public Rooms', 'My Rooms', 'Invites', 'History']} value={tab} onChange={setTab}/><div className="portal-toolbar-actions"><label className="portal-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a room…"/></label><select aria-label="Filter by game" value={game} onChange={event => setGame(event.target.value)}><option>All games</option>{['Slots', 'Mahjong', 'Dice', 'Poker'].map(item => <option key={item}>{item}</option>)}</select><button className="portal-create-button" onClick={() => setCreating(!creating)}><Plus size={15}/> Create Room</button></div></div>
-    {creating && <form className="portal-create-room" onSubmit={event => { event.preventDefault(); navigate('/rooms/' + (roomName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'my-room')) }}><label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} placeholder="Friday night table"/></label><label>Game<select><option>Slots</option><option>Blackjack</option><option>Roulette</option><option>Poker</option><option>Dice</option><option>Mahjong</option></select></label><label>Privacy<select><option>Public</option><option>Friends only</option></select></label><button type="submit">Create demo room <ChevronRight size={15}/></button></form>}
-    <div className="rooms-layout"><section className="portal-panel"><div className="portal-panel-title"><h2><Users size={16}/> {tab}</h2><small>{filteredRooms.length} rooms</small></div><div className="room-list">{filteredRooms.length ? filteredRooms.map(room => <article className="room-row" key={room.id}><span className="room-game-icon">{room.game === 'Mahjong' ? '🀄' : room.game === 'Poker' ? '♠' : room.game === 'Dice' ? '🎲' : '🍒'}</span><div className="room-row-main"><b>{room.name}</b><span>{room.game} · {room.privacy} · <i className={room.status === 'Waiting' ? 'online' : ''}>{room.status}</i></span></div><span className="room-player-count"><Users size={13}/>{room.players}</span><button onClick={() => navigate('/rooms/' + room.id)}>{room.status === 'Waiting' ? 'Join room' : 'View room'} <ChevronRight size={14}/></button></article>) : <div className="portal-empty">No rooms match these filters. Try another game or create a room.</div>}</div></section><aside className="portal-panel room-side-panel"><h2><Sparkles size={16}/> Room guide</h2><p>Rooms are local previews. Presence, chat, invites and multiplayer sessions are not connected to a server.</p><div className="room-guide-line"><span>1</span><b>Choose a game</b></div><div className="room-guide-line"><span>2</span><b>Invite your friends</b></div><div className="room-guide-line"><span>3</span><b>Ready up together</b></div><Link className="portal-secondary-link" to="/casino">Browse games <ChevronRight size={14}/></Link></aside></div>
-  </>
+  const [mode, setMode] = useState('All modes')
+  const [withFriends, setWithFriends] = useState(false)
+  const [withChat, setWithChat] = useState(false)
+  const [roomName, setRoomName] = useState("Goro's Table")
+  const [newRoomGame, setNewRoomGame] = useState('Poker')
+  const [privacy, setPrivacy] = useState('Friends Only')
+  const [maxPlayers, setMaxPlayers] = useState(6)
+  const [chatEnabled, setChatEnabled] = useState(true)
+  const [password, setPassword] = useState('')
+  const filteredRooms = roomRows.filter(room => (tab !== 'My Rooms' || room.owner) && (tab !== 'Invites' || room.invite) && (tab !== 'History' || room.history) && room.name.toLowerCase().includes(search.toLowerCase()) && (game === 'All games' || room.game === game) && (mode === 'All modes' || room.mode === mode) && (!withFriends || room.privacy === 'Friends Only') && (!withChat || room.chat))
+  const submitRoom = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const safeName = roomName.trim() || "Goro's Table"
+    const roomId = safeName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'goros-table'
+    navigate('/rooms/' + roomId, { state: { name: safeName, game: newRoomGame, privacy, players: `1 / ${maxPlayers}`, chat: chatEnabled, password: Boolean(password) } })
+  }
+  return <div className="rooms-reference-page">
+    <main className="rooms-reference-main">
+      <section className="rooms-showcase">
+        <div className="rooms-wolf-art" style={characterImageStyle(gameCharacters.poker)}><span>♠</span><div><small>ROOM HOST</small><b>Wolf Monocle</b></div></div>
+        <section className="rooms-center-panel">
+          <header className="rooms-title-banner"><div><small>PLAY TOGETHER</small><h1>Game Rooms</h1><p>Create your own room,<br/>invite friends and play together! ♡</p></div><span>🎮</span><i>✦　♛　✦</i></header>
+          <div className="rooms-reference-tabs"><Tabs options={['Public Rooms', 'My Rooms', 'Invites', 'History']} value={tab} onChange={setTab}/></div>
+          <div className="rooms-filter-bar">
+            <select aria-label="Filter rooms by game" value={game} onChange={event => setGame(event.target.value)}><option>All games</option>{['Blackjack', 'Poker', 'Roulette', 'Dice', 'Crash'].map(item => <option key={item}>{item}</option>)}</select>
+            <select aria-label="Filter rooms by mode" value={mode} onChange={event => setMode(event.target.value)}><option>All modes</option>{['Classic', 'High Stakes', 'Quick'].map(item => <option key={item}>{item}</option>)}</select>
+            <label><input type="checkbox" checked={withFriends} onChange={event => setWithFriends(event.target.checked)}/> With Friends</label>
+            <label><input type="checkbox" checked={withChat} onChange={event => setWithChat(event.target.checked)}/> With Chat</label>
+            <label className="rooms-search"><Search size={14}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search room..."/></label>
+          </div>
+          <section className="rooms-public-panel">
+            <header><b><Users size={14}/>{tab}</b><small>{filteredRooms.length} rooms</small></header>
+            <div className="rooms-reference-list">{filteredRooms.length ? filteredRooms.map(room => <article className="rooms-reference-row" key={room.id}>
+              <div className="rooms-row-art"><img src={'/assets/game-art/' + room.icon + '.png'} alt=""/><b>{room.game}</b></div>
+              <div className="rooms-row-copy"><b>{room.name}</b><small><Crown size={12}/>{room.host}</small></div>
+              <span className="rooms-row-players"><Users size={14}/>{room.players}</span>
+              <span className={'rooms-row-privacy ' + (room.privacy === 'Public' ? 'public' : '')}>{room.privacy === 'Friends Only' ? '🔒 Friends' : 'Public'}</span>
+              <button className="rooms-row-chat" aria-label="Room chat">💬</button><span className="rooms-row-signal">▂▄▆</span>
+              <button className="rooms-row-join" onClick={() => navigate('/rooms/' + room.id)}>{room.status === 'Waiting' ? 'Join' : 'View'} <ChevronRight size={14}/></button>
+            </article>) : <div className="rooms-empty-state">No rooms match these filters. Try another game or mode.</div>}</div>
+          </section>
+        </section>
+      </section>
+      <section className="rooms-create-banner"><span className="rooms-banner-dice">🎲</span><span className="rooms-banner-crown">👑</span><div><h2>Create, Invite,<br/>Play!</h2></div><p>Your own rooms.<br/>Your rules.<br/>More fun together!</p><span className="rooms-banner-chair">🂡</span></section>
+    </main>
+    <aside className="rooms-reference-rail">
+      <section className="rooms-rail-panel rooms-create-panel"><header><span>★ Create Room</span></header><form onSubmit={submitRoom}>
+        <label>Game<select value={newRoomGame} onChange={event => setNewRoomGame(event.target.value)}>{['Poker', 'Blackjack', 'Roulette', 'Dice', 'Crash'].map(item => <option key={item}>{item}</option>)}</select></label>
+        <label>Room Name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={32}/></label>
+        <label>Max Players<span className="rooms-player-stepper"><button type="button" aria-label="Decrease max players" onClick={() => setMaxPlayers(Math.max(2, maxPlayers - 1))}>‹</button><b>{maxPlayers}</b><button type="button" aria-label="Increase max players" onClick={() => setMaxPlayers(Math.min(12, maxPlayers + 1))}>›</button></span></label>
+        <label>Privacy<select value={privacy} onChange={event => setPrivacy(event.target.value)}><option>Public</option><option>Friends Only</option></select></label>
+        <label className="rooms-create-check"><input type="checkbox" checked={chatEnabled} onChange={event => setChatEnabled(event.target.checked)}/> Enable Chat</label>
+        <label className="rooms-password-field">Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Optional"/></label>
+        <button className="rooms-create-submit" type="submit"><Sparkles size={15}/> Create Room</button>
+      </form></section>
+      <section className="rooms-rail-panel rooms-info-panel"><header><span>★ Room Info</span></header><div className="rooms-info-body"><span className="rooms-info-game-art"><img src={'/assets/game-art/' + ({ Poker:'poker', Blackjack:'blackjack', Roulette:'roulette', Dice:'dice', Crash:'rocket' } as Record<string,string>)[newRoomGame] + '.png'} alt=""/></span><div><b>{newRoomGame}</b><p>{newRoomGame === 'Poker' ? "Classic Texas Hold'em. Play with friends or join public tables!" : `Join a ${newRoomGame} room, invite your friends and play together!`}</p></div><span className="rooms-info-cards">🂡♥</span></div></section>
+      <section className="rooms-rail-panel rooms-online-panel"><header><span>★ Online Friends (12)</span><Link to="/friends">View All »</Link></header><div>{[['VelvetRose','In Room','🎮'],['BearDude','In Game','🎮'],['LustDealer','Online',''],['WolfyAce','Online','']].map(([name,status,icon],index) => <article key={name}><span className={'rooms-friend-avatar avatar-' + index}>{name.slice(0,1)}</span><i /><b>{name}</b><small>{status} {icon}</small><button aria-label={'Message ' + name}>▢</button></article>)}</div></section>
+    </aside>
+  </div>
 }
 
 function RoomLobbyPage() {
   const { roomId = 'demo-room' } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const roomMeta = location.state as { name?: string; game?: string; privacy?: string; players?: string } | null
   const [ready, setReady] = useState(false)
   const [invited, setInvited] = useState(false)
-  const roomName = roomRows.find(room => room.id === roomId)?.name ?? roomId.split('-').map(part => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ')
+  const roomName = roomMeta?.name ?? roomRows.find(room => room.id === roomId)?.name ?? roomId.split('-').map(part => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ')
+  const roomGame = roomMeta?.game ?? roomRows.find(room => room.id === roomId)?.game ?? 'Slots'
   const players = ['GoroSeracapo', 'MimiStardust', ...(invited ? ['LuckyWolf'] : []), 'Open seat']
   return <>
     <PortalHeading eyebrow="ROOM LOBBY" title={roomName} description="Get settled, invite friends, and mark yourself ready." icon="🌙"/>
-    <div className="room-lobby-layout"><section className="portal-panel"><div className="portal-panel-title"><h2><Users size={16}/> Players</h2><StatusPill tone="green">{players.filter(player => player !== 'Open seat').length} online</StatusPill></div><div className="room-player-grid">{players.map((player, index) => <article className={'room-player-card ' + (player === 'Open seat' ? 'empty-seat' : '')} key={player}><span>{player === 'Open seat' ? <Plus size={20}/> : ['G', 'M', 'L'][index]}</span><div><b>{player}</b><small>{player === 'Open seat' ? 'Waiting for a player' : index === 0 ? 'Room host' : ready && index === 0 ? 'Ready' : 'Online'}</small></div>{player !== 'Open seat' && <CheckCircle2 className={ready && index === 0 ? 'ready-check' : ''} size={17}/>}</article>)}</div><div className="room-lobby-actions"><button onClick={() => setInvited(!invited)}><Users size={15}/>{invited ? 'Friend invited' : 'Invite a friend'}</button><button className={ready ? 'ready' : ''} onClick={() => setReady(!ready)}>{ready ? <Check size={15}/> : <Sparkles size={15}/>} {ready ? 'You are ready' : 'I’m Ready'}</button><button onClick={() => navigate('/rooms')}>Leave room</button></div></section><aside className="portal-panel room-side-panel"><h2><CircleHelp size={16}/> Room details</h2><dl className="room-details"><div><dt>Game</dt><dd>{roomRows.find(room => room.id === roomId)?.game ?? 'Slots'}</dd></div><div><dt>Privacy</dt><dd>Public preview</dd></div><div><dt>Room code</dt><dd>CAZE-42</dd></div><div><dt>Server</dt><dd><StatusPill tone="green">Local demo</StatusPill></dd></div></dl><p>Ready state and invitations are stored only for this screen. No live multiplayer connection is active.</p></aside></div>
+    <div className="room-lobby-layout"><section className="portal-panel"><div className="portal-panel-title"><h2><Users size={16}/> Players</h2><StatusPill tone="green">{players.filter(player => player !== 'Open seat').length} online</StatusPill></div><div className="room-player-grid">{players.map((player, index) => <article className={'room-player-card ' + (player === 'Open seat' ? 'empty-seat' : '')} key={player}><span>{player === 'Open seat' ? <Plus size={20}/> : ['G', 'M', 'L'][index]}</span><div><b>{player}</b><small>{player === 'Open seat' ? 'Waiting for a player' : index === 0 ? 'Room host' : ready && index === 0 ? 'Ready' : 'Online'}</small></div>{player !== 'Open seat' && <CheckCircle2 className={ready && index === 0 ? 'ready-check' : ''} size={17}/>}</article>)}</div><div className="room-lobby-actions"><button onClick={() => setInvited(!invited)}><Users size={15}/>{invited ? 'Friend invited' : 'Invite a friend'}</button><button className={ready ? 'ready' : ''} onClick={() => setReady(!ready)}>{ready ? <Check size={15}/> : <Sparkles size={15}/>} {ready ? 'You are ready' : 'I’m Ready'}</button><button onClick={() => navigate('/rooms')}>Leave room</button></div></section><aside className="portal-panel room-side-panel"><h2><CircleHelp size={16}/> Room details</h2><dl className="room-details"><div><dt>Game</dt><dd>{roomGame}</dd></div><div><dt>Privacy</dt><dd>{roomMeta?.privacy ?? roomRows.find(room => room.id === roomId)?.privacy ?? 'Public preview'}</dd></div><div><dt>Room code</dt><dd>CAZE-42</dd></div><div><dt>Server</dt><dd><StatusPill tone="green">Local demo</StatusPill></dd></div></dl><p>Ready state and invitations are stored only for this screen. No live multiplayer connection is active.</p></aside></div>
   </>
 }
 
