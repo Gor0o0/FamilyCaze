@@ -315,14 +315,74 @@ function ShopItemCard({ item, onBuy }: { item: ShopCosmetic; onBuy: (name: strin
 }
 
 function PremiumPage() {
-  const [tab, setTab] = useState('Membership')
-  const [notice, setNotice] = useState('No membership is active in this preview.')
-  return <>
-    <PortalHeading eyebrow="MEMBERSHIP PREVIEW" title="Premium" description="A polished preview of member perks. Price and eligibility are not configured." icon="👑"/>
-    <div className="portal-toolbar"><Tabs options={['Membership', 'Benefits', 'Rewards']} value={tab} onChange={setTab}/><StatusPill tone="gold">Coming soon</StatusPill></div>
-    <section className="premium-hero"><div className="premium-crown"><Crown size={58} fill="currentColor"/></div><div><small>CAZE.EXE · PREMIUM</small><h2>Make every visit a little more golden.</h2><p>Cosmetic extras, a member badge, and a monthly gift are planned for the virtual Coins economy.</p><button onClick={() => setNotice('Premium activation is not available while price and benefits remain TBD.')}>Preview membership <ChevronRight size={15}/></button></div><span className="premium-sparkles">✦　✧　✦</span></section>
-    <div className="premium-benefits">{[['Daily Login Reward', 'A small bonus for checking in.', '🎁'], ['Exclusive Frames', 'Member-only profile decorations.', '🖼️'], ['Monthly Gift', 'A rotating cosmetic surprise.', '🎀'], ['Lounge Access', 'A cozy room for members.', '🌙']].map(([title, description, icon]) => <article className="premium-benefit" key={title}><span>{icon}</span><div><b>{title}</b><small>{description}</small></div><CheckCircle2 size={17}/></article>)}</div><p className="portal-inline-notice"><CircleHelp size={15}/>{notice} Pricing and actual perks are TBD; no purchase can be made here.</p>
-  </>
+  const [notice, setNotice] = useState('')
+  const benefits = [
+    ['🎁', 'Daily Login Reward', '×1', '×3'],
+    ['🪙', 'Coins from games', '+0%', '+50%'],
+    ['💎', 'XP Gain', '+0%', '+50%'],
+    ['👑', 'Battle Pass (Premium Track)', '—', '✓'],
+    ['🎮', 'Exclusive Characters', '—', '✓'],
+    ['👗', 'Premium Cosmetics', 'Limited', 'Full Access'],
+    ['🎀', 'Monthly Gift', '—', '✓'],
+    ['🚫', 'Ad-free Experience', '—', '✓'],
+    ['⭐', 'Premium Badge & Profile Flair', '—', '👑'],
+  ]
+  const featured = [
+    ['Exclusive Characters', '🎭'],
+    ['Special Cosmetics', '👕'],
+    ['More Rewards', '🌟'],
+    ['Faster Progress', '💎'],
+    ['No Ads', '🚫'],
+  ]
+  return <div className="premium-reference-page">
+    <main className="premium-reference-main">
+      <section className="premium-membership-overview">
+        <div className="premium-character-art" style={characterImageStyle(gameCharacters.wheel)}>
+          <span className="premium-character-mark"><Crown size={20} fill="currentColor"/></span>
+          <div className="premium-character-caption"><small>PREMIUM HOST</small><b>Goro Rey</b></div>
+        </div>
+        <div className="premium-offer-content">
+          <header className="premium-wordmark">
+            <Crown size={48} fill="currentColor"/>
+            <div><small>CAZE.EXE MEMBERSHIP</small><h1>Premium</h1><p>Upgrade your Caze.exe experience<br/>and get exclusive benefits! ♡</p></div>
+            <span>✦　✧　✦</span>
+          </header>
+          <section className="premium-benefit-table" aria-label="Premium benefits comparison">
+            <header><b>Benefits</b><span>Free</span><strong>Premium <Crown size={14} fill="currentColor"/></strong></header>
+            {benefits.map(([icon, title, free, premium]) => <div className="premium-benefit-row" key={title}><span>{icon}</span><b>{title}</b><span>{free}</span><strong>{premium === '✓' ? <Check size={17}/> : premium}</strong></div>)}
+          </section>
+        </div>
+      </section>
+      <section className="premium-featured-panel">
+        <header><span>★ Premium Featured</span><small>MEMBER EXTRAS</small></header>
+        <div className="premium-featured-grid">{featured.map(([title, icon]) => <article key={title}><span>{icon}</span><b>{title}</b></article>)}</div>
+      </section>
+    </main>
+    <aside className="premium-reference-rail">
+      <section className="premium-rail-panel premium-exclusive-panel">
+        <header><span><Sparkles size={15}/> Exclusive Rewards</span></header>
+        <div className="premium-exclusive-grid">
+          <div className="premium-exclusive-character" style={characterImageStyle(gameCharacters.crash)}><b>Velvet</b></div>
+          <div><span>🌹</span><b>Rose Frame</b></div>
+          <div><span>👑</span><b>Premium Card</b></div>
+        </div>
+      </section>
+      <section className="premium-rail-panel premium-monthly-panel">
+        <header><span><Gift size={15}/> Monthly Premium Gift</span></header>
+        <b className="premium-monthly-title">Get a special gift every 30 days!</b>
+        <div className="premium-gift-showcase"><span>👑</span><span>🪙</span><span>💎</span><span>🎁</span></div>
+      </section>
+      <section className="premium-rail-panel premium-plan-panel">
+        <header><span><Crown size={15} fill="currentColor"/> Choose Your Plan</span></header>
+        <div className="premium-plan-card">
+          <h2><Crown size={28} fill="currentColor"/> Premium — 30 Days <span>★</span></h2>
+          <p>All Premium benefits for 30 days.</p>
+          <div className="premium-plan-purchase"><button onClick={() => setNotice('Premium checkout is a visual preview and is not enabled yet.')}><Coins size={21}/>9,900</button><span><b>30</b><small>Days</small></span></div>
+        </div>
+        {notice && <small className="premium-plan-notice" role="status">{notice}</small>}
+      </section>
+    </aside>
+  </div>
 }
 
 const passRewards = [
