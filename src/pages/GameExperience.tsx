@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowLeft, BadgeInfo, CircleHelp, Coins, Dice5, Gem, History,
   RotateCcw, ShieldCheck, Sparkles, Star, Timer, Trophy, Undo2,
@@ -191,6 +191,8 @@ function GameBoard({ game, onResult }: { game: GameId; onResult: (message: strin
 
 export default function GameExperience() {
   const { game: routeGame } = useParams()
+  const location = useLocation()
+  const playerAvatar = (location.state as { playerAvatar?: { name: string; character: string; frameColor: string } } | null)?.playerAvatar
   const isValidGame = routeGame !== undefined && Object.prototype.hasOwnProperty.call(gameCopy, routeGame)
   const game = (isValidGame ? routeGame : 'slots') as GameId
   const copy = gameCopy[game]
@@ -212,6 +214,7 @@ export default function GameExperience() {
           <section className="control-widget"><h2><Coins size={16}/> Bet Controls</h2><div className="bet-stepper"><button onClick={() => setBet(Math.max(10, bet - 50))}>−</button><span><small>VIRTUAL BET</small><b>{bet.toLocaleString()} Coins</b></span><button onClick={() => setBet(bet + 50)}>+</button></div><div className="quick-bets">{[100, 250, 500, 1000].map(amount => <button className={bet === amount ? 'selected' : ''} key={amount} onClick={() => setBet(amount)}>{amount}</button>)}</div></section>
           <section className="control-widget result-widget"><h2><Sparkles size={15}/> Round Status</h2><p>{notice}</p><div className="result-meta"><span><Timer size={13}/> Session</span><b>Demo</b></div><div className="result-meta"><span><ShieldCheck size={13}/> Currency</span><b>Virtual Coins</b></div></section>
           <section className="control-widget"><h2><History size={15}/> Recent Activity</h2><div className="activity-line"><span>Preview opened</span><b>Just now</b></div><div className="activity-line"><span>Rules status</span><b>TBD</b></div><button className="quiet-link" onClick={() => setNotice('Round history is only a local visual preview.')}>View history <span>›</span></button></section>
+          {playerAvatar && <div className="profile-player-mini"><span style={{ backgroundColor: playerAvatar.frameColor }}>{playerAvatar.character.slice(0, 1)}</span><div><b>{playerAvatar.name}</b><small>{playerAvatar.character} · Player avatar</small></div></div>}
           <div className="character-mini"><CharacterPortrait id={game}/><div><b>{gameCharacters[game].name}</b><span>{gameCharacters[game].title}</span></div></div>
         </aside>
       </div>

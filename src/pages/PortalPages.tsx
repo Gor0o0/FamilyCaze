@@ -8,6 +8,7 @@ import {
 import { WindowPanel } from '../components/Shell'
 import { ProgressBar } from '../components/ui'
 import { characterImageStyle, gameCharacters, type GameId } from '../data/characters'
+import { grantProfileCosmetic, readProfileInventory, type ProfileCosmeticKind } from '../data/profileInventory'
 import './PortalPages.css'
 
 type TabProps = { options: string[]; value: string; onChange: (value: string) => void }
@@ -320,19 +321,19 @@ function InventoryPage() {
   </div>
 }
 
-type ShopCosmetic = { name: string; category: 'Avatars' | 'Frames' | 'Banners' | 'Effects' | 'Consumables'; icon: string; art?: string; price: string; oldPrice?: string; rarity: string; description: string }
+type ShopCosmetic = { name: string; category: 'Avatars' | 'Frames' | 'Banners' | 'Effects' | 'Consumables'; icon: string; art?: string; price: string; oldPrice?: string; rarity: string; description: string; profileCosmetic?: { kind: ProfileCosmeticKind; id: string } }
 const shopItems: ShopCosmetic[] = [
-  { name: 'Slot Frame', category: 'Frames', icon: '🎰', art: '/assets/game-art/slots.png', price: '2,200', rarity: 'Rare', description: 'A cherry-bright frame for your profile.' },
+  { name: 'Slot Frame', category: 'Frames', icon: '🎰', art: '/assets/game-art/slots.png', price: '2,200', rarity: 'Rare', description: 'A cherry-bright frame for your profile.', profileCosmetic: { kind: 'frame', id: 'slot-frame' } },
   { name: 'Night City', category: 'Banners', icon: '🌃', art: '/assets/header-city-background.png', price: '1,800', rarity: 'Epic', description: 'A skyline glowing after dark.' },
-  { name: 'Caze Avatar', category: 'Avatars', icon: '🐱', art: '/assets/game-art/cat.png', price: '1,200', rarity: 'Rare', description: 'The lucky mascot joins your profile.' },
+  { name: 'Caze Avatar', category: 'Avatars', icon: '🐱', art: '/assets/game-art/cat.png', price: '1,200', rarity: 'Rare', description: 'The lucky mascot joins your profile.', profileCosmetic: { kind: 'avatar', id: 'caze-avatar' } },
   { name: 'Heart Effect', category: 'Effects', icon: '💗', price: '1,500', rarity: 'Rare', description: 'A little love around your profile.' },
   { name: 'Dice Charm', category: 'Consumables', icon: '🎲', art: '/assets/game-art/dice.png', price: '800', rarity: 'Common', description: 'A lucky charm for the next table.' },
   { name: 'Cherry Drink', category: 'Consumables', icon: '🍹', price: '600', rarity: 'Common', description: 'A sweet refreshment between games.' },
 ]
-const featuredHosts: Array<{ name: string; game: GameId; price: string; role: string }> = [
-  { name: 'Goro Rey', game: 'wheel', price: '7,500', role: 'Wheel of Fortune Host' },
-  { name: 'Velvet', game: 'poker', price: '7,500', role: 'Poker Host' },
-  { name: 'Milo', game: 'slots', price: '6,800', role: 'Slots Host' },
+const featuredHosts: Array<{ name: string; game: GameId; price: string; role: string; avatarId: string }> = [
+  { name: 'Goro Rey', game: 'wheel', price: '7,500', role: 'Wheel of Fortune Host', avatarId: 'goro-rey' },
+  { name: 'Velvet', game: 'poker', price: '7,500', role: 'Poker Host', avatarId: 'velvet' },
+  { name: 'Milo', game: 'slots', price: '6,800', role: 'Slots Host', avatarId: 'milo' },
 ]
 const shopCategories = ['Featured', 'Characters', 'Avatars', 'Frames', 'Banners', 'Effects', 'Consumables']
 
@@ -342,11 +343,27 @@ function ShopPage() {
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [dealBought, setDealBought] = useState(false)
+  const [profileInventory, setProfileInventory] = useState(readProfileInventory)
   const filteredItems = shopItems.filter(item => (tab === 'Featured' || tab === 'Characters' || item.category === tab) && item.name.toLowerCase().includes(query.toLowerCase()))
   const visibleHosts = featuredHosts.filter(host => host.name.toLowerCase().includes(query.toLowerCase()))
   const selectedCharacter = gameCharacters[selectedHost]
+  const selectedHostDetails = featuredHosts.find(host => host.game === selectedHost)
+  const selectedHostOwned = Boolean(selectedHostDetails && profileInventory.avatarIds.includes(selectedHostDetails.avatarId))
   const chooseHost = (game: GameId) => { setSelectedHost(game); setNotice('') }
   const buy = (name: string, price: string) => setNotice(name + ' · ' + price + ' Coins. Purchase is a local preview.')
+  const buyProfileCosmetic = (name: string, price: string, kind: ProfileCosmeticKind, id: string) => {
+    const inventory = readProfileInventory()
+    const ownedIds = kind === 'avatar' ? inventory.avatarIds : inventory.frameIds
+    if (ownedIds.includes(id)) { setNotice(name + ' is already in your collection.'); return }
+    setProfileInventory(grantProfileCosmetic(kind, id))
+    setNotice(name + ' · ' + price + ' Coins. Added to your ' + (kind === 'avatar' ? 'Avatar' : 'Frame') + ' collection.')
+  }
+  const buyShopItem = (item: ShopCosmetic) => item.profileCosmetic
+    ? buyProfileCosmetic(item.name, item.price, item.profileCosmetic.kind, item.profileCosmetic.id)
+    : buy(item.name, item.price)
+  const buyFeaturedCharacter = () => {
+    if (selectedHostDetails) buyProfileCosmetic(selectedHostDetails.name, selectedHostDetails.price, 'avatar', selectedHostDetails.avatarId)
+  }
 
   return <div className="shop-reference-page">
     <main className="shop-reference-main">
@@ -356,16 +373,16 @@ function ShopPage() {
       {tab === 'Featured' || tab === 'Characters' ? <div className="shop-featured-layout">
         <section className="shop-featured-panel"><header><span>★ Featured Characters</span><button onClick={() => setTab('Characters')}>View All <ChevronRight size={12}/></button></header><div className="shop-host-cards">{visibleHosts.map(host => <button key={host.name} className={'shop-host-card ' + (selectedHost === host.game ? 'selected' : '')} onClick={() => chooseHost(host.game)}><span className="shop-host-art" style={characterImageStyle(gameCharacters[host.game])}><i>Character</i><b>♡</b><strong>{host.name}</strong></span><span className="shop-host-price"><Coins size={11}/>{host.price}</span></button>)}</div></section>
         {tab === 'Featured' && <section className="shop-daily-deal"><header><span>★ Daily Deal</span><small>◷ 18:24:09</small></header><div className="daily-deal-art"><span>🕶️</span><b>-30%</b></div><h3>Vintage Shades</h3><div className="daily-deal-price"><s>2,800</s><button onClick={() => { setDealBought(true); buy('Vintage Shades', '1,900') }}><Coins size={11}/>{dealBought ? 'Owned' : '1,900'}</button></div></section>}
-      </div> : <section className="shop-category-panel"><header><span>★ {tab}</span><small>{filteredItems.length} items</small></header><div className="shop-popular-grid">{filteredItems.map(item => <ShopItemCard item={item} key={item.name} onBuy={buy}/>)}</div></section>}
-      {tab === 'Featured' && <section className="shop-popular-panel"><header><span>★ Popular Items</span><button onClick={() => setTab('Avatars')}>View All <ChevronRight size={12}/></button></header><div className="shop-popular-grid">{filteredItems.map(item => <ShopItemCard item={item} key={item.name} onBuy={buy}/>)}</div></section>}
+      </div> : <section className="shop-category-panel"><header><span>★ {tab}</span><small>{filteredItems.length} items</small></header><div className="shop-popular-grid">{filteredItems.map(item => <ShopItemCard item={item} key={item.name} onBuy={buyShopItem} owned={Boolean(item.profileCosmetic && (item.profileCosmetic.kind === 'avatar' ? profileInventory.avatarIds : profileInventory.frameIds).includes(item.profileCosmetic.id))}/>)}</div></section>}
+      {tab === 'Featured' && <section className="shop-popular-panel"><header><span>★ Popular Items</span><button onClick={() => setTab('Avatars')}>View All <ChevronRight size={12}/></button></header><div className="shop-popular-grid">{filteredItems.map(item => <ShopItemCard item={item} key={item.name} onBuy={buyShopItem} owned={Boolean(item.profileCosmetic && (item.profileCosmetic.kind === 'avatar' ? profileInventory.avatarIds : profileInventory.frameIds).includes(item.profileCosmetic.id))}/>)}</div></section>}
       {notice && <p className="shop-reference-notice"><CheckCircle2 size={12}/>{notice}<button aria-label="Dismiss notice" onClick={() => setNotice('')}><X size={12}/></button></p>}
     </main>
-    <aside className="shop-character-preview"><header><span>♟ Character Preview</span><b>□ ×</b></header><div className="shop-preview-art" style={characterImageStyle(selectedCharacter)}><button aria-label="Previous character" onClick={() => chooseHost(selectedHost === 'wheel' ? 'poker' : selectedHost === 'poker' ? 'slots' : 'wheel')}>‹</button><button aria-label="Next character" onClick={() => chooseHost(selectedHost === 'wheel' ? 'slots' : selectedHost === 'slots' ? 'poker' : 'wheel')}>›</button></div><h2>{featuredHosts.find(host => host.game === selectedHost)?.name}</h2><div className="shop-preview-tags"><span>🎮 Playable Character</span><span>★ Epic</span></div><p>A charismatic game host who always plays to win. ♡</p><div className="shop-preview-buy"><button onClick={() => buy(featuredHosts.find(host => host.game === selectedHost)?.name ?? selectedCharacter.name, featuredHosts.find(host => host.game === selectedHost)?.price ?? '7,500')}><Coins size={14}/>{featuredHosts.find(host => host.game === selectedHost)?.price ?? '7,500'}</button><button aria-label="Add character to cart" onClick={() => setNotice('Character added to cart in this local preview.')}><ShoppingBag size={16}/></button></div></aside>
+    <aside className="shop-character-preview"><header><span>♟ Character Preview</span><b>□ ×</b></header><div className="shop-preview-art" style={characterImageStyle(selectedCharacter)}><button aria-label="Previous character" onClick={() => chooseHost(selectedHost === 'wheel' ? 'poker' : selectedHost === 'poker' ? 'slots' : 'wheel')}>‹</button><button aria-label="Next character" onClick={() => chooseHost(selectedHost === 'wheel' ? 'slots' : selectedHost === 'slots' ? 'poker' : 'wheel')}>›</button></div><h2>{selectedHostDetails?.name}</h2><div className="shop-preview-tags"><span>🎮 Playable Character</span><span>★ Epic</span></div><p>A charismatic game host who always plays to win. ♡</p><div className="shop-preview-buy"><button disabled={selectedHostOwned} onClick={buyFeaturedCharacter}><Coins size={14}/>{selectedHostOwned ? 'Owned' : selectedHostDetails?.price ?? '7,500'}</button><button aria-label="Add character to cart" onClick={() => setNotice('Character added to cart in this local preview.')}><ShoppingBag size={16}/></button></div></aside>
   </div>
 }
 
-function ShopItemCard({ item, onBuy }: { item: ShopCosmetic; onBuy: (name: string, price: string) => void }) {
-  return <article className="shop-popular-item"><button className="shop-item-art-ref" aria-label={'View ' + item.name}>{item.art ? <img src={item.art} alt=""/> : item.icon}</button><b>{item.name}</b><button className="shop-item-buy" onClick={() => onBuy(item.name, item.price)}><Coins size={10}/>{item.price}</button></article>
+function ShopItemCard({ item, onBuy, owned = false }: { item: ShopCosmetic; onBuy: (item: ShopCosmetic) => void; owned?: boolean }) {
+  return <article className="shop-popular-item"><button className="shop-item-art-ref" aria-label={'View ' + item.name}>{item.art ? <img src={item.art} alt=""/> : item.icon}</button><b>{item.name}</b><button className="shop-item-buy" disabled={owned} onClick={() => onBuy(item)}>{owned ? <><Check size={10}/>Owned</> : <><Coins size={10}/>{item.price}</>}</button></article>
 }
 
 function PremiumPage() {
