@@ -1,0 +1,229 @@
+/* Illustrated pieces cropped from the supplied Caze.exe designs. */
+.profile-avatar { --reference-art: url('/assets/desktop-art/profileAvatar.jpg'); }
+.premium-summary>.art-placeholder { --reference-art: url('/assets/desktop-art/profilePremium.jpg'); }
+.profile-carousel>.art-placeholder { --reference-art: url('/assets/desktop-art/profileWinter.jpg'); }
+.profile-side-banner:nth-child(3)>.art-placeholder { --reference-art: url('/assets/desktop-art/profileSlots.jpg'); }
+.profile-side-banner:nth-child(4)>.art-placeholder { --reference-art: url('/assets/desktop-art/profileEvent.jpg'); }
+.casino-main-banner>.art-placeholder { --reference-art: url('/assets/desktop-art/casinoHero.jpg'); }
+.promo-0>.art-placeholder { --reference-art: url('/assets/desktop-art/casinoWheel.jpg'); }
+.promo-1>.art-placeholder { --reference-art: url('/assets/desktop-art/casinoTasks.jpg'); }
+.promo-2>.art-placeholder { --reference-art: url('/assets/desktop-art/casinoEvents.jpg'); }
+.friends-main-banner>.art-placeholder { --reference-art: url('/assets/desktop-art/friendsHero.jpg'); }
+.friends-play-banner>.art-placeholder { --reference-art: url('/assets/desktop-art/friendsPlay.jpg'); }
+.mail-reward-banner>.art-placeholder { --reference-art: url('/assets/desktop-art/mailHero.jpg'); }
+.inventory-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/inventoryHero.jpg'); }
+.shop-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/shopHero.jpg'); }
+.shop-preview-art[aria-label^="Goro Rey"] { --reference-art: url('/assets/desktop-art/shopPreview.jpg'); }
+.daily-deal-art { --reference-art: url('/assets/desktop-art/deal.jpg'); }
+.premium-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/premiumHero.jpg'); }
+.monthly-gift-art { --reference-art: url('/assets/desktop-art/monthly.jpg'); }
+.battle-hero-art { --reference-art: url('/assets/desktop-art/battleHero.jpg'); }
+.battle-season-art { --reference-art: url('/assets/desktop-art/season.jpg'); }
+[aria-label^="Weekly bonus image"] { --reference-art: url('/assets/desktop-art/weekly.jpg'); }
+.events-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/eventsHero.jpg'); }
+.featured-event-art { --reference-art: url('/assets/desktop-art/eventMain.jpg'); }
+.event-info-art { --reference-art: url('/assets/desktop-art/eventInfo.jpg'); }
+.daily-login-character { --reference-art: url('/assets/desktop-art/dailyCharacter.jpg'); }
+.daily-login-gift { --reference-art: url('/assets/desktop-art/dailyGift.jpg'); }
+.spin-art { --reference-art: url('/assets/desktop-art/spin.jpg'); }
+.leaderboard-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/ranksHero.jpg'); }
+.your-rank-avatar,.settings-avatar { --reference-art: url('/assets/desktop-art/rankAvatar.jpg'); }
+.settings-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/settingsHero.jpg'); }
+.settings-profile-banner { --reference-art: url('/assets/desktop-art/settingsBanner.jpg'); }
+.achievements-hero>.art-placeholder { --reference-art: url('/assets/desktop-art/achievementsHero.jpg'); }
+[aria-label^="Achievement badge"] { --reference-art: url('/assets/desktop-art/achievementBadge.jpg'); }
+.art-placeholder[aria-label^="Slots image"],.art-placeholder[aria-label^="Slots thumbnail"] { --reference-art: url('/assets/desktop-art/slots.jpg'); }
+.art-placeholder[aria-label^="Blackjack image"],.art-placeholder[aria-label^="Blackjack thumbnail"] { --reference-art: url('/assets/desktop-art/blackjack.jpg'); }
+.art-placeholder[aria-label^="Roulette image"],.art-placeholder[aria-label^="Roulette thumbnail"] { --reference-art: url('/assets/desktop-art/roulette.jpg'); }
+.art-placeholder[aria-label^="Poker image"],.art-placeholder[aria-label^="Poker thumbnail"] { --reference-art: url('/assets/desktop-art/poker.jpg'); }
+.art-placeholder[aria-label^="Dice image"],.art-placeholder[aria-label^="Dice thumbnail"] { --reference-art: url('/assets/desktop-art/dice.jpg'); }
+.art-placeholder[aria-label^="Wheel of Fortune image"],.art-placeholder[aria-label^="Wheel of Fortune thumbnail"] { --reference-art: url('/assets/desktop-art/wheel.jpg'); }
+.art-placeholder[aria-label^="Crash image"],.art-placeholder[aria-label^="Crash thumbnail"] { --reference-art: url('/assets/desktop-art/crash.jpg'); }
+.art-placeholder[aria-label^="Mines image"],.art-placeholder[aria-label^="Mines thumbnail"] { --reference-art: url('/assets/desktop-art/mines.jpg'); }
+.art-placeholder[aria-label^="Mahjong image"],.art-placeholder[aria-label^="Mahjong thumbnail"] { --reference-art: url('/assets/desktop-art/mahjong.jpg'); }
+[aria-label^="VelvetRose avatar"] { --reference-art: url('/assets/desktop-art/velvetrose.jpg'); }
+[aria-label^="BearDude avatar"] { --reference-art: url('/assets/desktop-art/beardude.jpg'); }
+[aria-label^="LotusFox avatar"] { --reference-art: url('/assets/desktop-art/lotusfox.jpg'); }
+[aria-label^="VexRogue avatar"] { --reference-art: url('/assets/desktop-art/vexrogue.jpg'); }
+[aria-label^="WolfyAce avatar"] { --reference-art: url('/assets/desktop-art/wolfyace.jpg'); }
+[aria-label^="CherryFox avatar"] { --reference-art: url('/assets/desktop-art/cherryfox.jpg'); }
+.art-placeholder[aria-label^="Wolf’s Prestige Frame image"] { --reference-art: url('/assets/desktop-art/inventory0.jpg'); }
+.art-placeholder[aria-label^="Goro Rey Avatar image"] { --reference-art: url('/assets/desktop-art/inventory1.jpg'); }
+.art-placeholder[aria-label^="Night City Banner image"] { --reference-art: url('/assets/desktop-art/inventory2.jpg'); }
+.art-placeholder[aria-label^="Golden Frame image"] { --reference-art: url('/assets/desktop-art/inventory3.jpg'); }
+.art-placeholder[aria-label^="Cherry Charm image"] { --reference-art: url('/assets/desktop-art/inventory4.jpg'); }
+.art-placeholder[aria-label^="Heart Effect image"] { --reference-art: url('/assets/desktop-art/inventory5.jpg'); }
+.art-placeholder[aria-label^="Vintage Shades image"] { --reference-art: url('/assets/desktop-art/inventory6.jpg'); }
+.art-placeholder[aria-label^="Caze Mug image"] { --reference-art: url('/assets/desktop-art/inventory7.jpg'); }
+.art-placeholder[aria-label^="Ace Cards image"] { --reference-art: url('/assets/desktop-art/inventory8.jpg'); }
+.art-placeholder[aria-label^="Royal Crown image"] { --reference-art: url('/assets/desktop-art/inventory9.jpg'); }
+.art-placeholder[aria-label^="Lucky Cat image"] { --reference-art: url('/assets/desktop-art/inventory10.jpg'); }
+.art-placeholder[aria-label^="Paw Print image"] { --reference-art: url('/assets/desktop-art/inventory11.jpg'); }
+.art-placeholder[aria-label^="Lucky Token image"] { --reference-art: url('/assets/desktop-art/inventory12.jpg'); }
+.art-placeholder[aria-label^="Velvet Bow image"] { --reference-art: url('/assets/desktop-art/inventory13.jpg'); }
+.art-placeholder[aria-label^="Star Effects image"] { --reference-art: url('/assets/desktop-art/inventory14.jpg'); }
+.art-placeholder[aria-label^="Red Rose image"] { --reference-art: url('/assets/desktop-art/inventory15.jpg'); }
+.art-placeholder[aria-label^="Spade Chip image"] { --reference-art: url('/assets/desktop-art/inventory16.jpg'); }
+.art-placeholder[aria-label^="Dice Pair image"] { --reference-art: url('/assets/desktop-art/inventory17.jpg'); }
+.inventory-detail-art[aria-label^="Wolf"] { --reference-art: url('/assets/desktop-art/inventoryDetail.jpg'); }
+[aria-label^="Goro Rey character"]:not(.shop-preview-art),.gacha-item.tint-0 { --reference-art: url('/assets/desktop-art/character0.jpg'); }
+[aria-label^="Velvet character"],.gacha-item.tint-1 { --reference-art: url('/assets/desktop-art/character1.jpg'); }
+[aria-label^="Milo character"],.gacha-item.tint-2 { --reference-art: url('/assets/desktop-art/character2.jpg'); }
+.shop-item-art.tint-0 { --reference-art: url('/assets/desktop-art/shopItem0.jpg'); }
+.shop-item-art.tint-1 { --reference-art: url('/assets/desktop-art/shopItem1.jpg'); }
+.shop-item-art.tint-2 { --reference-art: url('/assets/desktop-art/shopItem2.jpg'); }
+.shop-item-art.tint-3 { --reference-art: url('/assets/desktop-art/shopItem3.jpg'); }
+.shop-item-art.tint-4 { --reference-art: url('/assets/desktop-art/shopItem4.jpg'); }
+.shop-item-art.tint-5 { --reference-art: url('/assets/desktop-art/shopItem5.jpg'); }
+.mail-reward-art.tint-0 { --reference-art: url('/assets/desktop-art/mailReward0.jpg'); }
+.premium-exclusive-grid .tint-1 { --reference-art: url('/assets/desktop-art/exclusive0.jpg'); }
+.event-list-thumb.tint-1 { --reference-art: url('/assets/desktop-art/event0.jpg'); }
+.rank-avatar[aria-label^="VelvetJack"],.weekly-avatar.tint-0 { --reference-art: url('/assets/desktop-art/rank0.jpg'); }
+.premium-feature-art.tint-0 { --reference-art: url('/assets/desktop-art/premiumFeature0.jpg'); }
+[aria-label^="Classic"][aria-label*="theme preview"] { --reference-art: url('/assets/desktop-art/theme0.jpg'); }
+[aria-label^="High Roller achievement icon"] { --reference-art: url('/assets/desktop-art/achievement0.jpg'); }
+.mail-reward-art.tint-1 { --reference-art: url('/assets/desktop-art/mailReward1.jpg'); }
+.premium-exclusive-grid .tint-2 { --reference-art: url('/assets/desktop-art/exclusive1.jpg'); }
+.event-list-thumb.tint-2 { --reference-art: url('/assets/desktop-art/event1.jpg'); }
+.rank-avatar[aria-label^="RazeWolf"],.weekly-avatar.tint-1 { --reference-art: url('/assets/desktop-art/rank1.jpg'); }
+.premium-feature-art.tint-1 { --reference-art: url('/assets/desktop-art/premiumFeature1.jpg'); }
+[aria-label^="Midnight"][aria-label*="theme preview"] { --reference-art: url('/assets/desktop-art/theme1.jpg'); }
+[aria-label^="Collector achievement icon"] { --reference-art: url('/assets/desktop-art/achievement1.jpg'); }
+.mail-reward-art.tint-2 { --reference-art: url('/assets/desktop-art/mailReward2.jpg'); }
+.premium-exclusive-grid .tint-3 { --reference-art: url('/assets/desktop-art/exclusive2.jpg'); }
+.event-list-thumb.tint-3 { --reference-art: url('/assets/desktop-art/event2.jpg'); }
+.rank-avatar[aria-label^="Margo.exe"],.weekly-avatar.tint-2 { --reference-art: url('/assets/desktop-art/rank2.jpg'); }
+.premium-feature-art.tint-2 { --reference-art: url('/assets/desktop-art/premiumFeature2.jpg'); }
+[aria-label^="Mint"][aria-label*="theme preview"] { --reference-art: url('/assets/desktop-art/theme2.jpg'); }
+[aria-label^="Character Master achievement icon"] { --reference-art: url('/assets/desktop-art/achievement2.jpg'); }
+.mail-reward-art.tint-3 { --reference-art: url('/assets/desktop-art/mailReward3.jpg'); }
+.premium-feature-art.tint-3 { --reference-art: url('/assets/desktop-art/premiumFeature3.jpg'); }
+[aria-label^="Lavender"][aria-label*="theme preview"] { --reference-art: url('/assets/desktop-art/theme3.jpg'); }
+[aria-label^="Socialite achievement icon"] { --reference-art: url('/assets/desktop-art/achievement3.jpg'); }
+.premium-feature-art.tint-4 { --reference-art: url('/assets/desktop-art/premiumFeature4.jpg'); }
+[aria-label^="Retro"][aria-label*="theme preview"] { --reference-art: url('/assets/desktop-art/theme4.jpg'); }
+[aria-label^="Event Veteran achievement icon"] { --reference-art: url('/assets/desktop-art/achievement4.jpg'); }
+[aria-label^="Lucky Streak achievement icon"] { --reference-art: url('/assets/desktop-art/achievement5.jpg'); }
+[aria-label^="??? achievement icon"] { --reference-art: url('/assets/desktop-art/achievement6.jpg'); }
+
+/* Render art on its own layer so the existing panel surface stays usable. */
+.desktop-shell .art-placeholder::after {
+  background: var(--reference-art, linear-gradient(145deg, #fff5 0 4%, transparent 40% 72%, #400b2828)) center / contain no-repeat;
+}
+.masthead {
+  display: block;
+  padding: 0;
+  background: radial-gradient(ellipse at 82% 55%, #c12b53, #5b0823 72%);
+}
+.masthead-city-placeholder {
+  z-index: 0;
+  left: 60%;
+  background: url('/assets/desktop-art/mastheadSky.jpg') right bottom / auto 85% no-repeat;
+  opacity: 1;
+}
+.masthead-city-placeholder::after { content: none; }
+.desktop-shell .masthead-brand, .desktop-shell .masthead-mascot {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.desktop-shell .masthead-brand {
+  left: 0;
+  width: 31%;
+  --reference-art: url('/assets/desktop-art/mastheadLogo.jpg');
+}
+.desktop-shell .masthead-mascot {
+  left: 31%;
+  width: 15.6%;
+  --reference-art: url('/assets/desktop-art/mastheadCat.jpg');
+}
+.masthead-callout {
+  position: absolute;
+  left: 47%;
+  top: 7%;
+  width: 14.5%;
+  min-height: 46%;
+  display: grid;
+  align-content: center;
+  padding: 5px 9px;
+  color: #240e25;
+  background: linear-gradient(145deg,#ffe4ec,#f3a5bf);
+  border: 3px double #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 0 #8e1843;
+  font-size: clamp(10px,1.08vw,17px);
+  line-height: 1.12;
+}
+.masthead-callout strong { font-size: 1.24em; }
+.header-right { position: absolute; top: 8%; right: 1%; }
+.header-right > * { height: clamp(26px,4.2vh,43px); }
+.header-right .header-icon svg { color: #ffd563; }
+.nav-link img { width: clamp(23px,2.7vw,41px); height: clamp(23px,2.7vw,41px); object-fit: contain; }
+.sidebar .nav-link { font-size: clamp(12px,1.25vw,20px); }
+.premium-promo .premium-promo-art {
+  opacity: 1;
+  --reference-art: url('/assets/desktop-art/sidebar.jpg');
+}
+.premium-overview { grid-template-columns: minmax(0,.68fr) minmax(0,1fr); grid-template-rows: 30% minmax(0,1fr); }
+.premium-hero { grid-row: 1 / -1; }
+.premium-title-art {
+  --reference-art: url('/assets/desktop-art/premiumTitle.jpg');
+  grid-column: 2;
+  grid-row: 1;
+}
+.premium-overview .premium-benefits { grid-column: 2; grid-row: 2; }
+.premium-summary-copy { display: none; }
+.reference-page .page-panel-head, .sidebar-heading, .mailbox-title {
+  background: linear-gradient(#a00d36, #690522 72%, #850a32);
+}
+.reference-page .page-panel, .sidebar {
+  background-color: #fbd3de;
+  border-color: #cc507b;
+}
+.reference-page .action-button, .reference-page .page-tabs button, .premium-promo {
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #fff9, 0 2px 0 #781435;
+}
+.profile-carousel > .action-button, .profile-side-banner > .action-button,
+.casino-promo-tile > .action-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.profile-carousel:focus-within, .profile-side-banner:focus-within, .casino-promo-tile:focus-within {
+  outline: 3px solid #fff4ad;
+  outline-offset: -5px;
+}
+[aria-label="Free reward level 21"] { --reference-art: url('/assets/desktop-art/battleFree0.jpg'); }
+[aria-label="Premium reward level 21"] { --reference-art: url('/assets/desktop-art/battlePremium0.jpg'); }
+[aria-label="Free reward level 22"] { --reference-art: url('/assets/desktop-art/battleFree1.jpg'); }
+[aria-label="Premium reward level 22"] { --reference-art: url('/assets/desktop-art/battlePremium1.jpg'); }
+[aria-label="Free reward level 23"] { --reference-art: url('/assets/desktop-art/battleFree2.jpg'); }
+[aria-label="Premium reward level 23"] { --reference-art: url('/assets/desktop-art/battlePremium2.jpg'); }
+[aria-label="Free reward level 24"] { --reference-art: url('/assets/desktop-art/battleFree3.jpg'); }
+[aria-label="Premium reward level 24"] { --reference-art: url('/assets/desktop-art/battlePremium3.jpg'); }
+[aria-label="Free reward level 25"] { --reference-art: url('/assets/desktop-art/battleFree4.jpg'); }
+[aria-label="Premium reward level 25"] { --reference-art: url('/assets/desktop-art/battlePremium4.jpg'); }
+[aria-label="Free reward level 26"] { --reference-art: url('/assets/desktop-art/battleFree5.jpg'); }
+[aria-label="Premium reward level 26"] { --reference-art: url('/assets/desktop-art/battlePremium5.jpg'); }
+[aria-label="Free reward level 27"] { --reference-art: url('/assets/desktop-art/battleFree6.jpg'); }
+[aria-label="Premium reward level 27"] { --reference-art: url('/assets/desktop-art/battlePremium6.jpg'); }
+[aria-label="Free reward level 30"] { --reference-art: url('/assets/desktop-art/battleFree7.jpg'); }
+[aria-label="Premium reward level 30"] { --reference-art: url('/assets/desktop-art/battlePremium7.jpg'); }
+
+.casino-layout-reference { grid-template-rows: minmax(0, 1fr) clamp(85px, 14vh, 145px); }
+.casino-main-reference { grid-template-rows: minmax(88px, .34fr) minmax(0, 1fr); }
+.casino-layout-reference > .casino-promo-row { grid-column: 1 / -1; }
+.casino-card-grid { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.casino-game-card { grid-column: span 4; }
+.casino-game-card:nth-child(n+6) { grid-column: span 5; }
+.battle-layout-reference .battle-track-viewport { grid-column: 1 / -1; }
+.battle-reference-page .battle-reward-track { width: 100%; }
+.battle-reference-page .track-level-head,
+.battle-reference-page .track-reward-row { grid-template-columns: minmax(60px,.8fr) repeat(8,minmax(0,1fr)); }
+.event-list-thumb.tint-0 { --reference-art: url('/assets/desktop-art/eventInfo.jpg'); }

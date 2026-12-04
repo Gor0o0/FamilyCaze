@@ -1,0 +1,270 @@
+/* Events page layout: keep the main event workspace at the same 1310px column
+   as Battle Pass, with a separate right rail for event info and tasks. */
+.events-ref {
+  grid-template-columns: minmax(0, 1310px) minmax(280px, 1fr);
+  grid-template-rows: 160px 42px 212px minmax(200px, 1fr);
+  align-content: stretch;
+}
+.events-ref > .ref-hero { grid-column: 1; grid-row: 1; min-width: 0; }
+.events-ref > .portal-toolbar { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
+.events-ref > .ref-feature-event {
+  grid-column: 1;
+  grid-row: 3;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 32%);
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px;
+  overflow: hidden;
+  border: 3px solid #861232;
+  border-radius: 10px;
+  color: #fff5e8;
+  background: radial-gradient(ellipse at 68% 38%, #d23362, #64102e 75%);
+  box-shadow: 0 3px #901b3b;
+}
+.events-ref > .ref-feature-event > .portal-pill.gold {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  width: 100px;
+  min-width: 100px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.ref-feature-event-side {
+  grid-column: 2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ref-feature-event .ref-event-remaining {
+  justify-self: end;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #ffca67;
+  border-radius: 7px;
+  color: #fff7ec;
+  background: #65102fbd;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ref-feature-event .ref-reward-tiles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+}
+.ref-feature-event .ref-reward-tiles .ref-art {
+  width: 70px;
+  height: 58px;
+  flex: 0 1 70px;
+}
+.ref-feature-event-side > button {
+  justify-self: end;
+  align-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+}
+
+.events-ref > .ref-events-bottom {
+  grid-column: 1;
+  grid-row: 4;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.ref-event-list,
+.ref-gacha,
+.ref-event-info,
+.ref-event-tasks {
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid #d4879a;
+  border-radius: 9px;
+  background: #ffe8ec;
+}
+.ref-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a51d43 #f8d3dc;
+}
+.ref-event-list::-webkit-scrollbar { width: 9px; }
+.ref-event-list::-webkit-scrollbar-track { border-radius: 8px; background: #f8d3dc; }
+.ref-event-list::-webkit-scrollbar-thumb { border: 2px solid #f8d3dc; border-radius: 8px; background: #a51d43; }
+.ref-event-list article {
+  flex: 0 0 64px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px;
+  border: 1px solid #d98c9d;
+  border-radius: 7px;
+  background: #fff0f2;
+}
+.ref-event-list .ref-art { width: 88px; height: 50px; flex: 0 0 88px; }
+.ref-event-list article > div { display: grid; gap: 5px; min-width: 0; }
+.ref-event-list article b,.ref-event-list article small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-event-list small { color: #936174; font-size: 11px; }
+.ref-event-list button { margin-left: auto; border: 0; background: none; font-size: 24px; }
+
+.ref-gacha {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 30px minmax(0, 1fr) 40px;
+  gap: 8px;
+  padding: 8px;
+  overflow: hidden;
+}
+.ref-gacha > header {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #fff4eb;
+  background: linear-gradient(90deg, #811531, #c62850);
+  font: 700 14px 'Pixelify Sans', Tahoma, sans-serif;
+}
+.ref-gacha-items {
+  grid-column: 2 / 4;
+  justify-self: stretch;
+  align-self: center;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 16px;
+}
+.ref-gacha-items .ref-art { width: 72px; height: 88px; flex: 0 1 72px; }
+.ref-gacha > .ref-gacha-info,
+.ref-gacha > .ref-gacha-pull {
+  min-width: 0;
+  min-height: 40px;
+  border: 2px solid #b9677f;
+  border-radius: 8px;
+  color: #5a2840;
+  background: linear-gradient(#fff5f5, #eac1ca);
+  box-shadow: 0 2px #c28a98;
+  opacity: .92;
+  cursor: not-allowed;
+}
+.ref-gacha > .ref-gacha-info { grid-column: 1; padding: 0; font-size: 20px; font-weight: 900; }
+.ref-gacha > .ref-gacha-pull { grid-column: auto; width: 100%; font-size: 13px; font-weight: 900; white-space: nowrap; }
+
+.events-ref > .ref-event-info {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-rows: 28px minmax(0, 1fr) 46px;
+  gap: 6px;
+  align-self: stretch;
+  padding: 7px;
+  overflow: hidden;
+}
+.ref-event-info > header,
+.ref-event-tasks > header {
+  margin: -7px -7px 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: #fff4eb;
+  background: linear-gradient(90deg, #811531, #c62850);
+  font: 700 14px 'Pixelify Sans', Tahoma, sans-serif;
+}
+.ref-event-info-main {
+  display: grid;
+  grid-template-columns: minmax(88px, 32%) minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 0;
+}
+.ref-event-info-main > .ref-art { width: 100%; height: 100%; min-height: 64px; }
+.ref-event-info-main h3 { margin: 0 0 5px; font-size: 14px; }
+.ref-event-info-main p { margin: 0; color: #713e51; font-size: 11px; line-height: 1.25; }
+.ref-event-rewards { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; min-width: 0; }
+.ref-event-rewards > b { font-size: 10px; white-space: nowrap; }
+.ref-event-rewards > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+.ref-event-rewards .ref-art { width: 100%; height: 38px; }
+
+.events-ref > .ref-event-tasks {
+  grid-column: 2;
+  grid-row: 3 / span 2;
+  display: grid;
+  grid-template-rows: 28px repeat(3, minmax(0, 1fr));
+  align-self: start;
+  height: min(100%, 340px);
+  gap: 4px;
+  padding: 7px;
+  overflow: hidden;
+}
+.ref-event-tasks > header { margin: -7px -7px 0; }
+.ref-event-tasks > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(8px, auto);
+  align-content: center;
+  align-items: center;
+  gap: 5px 8px;
+  min-height: 0;
+  padding: 6px 4px;
+  border-bottom: 1px solid #e1aebb;
+  font-size: 12px;
+}
+.ref-event-tasks > article > b { min-width: 0; }
+.ref-event-tasks > article > small { white-space: nowrap; }
+.ref-event-tasks .progress-bar { grid-column: 1 / -1; height: 8px; }
+
+@media (max-width: 1250px) {
+  .events-ref { grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: 150px 42px 200px minmax(200px, 1fr); }
+  .events-ref > .ref-feature-event { grid-template-columns: minmax(0, 1fr) minmax(270px, 36%); }
+  .ref-event-list .ref-art { width: 64px; flex-basis: 64px; }
+  .ref-gacha-items .ref-art { width: 64px; flex-basis: 64px; }
+}
+@media (max-width: 850px) {
+  .events-ref { display: flex; flex-direction: column; height: auto; min-height: 0; overflow: visible; }
+  .events-ref > .ref-hero,
+  .events-ref > .portal-toolbar,
+  .events-ref > .ref-feature-event,
+  .events-ref > .ref-events-bottom,
+  .events-ref > .ref-event-info,
+  .events-ref > .ref-event-tasks { width: 100%; grid-column: auto; grid-row: auto; }
+  .events-ref > .ref-hero { min-height: 150px; }
+  .events-ref > .portal-toolbar { min-height: 42px; }
+  .events-ref > .ref-feature-event { min-height: 205px; }
+  .events-ref > .ref-events-bottom { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(230px, auto) minmax(250px, auto); }
+  .ref-event-list { max-height: 320px; }
+  .events-ref > .ref-event-info { min-height: 212px; }
+  .events-ref > .ref-event-tasks { height: auto; min-height: 380px; }
+}
+@media (max-width: 600px) {
+  .events-ref > .ref-feature-event { min-height: 190px; padding: 36px 9px 9px; grid-template-columns: minmax(0, 1fr) minmax(0, 62%); }
+  .events-ref > .ref-feature-event > .portal-pill.gold { top: 8px; left: 9px; }
+  .ref-feature-event .ref-event-remaining { padding: 5px; font-size: 10px; }
+  .ref-feature-event .ref-reward-tiles { gap: 4px; }
+  .ref-feature-event .ref-reward-tiles .ref-art { width: 48px; height: 42px; flex-basis: 48px; }
+  .ref-feature-event-side > button { padding: 6px 9px; font-size: 11px; }
+  .ref-gacha { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); }
+  .ref-gacha-items { padding-right: 0; gap: 5px; }
+  .ref-gacha-items .ref-art { width: 54px; height: 72px; flex-basis: 54px; }
+  .ref-gacha > .ref-gacha-pull { font-size: 10px; }
+  .ref-event-info-main { grid-template-columns: 80px minmax(0, 1fr); }
+}

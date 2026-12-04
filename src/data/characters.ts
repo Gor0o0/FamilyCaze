@@ -1,12 +1,5 @@
-import slotsSheet from '../../РЕФЕРЕНСЫ/Slots.jpg'
-import blackjackSheet from '../../РЕФЕРЕНСЫ/БлекДЖек.jpg'
-import rouletteSheet from '../../РЕФЕРЕНСЫ/Рулетка.jpg'
-import pokerSheet from '../../РЕФЕРЕНСЫ/Покер.jpg'
-import diceSheet from '../../РЕФЕРЕНСЫ/Кости.jpg'
-import wheelSheet from '../../РЕФЕРЕНСЫ/Колесо Фортуны.jpg'
-import crashSheet from '../../РЕФЕРЕНСЫ/Краш.jpg'
-import minesSheet from '../../РЕФЕРЕНСЫ/Майнер.jpg'
-import mahjongSheet from '../../РЕФЕРЕНСЫ/Маджонг.jpg'
+import placeholderWarm from '../../assets/placeholders/character-warm.svg'
+import placeholderCool from '../../assets/placeholders/character-cool.svg'
 
 export type GameId = 'slots' | 'blackjack' | 'roulette' | 'poker' | 'dice' | 'wheel' | 'crash' | 'mines' | 'mahjong'
 
@@ -25,7 +18,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Cherry Spin',
     title: 'Cherry Rush Host',
     quote: 'Spin it. Win it.',
-    image: slotsSheet,
+    image: placeholderWarm,
     crop: 'sheet',
   },
   blackjack: {
@@ -33,7 +26,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Rubi Bluff',
     title: 'Blackjack Dealer',
     quote: 'Read the room. Then the cards.',
-    image: blackjackSheet,
+    image: placeholderCool,
     crop: 'sheet',
   },
   roulette: {
@@ -41,7 +34,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Maestro Rota',
     title: 'Roulette Croupier',
     quote: 'Let the wheel tell its story.',
-    image: rouletteSheet,
+    image: placeholderWarm,
     crop: 'sheet',
   },
   poker: {
@@ -49,7 +42,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Bruno Raise',
     title: 'Poker Regular',
     quote: 'Every face tells a different story.',
-    image: pokerSheet,
+    image: placeholderCool,
     crop: 'sheet',
   },
   dice: {
@@ -57,7 +50,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Jasper Seven',
     title: 'Dice Host',
     quote: 'Roll with me. Seven is waiting.',
-    image: diceSheet,
+    image: placeholderWarm,
     crop: 'sheet',
   },
   wheel: {
@@ -65,7 +58,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Goro Rey',
     title: 'Wheel Host',
     quote: 'Spin once. Enjoy the moment.',
-    image: wheelSheet,
+    image: placeholderCool,
     crop: 'sheet',
   },
   crash: {
@@ -73,7 +66,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Nyx Zenith',
     title: 'Crash Pilot',
     quote: 'Cash out before the clouds.',
-    image: crashSheet,
+    image: placeholderWarm,
     crop: 'sheet',
   },
   mines: {
@@ -81,7 +74,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Dina Mite',
     title: 'Gem Researcher',
     quote: 'Dig deep. Keep your eyes open.',
-    image: minesSheet,
+    image: placeholderCool,
     crop: 'sheet',
   },
   mahjong: {
@@ -89,7 +82,7 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
     name: 'Lao Fa',
     title: 'Mahjong Mentor',
     quote: 'Trust the tiles. One more game.',
-    image: mahjongSheet,
+    image: placeholderWarm,
     crop: 'mahjong',
   },
 }

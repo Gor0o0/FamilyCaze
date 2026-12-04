@@ -1,0 +1,348 @@
+/* The shell grows with its pages. Only the rankings and the reward track
+   need their own horizontal scrolling areas. */
+body { display: block; min-width: 0; height: auto; min-height: 100vh; margin: 0; }
+#root { width: 100%; height: auto; }
+.desktop-shell {
+  max-width: 100rem;
+  max-height: none;
+  height: auto;
+  min-height: 100svh;
+  margin-inline: auto;
+  overflow: visible;
+}
+.desktop-chrome { height: auto; min-height: 2rem; flex: 0 0 auto; gap: .5rem; padding-block: .25rem; }
+.desktop-chrome > span { white-space: normal; overflow: visible; }
+.desktop-chrome > span svg { flex: none; }
+.desktop-window-controls { flex: none; }
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .65fr) minmax(0, 1fr) auto;
+  height: auto;
+  min-height: 7rem;
+  flex: 0 0 auto;
+  gap: .5rem;
+  padding: .65rem .85rem;
+}
+.masthead-city-placeholder { z-index: -1; inset: 0; background-size: auto 85%; background-position: right bottom; }
+.desktop-shell .masthead-brand, .desktop-shell .masthead-mascot {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  background: transparent;
+}
+.desktop-shell .masthead-brand { aspect-ratio: 3 / 1; }
+.desktop-shell .masthead-mascot { aspect-ratio: 1.5; max-width: 12rem; }
+.masthead-callout, .header-right { position: relative; inset: auto; }
+.masthead-callout { width: 100%; height: auto; min-height: 0; font-size: clamp(.8rem, 1vw, 1rem); overflow-wrap: anywhere; }
+.masthead-callout span:empty { display: none; }
+.header-right { flex-wrap: wrap; padding-top: .25rem; }
+.header-right > * { height: auto; min-height: 2.5rem; }
+.header-right .header-icon { width: 2.5rem; }
+.shell-body { grid-template-columns: clamp(10.5rem, 14vw, 14rem) minmax(0, 1fr); }
+.sidebar { min-width: 0; }
+.sidebar nav { flex: 0 0 auto; overflow: visible; }
+.sidebar .nav-link { min-height: 2.75rem; flex: none; font-size: clamp(.85rem, 1.1vw, 1.12rem); white-space: normal; }
+.nav-link img { width: clamp(1.5rem, 2.3vw, 2.25rem); height: auto; aspect-ratio: 1; flex: none; }
+.nav-link span { min-width: 0; overflow-wrap: anywhere; }
+.premium-promo { height: auto; flex: 0 0 auto; aspect-ratio: 1.25; }
+.main-content { display: block; overflow: visible; padding: clamp(.45rem, 1vw, .85rem); }
+.statusbar { height: auto; min-height: 2rem; flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr) auto; }
+.statusbar > div { min-height: 1.6rem; padding-block: .2rem; }
+.statusbar .breadcrumbs { flex-wrap: wrap; white-space: normal; gap: .2rem; }
+.statusbar i { flex: none; }
+.navigation-toggle { display: none; }
+.skip-content {
+  position: fixed;
+  inset: .5rem auto auto .5rem;
+  z-index: 10;
+  transform: translateY(calc(-100% - .75rem));
+  padding: .7rem;
+  color: #fff;
+  background: var(--ui-wine);
+}
+.skip-content:focus { transform: none; }
+.desktop-shell :focus-visible { outline: 3px solid #1761a9; outline-offset: 1px; }
+.desktop-shell :is(.page-panel, .nav-link, .battle-track-viewport, .rank-table) :focus-visible { outline-offset: -3px; }
+.desktop-shell :is(.battle-track-viewport, .rank-table):focus-visible { outline-offset: -3px; }
+
+.reference-page { height: auto; overflow: visible; font-size: .9375rem; overflow-wrap: anywhere; container-type: inline-size; }
+.reference-page :is(button, input, select) { max-width: 100%; }
+.reference-page :is(button, a, input, select) { scroll-margin-block: .75rem; }
+.reference-page :is(button, a, label, h1, h2, h3) > svg { flex-shrink: 0; }
+.reference-page :is(button, select, input, a) { touch-action: manipulation; }
+.reference-page :is(.page-panel-head, .mailbox-title) {
+  height: auto;
+  min-height: 2.35rem;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  padding-block: .35rem;
+  font-size: clamp(.875rem, 1.1vw, 1.05rem);
+}
+.reference-page .page-panel { border: 1px solid #cc507b; border-radius: 7px; }
+.reference-page .page-panel-head { border-radius: 5px 5px 0 0; }
+.reference-page :is(.page-panel-head > span, .page-panel-action) { white-space: normal; overflow: visible; min-width: 0; }
+.reference-page .page-panel-action { flex-wrap: wrap; font-size: .8125rem; }
+.reference-page :is(.action-button, .page-tabs button) {
+  white-space: normal;
+  min-height: 2.5rem;
+  padding-block: .35rem;
+  font-size: clamp(.8125rem, 1vw, .95rem);
+}
+.reference-page .search-control { min-height: 2.5rem; height: auto; }
+.reference-page .search-control input { font-size: .9375rem; }
+.reference-page .search-control:focus-within { outline: 3px solid #1761a9; outline-offset: 1px; }
+.reference-page .page-tabs { flex-wrap: wrap; overflow: visible; padding-block: .25rem; }
+.reference-page .page-tabs button { flex: 1 1 auto; }
+.reference-page :is(.casino-tools, .friends-toolbar, .rooms-toolbar, .inventory-toolbar, .mail-detail-actions, .room-lobby-actions, .game-preview-actions, .shop-buy-row, .plan-card > div, .item-type-tags) {
+  height: auto;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.casino-tools > .page-tabs { flex: 2 1 17rem; }
+.casino-tools .search-control { flex: 1 1 10rem; width: auto; }
+.reference-page .detail-jump { display: none; }
+.reference-page [id$="-details"] { scroll-margin-top: .75rem; }
+.reference-page :is(.friends-toolbar, .rooms-toolbar, .inventory-toolbar) > .search-control { flex: 1 1 10rem; }
+.reference-page :is(.friends-toolbar, .rooms-toolbar, .inventory-toolbar) select { max-width: 100%; }
+
+.reference-page > :is(.profile-layout, [class$="-layout-reference"], .mailbox-window, .room-lobby-layout, .game-preview-panel),
+.reference-page :is(.mailbox-workspace, .profile-main, .profile-side, [class$="-main-reference"], [class$="-rail-reference"], .settings-panels-grid, .daily-task-grid) {
+  height: auto;
+  grid-template-rows: none;
+  align-content: start;
+  align-items: start;
+}
+.reference-page > :is(.profile-layout, [class$="-layout-reference"], .room-lobby-layout, .game-preview-panel) {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 29%);
+  gap: .65rem;
+}
+.reference-page .achievements-layout-reference { grid-template-columns: minmax(9rem, .65fr) minmax(0, 1.7fr) minmax(14rem, 1fr); }
+.reference-page .mailbox-workspace { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); }
+.reference-page :is(.friends-list-scroll, .room-list-scroll, .mail-list-scroll, .inventory-item-grid, .event-list-scroll, .achievement-list-scroll) { overflow: visible; }
+.reference-page :is(.placeholder-banner, .profile-carousel, .profile-side-banner, .casino-promo-tile, .battle-hero-art, .featured-event-panel) {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 1;
+}
+.reference-page :is(.profile-side-banner, .casino-promo-tile) { aspect-ratio: 3 / 1; }
+.reference-page .profile-carousel { aspect-ratio: 5.5 / 1; }
+.reference-page :is(.profile-carousel, .profile-side-banner, .casino-promo-tile) > .action-button {
+  inset: auto .45rem .45rem auto;
+  width: auto;
+  height: auto;
+  opacity: 1;
+}
+.reference-page .placeholder-banner > .action-button { max-width: calc(100% - 1.5rem); }
+.reference-page :is(.favorite-game-grid, .profile-badges, .login-day-grid, .favorite-shortcut-grid, .shop-character-grid, .premium-feature-grid, .premium-exclusive-grid, .plan-card) { height: auto; }
+.reference-page :is(.favorite-game-grid, .profile-badges) { flex-wrap: wrap; }
+.favorite-shortcut-grid .art-placeholder { height: auto; aspect-ratio: 1; }
+.premium-summary > .art-placeholder { flex: 0 0 auto; aspect-ratio: 3 / 2; }
+.profile-overview-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.25fr) minmax(0, .95fr); }
+.profile-info-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-info-row .page-panel-head { margin: 0; }
+.profile-info-row .profile-status { padding: 0 0 .45rem; }
+.profile-info-row .status-select { margin-inline: .45rem; }
+.profile-stat-line { grid-template-columns: minmax(min-content, 1fr) auto auto; }
+.profile-stat-line > b { overflow-wrap: normal; }
+.profile-name-row, .profile-premium-line, .level-line { flex-wrap: wrap; }
+.login-day span { min-height: 1.65rem; }
+.reference-page .casino-card-grid,
+.reference-page .inventory-item-grid,
+.reference-page .shop-item-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.2rem), 1fr)); grid-template-rows: none; }
+.reference-page .casino-game-card { grid-column: auto; }
+.reference-page .casino-game-card:nth-child(n + 6) { grid-column: auto; }
+.casino-tile, .inventory-item-art { height: auto; aspect-ratio: 1; }
+.reference-page .inventory-item-grid.list-view { grid-template-columns: minmax(0, 1fr); }
+.inventory-item-grid.list-view .inventory-item { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: .7rem; }
+.inventory-item-grid.list-view .inventory-item > b { padding-right: 1.5rem; text-align: left; }
+.casino-game-label { height: auto; min-height: 1.5rem; white-space: normal; }
+.quick-play-layout > .art-placeholder { min-height: 5rem; }
+.reference-page :is(.shop-character-grid, .premium-feature-grid, .settings-panels-grid, .streak-grid, .favorite-game-grid, .room-player-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+.reference-page .settings-panels-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.reference-page :is(.shop-character-card, .shop-item-grid article, .premium-feature-grid article) { grid-template-rows: auto; }
+.reference-page :is(.shop-character-art, .shop-item-art, .daily-deal-art, .premium-feature-grid .art-placeholder, .premium-exclusive-grid .art-placeholder, .theme-swatch > .art-placeholder) {
+  height: auto;
+  aspect-ratio: 1;
+}
+.reference-page :is(.inventory-detail-art, .mail-reward-banner, .monthly-gift-art, .rooms-info-panel > .art-placeholder, .settings-profile-banner) {
+  height: auto;
+  flex: 0 0 auto;
+  aspect-ratio: 2 / 1;
+}
+.shop-preview-art { height: auto; aspect-ratio: 4 / 5; max-height: 24rem; }
+.mailbox-window { gap: .4rem; }
+.mail-pagination { height: auto; flex-basis: auto; flex-wrap: wrap; }
+.mail-list-row { min-height: 3.6rem; }
+.premium-overview { grid-template-rows: auto 1fr; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); align-items: stretch; }
+.reference-page .premium-hero { height: auto; aspect-ratio: auto; min-height: 12rem; }
+.premium-title-art { aspect-ratio: 4 / 1; }
+.benefit-table { grid-template-rows: none; }
+.benefit-table-head, .benefit-row { min-height: 2.15rem; grid-template-columns: minmax(0, 1fr) minmax(2.6rem, .5fr) minmax(3.75rem, .7fr); font-size: .8125rem; }
+.benefit-row > span { padding-block: .25rem; }
+.battle-layout-reference .battle-track-viewport { overflow-x: auto; }
+.battle-reference-page .battle-reward-track { height: auto; min-width: 40rem; grid-template-rows: auto; }
+.battle-reference-page :is(.track-level-head, .track-reward-row) { grid-template-columns: minmax(4.5rem, .8fr) repeat(8, minmax(0, 1fr)); }
+.battle-season-art { min-height: 6rem; }
+.battle-task-row { min-height: 2.75rem; grid-template-columns: minmax(0, 1fr) minmax(2.5rem, .35fr) auto auto; }
+.battle-task-row > span { min-width: 0; }
+.events-bottom { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.event-info-art { height: auto; aspect-ratio: 2 / 1; }
+.gacha-items { justify-content: center; flex-wrap: wrap; padding: 0; flex: 0 0 auto; }
+.gacha-item { flex: 0 1 4rem; height: auto; }
+.gacha-actions { display: flex; flex-wrap: wrap; }
+.event-task { grid-template-rows: auto 10px; }
+.daily-login-board { height: auto; flex: 0 0 auto; grid-template-columns: minmax(0, .65fr) minmax(0, 3fr) minmax(0, .7fr); }
+.daily-login-content { padding-block: .3rem; text-align: center; }
+.daily-days { grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.6rem), 1fr)); }
+.daily-days > button > .art-placeholder, .streak-grid article > .art-placeholder { height: auto; aspect-ratio: 1; }
+.daily-task-grid { margin-top: .5rem; }
+.daily-task-row { grid-template-columns: 2rem minmax(0, 1fr) minmax(3.15rem, .35fr); }
+.weekly-task-row { min-height: 2.75rem; }
+.weekly-task-row > em, .weekly-task-row > strong { white-space: normal; }
+.spin-art { min-height: 5.5rem; }
+.rank-table { display: block; overflow-x: auto; }
+.rank-grid { width: 100%; min-width: 22rem; table-layout: fixed; border-spacing: 0; font-size: .875rem; }
+.rank-grid :is(th, td) { padding: .35rem .45rem; border-bottom: 1px solid #d9849b; text-align: left; }
+.rank-grid thead { color: #fff; background: linear-gradient(90deg, #8f1235, #bd254c); }
+.rank-grid thead th:nth-child(1) { width: 2.1rem; }
+.rank-grid thead th:nth-child(3) { width: 4.1rem; }
+.rank-grid td:nth-child(3) { white-space: nowrap; }
+.rank-grid thead th:nth-child(4) { width: 6.4rem; }
+.rank-grid :is(th, td):last-child { text-align: right; }
+.rank-grid .rank-podium > * { background: #9e1740; border-bottom: 2px solid #f0ad32; }
+.rank-grid .rank-podium > th { color: #ffe66c; }
+.rank-player { display: flex; align-items: center; gap: .45rem; }
+.rank-avatar { flex: none; width: 2.5rem; height: 2.5rem; }
+.table-scroll-hint { display: none; margin: .4rem 0; font-size: .8125rem; }
+.achievement-row { grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, .75fr) auto; }
+.achievement-row > .meter { grid-column: 2 / -1; grid-row: 2; }
+.achievement-row > strong, .achievement-row > em { white-space: normal; }
+.achievement-categories button { min-height: 2.5rem; }
+.achievement-progress-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.achievement-progress-bar > .action-button { grid-column: 1 / -1; justify-self: end; }
+.theme-picker > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.1rem), 1fr)); }
+.setting-select-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.settings-audio-panel .setting-range-row, .setting-range-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.setting-range-row input { min-width: 0; }
+.rooms-create-panel > label { flex: 0 0 auto; }
+.rooms-create-panel :is(input:not([type=checkbox]), select) { min-height: 2.5rem; height: auto; }
+.game-preview-panel > .page-panel-head { grid-column: 1 / -1; text-transform: capitalize; }
+.game-preview-panel > aside { align-self: stretch; }
+.game-table-placeholder { flex: 0 0 auto; aspect-ratio: 16 / 9; }
+.game-table-placeholder img { display: block; width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+.rooms-hero > .art-placeholder, .room-lobby-banner > .art-placeholder { --reference-art: url('/assets/gamepad-rooms.png'); }
+.rooms-hero > .art-placeholder::after { background-position: 20% center; }
+.game-preview-note { margin: 0; line-height: 1.5; }
+.room-lobby-panel > .page-panel-head { text-transform: capitalize; }
+
+@media (max-width: 72rem) {
+  .masthead { grid-template-columns: minmax(0, 1fr) minmax(0, .5fr) minmax(0, 1fr); }
+  .header-right { grid-column: 1 / -1; }
+}
+@media (max-width: 56rem) {
+  .shell-body { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .sidebar { border-right: 0; border-bottom: 2px solid #d86482; box-shadow: none; padding: .45rem; }
+  .sidebar-heading, .sidebar .premium-promo { display: none; }
+  .navigation-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .55rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .4rem .7rem;
+    border: 2px solid #ed90a5;
+    border-radius: 6px;
+    color: white;
+    background: linear-gradient(#b02143, #760f2d);
+    font-weight: 800;
+  }
+  .navigation-toggle svg:last-child { margin-left: auto; }
+  .navigation-toggle[aria-expanded=true] svg:last-child { rotate: 180deg; }
+  .sidebar nav { display: none; }
+  .sidebar nav[data-expanded=true] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: .2rem;
+    padding-top: .35rem;
+  }
+}
+@media (max-width: 33rem) {
+  .desktop-chrome { font-size: .75rem; }
+  .desktop-window-controls span { width: 1.15rem; height: 1.1rem; }
+  .masthead { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); min-height: 0; padding: .45rem .55rem; }
+  .masthead-callout { grid-column: 1 / -1; }
+  .header-right { justify-content: flex-start; }
+  .currency-chip, .gem-chip, .account-button { padding-inline: .3rem; gap: .2rem; }
+  .header-right > * { min-height: 2.75rem; }
+  .statusbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statusbar .breadcrumbs { grid-column: 1 / -1; grid-row: 2; }
+  .reference-page :is(.inline-window-actions, .mailbox-title > .inline-window-actions) { display: none; }
+  .reference-page :is(.room-lobby-actions, .game-preview-actions) { justify-content: flex-start; }
+}
+
+@container (max-width: 56rem) {
+  .reference-page > .achievements-layout-reference { grid-template-columns: minmax(8rem, .55fr) minmax(0, 1.65fr); }
+  .achievements-layout-reference > .achievement-details-panel { grid-column: 1 / -1; grid-row: 4; }
+  .achievement-detail-top { grid-template-columns: minmax(5rem, 10rem) minmax(0, 1fr); }
+  .reference-page .premium-overview { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .reference-page .premium-overview > * { grid-column: auto; grid-row: auto; }
+  .reference-page .premium-hero { width: 100%; min-height: 0; aspect-ratio: 4 / 3; }
+}
+@container (max-width: 54rem) {
+  .reference-page > .friends-layout-reference { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 48rem) {
+  .reference-page > :is(.profile-layout, [class$="-layout-reference"], .room-lobby-layout, .game-preview-panel),
+  .reference-page .mailbox-workspace { grid-template-columns: minmax(0, 1fr); }
+  .reference-page > :is(.battle-layout-reference, .achievements-layout-reference) > * { grid-column: auto; grid-row: auto; }
+  .reference-page .achievement-categories > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .reference-page .detail-jump { display: inline-flex; }
+  .game-preview-panel > aside { border-left: 0; border-top: 2px solid #d77b94; }
+  
+}
+@container (max-width: 34rem) {
+  .profile-overview-grid { grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); }
+  .profile-overview-grid > .premium-summary { grid-column: 1 / -1; }
+  .premium-summary > .art-placeholder { aspect-ratio: 3 / 1; }
+  .reference-page :is(.casino-tools > .page-tabs, .casino-tools .search-control, .inventory-toolbar > .search-control) { flex-basis: 100%; }
+  .profile-info-row, .daily-task-grid { grid-template-columns: minmax(0, 1fr); }
+  .reference-page :is(.placeholder-banner, .profile-carousel, .featured-event-panel) { aspect-ratio: 3 / 1; }
+  .reference-page .casino-promo-row { grid-template-columns: minmax(0, 1fr); }
+  .daily-login-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-login-content { grid-row: 1; grid-column: 1 / -1; }
+  .daily-login-character, .daily-login-gift { height: auto; aspect-ratio: 3 / 2; }
+  .friend-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .friend-row > .art-placeholder, .room-list-row > .art-placeholder { width: 2.5rem; height: 2.5rem; }
+  .friend-row > .friend-row-name { grid-column: 2 / -1; }
+  .friend-row > .action-button { padding-inline: .2rem; }
+  .room-list-row { grid-template-columns: 2.75rem minmax(0, 1fr) auto minmax(4.75rem, auto); }
+  .room-list-row > div:nth-child(2) { grid-column: 2 / -1; }
+  .room-list-row > button[aria-label="Room chat"] { grid-row: 2; grid-column: 1; min-height: 2.5rem; }
+  .room-list-row > .action-button { grid-column: 4; justify-self: stretch; white-space: nowrap; }
+  .room-list-row > div > b { font-size: .875rem; }
+  .room-list-row > div > small { font-size: .75rem; }
+  .mail-list-row { grid-template-columns: .5rem 2rem minmax(0, 1fr) auto; }
+  .mail-list-row > svg:last-child { display: none; }
+  .mail-type-icon { width: 2rem; height: 2rem; }
+  .mail-rewards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .battle-progress-panel { grid-template-columns: auto minmax(0, 1fr); }
+  .battle-progress-panel > .action-button { grid-column: 1 / -1; }
+}
+@container (max-width: 40rem) {
+  .battle-reference-page .table-scroll-hint { display: block; }
+}
+@container (max-width: 23rem) {
+  .leaderboard-reference-page .table-scroll-hint { display: block; }
+  .profile-overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-avatar { max-width: 7rem; }
+  .profile-overview-grid > .premium-summary { grid-column: auto; }
+  .profile-stat-line { grid-template-columns: minmax(min-content, 1fr) auto auto; }
+  .reference-page .login-day-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .achievement-progress-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .achievement-progress-bar > .meter { grid-column: 1; grid-row: 2; }
+  .achievement-progress-bar > strong { grid-column: 2; grid-row: 2; }
+}

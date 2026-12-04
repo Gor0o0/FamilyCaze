@@ -1,0 +1,988 @@
+/* Fit the application window, not a reference image. Scrolling belongs to
+   the explicitly marked collections, never to the page or the main area. */
+html, body, #root { inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: clip; }
+.desktop-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  max-width: 100rem;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: clip;
+  --caze-gap: clamp(4px, .75dvh, 10px);
+  --caze-control: clamp(26px, 4.1dvh, 40px);
+}
+.desktop-shell .desktop-chrome { min-height: 24px; padding-block: 1px; }
+.desktop-shell .masthead {
+  min-height: 0;
+  height: clamp(55px, 13dvh, 143px);
+  grid-template-columns: minmax(102px, 1.15fr) minmax(0, .48fr) minmax(0, 1fr) max-content;
+  gap: var(--caze-gap);
+  padding: var(--caze-gap);
+  align-items: center;
+}
+.desktop-shell :is(.masthead-brand, .masthead-mascot) { max-height: 100%; min-height: 0; align-self: stretch; }
+.desktop-shell .header-right { grid-column: auto; flex-wrap: nowrap; padding: 0; }
+.desktop-shell .header-right > * { min-height: var(--caze-control); max-height: 42px; }
+.desktop-shell .sidebar { gap: 2px; padding: var(--caze-gap); }
+.desktop-shell .sidebar-heading { min-height: 24px; height: clamp(24px, 4dvh, 39px); flex-basis: auto; }
+.desktop-shell .sidebar nav { flex: 1; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 1px; min-height: 0; }
+.desktop-shell .sidebar .nav-link { min-height: 0; height: 100%; padding-block: 1px; padding-inline: var(--caze-gap); font-size: clamp(11px, 1.5dvh, 16px); }
+.desktop-shell .nav-link :is(img,svg) { width: clamp(13px, 3.2dvh, 31px); height: clamp(13px, 3.2dvh, 31px); object-fit: contain; }
+.desktop-shell .sidebar .premium-promo { height: min(13dvh, 120px); min-height: 0; margin-top: 3px; }
+.desktop-shell .main-content { min-width: 0; min-height: 0; overflow: clip; padding: var(--caze-gap); }
+.desktop-shell .statusbar { min-height: 0; gap: 3px; padding-block: 1px; }
+.desktop-shell .statusbar > div { min-height: 19px; padding: 2px 6px; }
+.reference-page { height: 100%; min-width: 0; min-height: 0; overflow: visible; container-type: size; }
+.reference-page > :is(.profile-layout, [class$="-layout-reference"], .mailbox-window, .room-lobby-layout, .game-preview-panel) { height: 100%; min-height: 0; gap: var(--caze-gap); }
+.reference-page :is(.profile-main, .profile-side, [class$="-main-reference"], [class$="-rail-reference"]) { height: 100%; min-height: 0; gap: var(--caze-gap); }
+.reference-page .page-panel-head { min-height: clamp(23px, 4cqh, 36px); padding: 2px 6px; font-size: clamp(12px, 2.45cqh, 16px); }
+.reference-page .page-panel-action { font-size: clamp(10px, 2cqh, 13px); }
+.reference-page :is(.action-button, .page-tabs button, .search-control) { min-height: var(--caze-control); padding-block: 2px; }
+.reference-page :is(.page-tabs, .casino-tools) { padding-block: 2px; }
+[data-caze-scroll] { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+[data-caze-scroll]:focus-visible { outline-offset: -2px; }
+.reference-page :is(.casino-card-grid, .friends-list-scroll, .room-list-scroll, .mail-list-scroll, .inventory-item-grid, .shop-item-grid, .event-list-scroll, .achievement-list-scroll)[data-caze-scroll] { overflow: auto; align-content: start; }
+
+.reference-page.profile-reference-page .profile-layout { grid-template-columns: minmax(0,2.38fr) minmax(220px,1fr); }
+.reference-page .profile-main { grid-template-rows: minmax(0,2.25fr) minmax(0,.92fr) minmax(0,.91fr) minmax(0,.95fr); align-content: stretch; align-items: stretch; }
+.reference-page .profile-side { grid-template-rows: minmax(0,.9fr) minmax(0,1.08fr) minmax(0,.74fr) minmax(0,.74fr) minmax(0,1fr); align-content: stretch; align-items: stretch; }
+.reference-page :is(.profile-overview, .profile-favorites, .profile-daily-tasks, .profile-news, .login-panel) { min-height: 0; display: flex; flex-direction: column; }
+.reference-page .profile-overview-grid { flex: 1; height: auto; min-height: 0; gap: var(--caze-gap); padding: var(--caze-gap); grid-template-columns: minmax(70px,.72fr) minmax(0,1.4fr) minmax(0,.9fr); }
+.profile-overview-grid > .profile-avatar-wrap { min-height: 0; height: 100%; }
+.profile-avatar-wrap > .profile-avatar { flex: 1; height: auto; min-height: 0; }
+.profile-overview-grid > .profile-identity { min-height: 0; gap: 3px; justify-content: center; }
+.profile-identity .profile-name-row { min-height: 0; gap: 3px; }
+.profile-identity .profile-name-row h1 { font-size: clamp(14px, 4cqh, 29px); }
+.profile-identity .profile-stat-line { min-height: 0; gap: 4px; padding: 1px 0; }
+.profile-identity :is(.profile-stat-line, .profile-premium-line) svg { width: 15px; height: 15px; }
+.profile-identity :is(.profile-stat-line > span,.profile-premium-line strong) { font-size: clamp(12px, 2.8cqh, 20px); }
+.profile-identity .profile-premium-line { gap: 4px; min-height: 0; }
+.reference-page .premium-summary { display: flex; flex-direction: column; min-height: 0; gap: 4px; }
+.reference-page .premium-summary > .art-placeholder { flex: 1; aspect-ratio: auto; min-height: 0; }
+.reference-page .profile-info-row { height: 100%; min-height: 0; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--caze-gap); }
+.reference-page .profile-info-row .page-panel { min-height: 0; height: 100%; }
+.reference-page .profile-about p { font-size: clamp(12px, 2.5cqh, 16px); margin: var(--caze-gap); }
+.reference-page .profile-info-row .profile-status { padding-bottom: 0; }
+.reference-page .profile-status .status-select { min-height: 0; height: auto; padding: 2px 4px; margin-block: 3px; }
+.reference-page .profile-badges { padding: 3px; flex-wrap: nowrap; height: auto; }
+.profile-badges :is(span, button) { min-width: 0; min-height: 0; height: clamp(20px,5.5cqh,46px); }
+.profile-badges svg { width: clamp(15px,3.8cqh,25px); }
+.reference-page .favorite-game-grid { flex: 1; height: auto; min-height: 0; padding: 3px 4px; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
+.reference-page .favorite-game-card { min-height: 0; }
+.favorite-game-card > .tiny-game-art { min-height: 0; height: clamp(22px,6cqh,48px); }
+.reference-page :is(.profile-carousel, .profile-side-banner) { min-height: 0; height: 100%; aspect-ratio: auto; }
+.reference-page .login-day-grid { flex: 1; height: auto; min-height: 0; padding: 3px; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+.reference-page .login-day { min-height: 0; }
+.reference-page .profile-task-list > label, .reference-page .news-list > article { min-height: 0; height: auto; padding-block: 3px; }
+.reference-page .profile-task-list > label span, .reference-page .news-list > article b { white-space: normal; }
+
+@media (max-width: 56rem), (max-height: 35rem) {
+  .desktop-shell .masthead { grid-template-columns: minmax(56px,1fr) max-content; height: max(42px,8dvh); }
+  .desktop-shell .masthead-brand { max-width: 14rem; }
+  .desktop-shell :is(.masthead-mascot, .masthead-callout, .sidebar-heading, .sidebar .premium-promo) { display: none; }
+  .desktop-shell .shell-body { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); align-content: stretch; }
+  .desktop-shell .sidebar { position: relative; z-index: 3; padding-block: 2px; }
+  .desktop-shell .navigation-toggle { display: flex; min-height: 28px; padding: 2px 6px; }
+  .desktop-shell .sidebar nav { display: none; }
+  .desktop-shell .sidebar nav[data-expanded=true] {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); grid-auto-rows: minmax(24px,auto); position: absolute; inset: 100% var(--caze-gap) auto;
+    border: 2px solid #d86482; gap: 3px; padding: 4px; border-radius: 6px; background: #ffe7ed;
+    box-shadow: 0 4px 14px #57122877; z-index: 8;
+  }
+  .desktop-shell .statusbar { grid-template-columns: minmax(0,1fr) auto; }
+  .desktop-shell .statusbar .breadcrumbs { display: none; }
+}
+@media (max-width: 37rem) {
+  .desktop-shell .header-right { gap: 3px; }
+  .desktop-shell .header-right :is(.currency-chip,.gem-chip,.account-button,.header-icon) { min-width: 24px; width: auto; min-height: 25px; padding-inline: 3px; gap: 2px; }
+  .desktop-shell .header-right svg { width: 12px; height: 12px; }
+  .desktop-shell .header-right :is(.currency-chip,.gem-chip) b { font-size: 10px; }
+  .desktop-shell .header-right .coin-icon { width: 13px; height: 13px; font-size: 8px; }
+  .desktop-shell .desktop-chrome { font-size: 11px; }
+  .desktop-shell .statusbar { font-size: 10px; }
+}
+@container (max-width: 46rem) {
+  .reference-page.profile-reference-page .profile-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0,1.38fr) minmax(0,1fr); }
+  .reference-page .profile-main { grid-template-rows: minmax(0,1.9fr) minmax(0,.85fr) minmax(0,.79fr) minmax(0,.57fr); }
+  .reference-page .profile-side { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: minmax(0,.9fr) minmax(0,1.06fr); }
+  .reference-page .profile-side > .login-panel, .reference-page .profile-side > .profile-daily-tasks { grid-column: span 2; }
+  .reference-page .profile-side > .profile-news { grid-column: span 2; }
+  .reference-page .login-day-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .reference-page .login-day-grid .login-day > span { min-height: 13px; }
+  .reference-page .login-day-grid .login-day svg { width: 12px; height: 12px; }
+  .reference-page .profile-overview-grid { grid-template-columns: minmax(60px,.75fr) minmax(0,1.5fr) minmax(0,.95fr); }
+}
+@container (max-width: 28rem) {
+  .reference-page .profile-side { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1.15fr) minmax(0,.54fr) minmax(0,.95fr); }
+  .reference-page .profile-side > :is(.login-panel,.profile-daily-tasks) { grid-column: auto; }
+  .reference-page .profile-info-row .page-panel-head { font-size: 11px; }
+  .reference-page .profile-info-row .page-panel-head small { display: none; }
+  .reference-page .profile-info-row .profile-about p { font-size: 11px; }
+  .reference-page .profile-status .status-select { font-size: 10px; }
+  .reference-page .profile-status .status-select svg { width: 11px; height: 11px; }
+  .reference-page .profile-avatar-wrap > .action-button, .reference-page .premium-summary > .action-button { font-size: 10px; justify-content: center; text-align: center; }
+  .reference-page .premium-summary > .action-button svg { display: none; }
+  .profile-identity .profile-name-row h1 { font-size: 14px; }
+  .profile-identity .profile-name-row button { padding: 0; }
+  .profile-identity .level-line { font-size: 10px; gap: 2px; }
+  .profile-identity .level-line > svg { width: 11px; }
+  .profile-identity .profile-premium-line > strong { font-size: 10px; }
+  .favorite-game-card b { font-size: 9px; }
+}
+.reference-page .profile-avatar-wrap > .profile-avatar { width: auto; height: auto; flex: 0 1 auto; aspect-ratio: 1; inline-size: min(100%, 22cqh, 190px); align-self: center; }
+.reference-page .profile-stat-line { grid-template-columns: minmax(0,1fr) max-content minmax(20px,max-content); }
+.reference-page .profile-stat-line > span { white-space: nowrap; gap: 3px; }
+.reference-page .profile-badges > :is(span,button) { width: auto; flex: 1; }
+.reference-page .profile-badges > span svg { max-width: 90%; }
+.reference-page .profile-carousel > .action-button { inset: auto 4px 3px auto; }
+.reference-page .profile-news .news-list { padding: 1px 5px; }
+.reference-page .profile-news .news-list article { padding-block: 2px; min-height: 0; }
+
+.reference-page.casino-reference-page .casino-layout-reference { grid-template-columns: minmax(0,1fr) minmax(200px,.39fr); grid-template-rows: minmax(0,1fr) minmax(42px,16%); align-items: stretch; }
+.reference-page .casino-main-reference { grid-template-rows: minmax(34px,.24fr) minmax(0,1fr); align-content: stretch; align-items: stretch; }
+.reference-page .casino-main-banner { height: 100%; aspect-ratio: auto; }
+.reference-page .casino-games-panel { min-height: 0; }
+.reference-page .casino-card-grid { flex: 1; height: auto; grid-auto-rows: minmax(66px,max-content); grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); }
+.reference-page .casino-card-grid .casino-tile { height: min(11cqh, 88px); aspect-ratio: auto; }
+.reference-page .casino-rail-reference { grid-template-rows: auto auto minmax(0,1fr); }
+.reference-page .favorite-shortcut-grid .art-placeholder { height: min(8cqh,48px); aspect-ratio: auto; }
+.reference-page .quick-play-layout > .art-placeholder { min-height: 28px; }
+.reference-page .winners-panel { min-height: 0; }
+.reference-page .winners-panel li { min-height: 0; padding-block: 1px; }
+.reference-page .casino-promo-row { grid-column: 1 / -1; height: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.reference-page .casino-promo-tile { height: 100%; aspect-ratio: auto; }
+.reference-page .casino-promo-tile > .action-button { white-space: nowrap; inset: auto 3px 3px auto; }
+
+.reference-page.inventory-reference-page .inventory-layout-reference { grid-template-rows: minmax(0, 1fr); align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(185px, .34fr); }
+.reference-page .inventory-main-reference { grid-template-rows: minmax(36px,17%) auto auto minmax(0,1fr); align-items: stretch; align-content: stretch; }
+.reference-page .inventory-hero { height: 100%; aspect-ratio: auto; }
+.reference-page .inventory-items-panel { min-height: 0; display: flex; flex-direction: column; }
+.reference-page .inventory-item-grid { flex: 1; height: auto; }
+.reference-page .inventory-item-grid .inventory-item-art { height: min(16cqh,100px); aspect-ratio: auto; }
+.reference-page .inventory-pagination { flex: 0 0 auto; min-height: 25px; padding-block: 1px; }
+.reference-page .inventory-details { min-height: 0; align-self: stretch; }
+.reference-page .inventory-details .inventory-detail-art { max-height: min(40%,38cqh); min-height: 0; }
+
+.reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: minmax(24px, 16%) auto minmax(0, 1fr) minmax(0, 27%); align-items: stretch; }
+.reference-page .battle-hero-art { min-height: 0; height: 100%; aspect-ratio: auto; }
+.reference-page .battle-season-art { min-height: 0; }
+.reference-page .battle-tasks-panel .battle-task-row { min-height: 0; padding-block: 2px; }
+.reference-page .battle-weekly-panel { min-height: 0; }
+@container (max-width: 46rem) {
+  .reference-page.casino-reference-page .casino-layout-reference { grid-template-columns: minmax(0,1fr) minmax(126px,.62fr); grid-template-rows: minmax(0,1fr) minmax(42px,13%); }
+  .reference-page.inventory-reference-page .inventory-layout-reference { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+  .reference-page .inventory-details { display: grid; grid-template-columns: 58px minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto auto auto; gap: 3px; padding: 3px; }
+  .reference-page .inventory-details > .page-panel-head { grid-column: 1/-1; }
+  .reference-page .inventory-details > .inventory-detail-art { grid-row: 2 / span 2; grid-column: 1; height: 100%; max-height: 100%; aspect-ratio: auto; margin: 0; width: 100%; }
+  .reference-page .inventory-details > h2 { font-size: 13px; grid-column: 2/4; margin: 0; }
+  .reference-page .inventory-details > :is(p,.item-type-tags) { display: none; }
+  .reference-page .inventory-details > .action-button { font-size: 11px; }
+  .reference-page .inventory-items-panel .detail-jump { display:none; }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: minmax(34px,13%) auto minmax(0,1fr) minmax(0,20%) minmax(46px,15%); }
+  .reference-page .battle-weekly-panel .weekly-bonus-content > .art-placeholder { display: none; }
+}
+@container (max-width: 28rem) {
+  .reference-page .profile-overview-grid { grid-template-columns: minmax(55px,.57fr) minmax(0,1.42fr) minmax(72px,.8fr); gap: 4px; }
+  .reference-page .profile-overview-grid > .premium-summary { grid-column: auto; padding: 3px; }
+  .reference-page .profile-identity { padding: 0; }
+  .reference-page .profile-identity .profile-stat-line { font-size: 11px; gap: 2px; }
+  .reference-page .profile-identity .profile-stat-line .action-button { min-width: 22px; min-height: 22px; }
+  .reference-page .profile-identity .profile-stat-line > span { font-size: 12px; }
+  .reference-page .profile-avatar-wrap { gap: 4px; }
+  .reference-page .profile-avatar-wrap > .profile-avatar { inline-size: min(100%,13cqh); }
+  .reference-page .profile-premium-line { font-size: 10px; }
+  .reference-page .profile-premium-line strong { padding: 2px 3px; gap: 2px; white-space: nowrap; font-size: 9px; }
+  .reference-page .casino-tools .page-tabs button { font-size: 10px; min-height: 25px; }
+  .reference-page .casino-tools .search-control { min-height: 26px; }
+  .reference-page .casino-card-grid { grid-template-columns: repeat(auto-fit,minmax(min(58px,100%),1fr)); }
+  .reference-page .quick-play-layout { grid-template-columns: minmax(0,1fr); padding: 3px; }
+  .reference-page .quick-play-layout > .art-placeholder { display: none; }
+  .reference-page .quick-play-controls .bet-control button { width: 21px; min-height: 21px; height: 21px; }
+  .reference-page .casino-promo-tile > .action-button { font-size: 10px; min-height: 22px; padding-inline: 3px; }
+  .reference-page .casino-promo-tile > .action-button svg { display: none; }
+  .reference-page .inventory-toolbar .search-control { flex-basis: 110px; }
+  .reference-page .inventory-main-reference .page-tabs > button { font-size: 10px; min-height: 24px; }
+  .reference-page .battle-progress-panel .action-button { grid-column: auto; }
+}
+.reference-page.casino-reference-page .casino-layout-reference {
+  grid-template-areas: "main rail" "promos promos";
+  align-content: stretch;
+}
+.reference-page.casino-reference-page .casino-main-reference { grid-area: main; }
+.reference-page.casino-reference-page .casino-rail-reference { grid-area: rail; }
+.reference-page.casino-reference-page .casino-promo-row { grid-area: promos; }
+.reference-page .casino-game-card { display: grid; grid-template-rows: minmax(0,1fr) auto; align-items: stretch; }
+.reference-page .casino-game-card > a:first-of-type { min-height: 0; min-width: 0; }
+.reference-page .casino-game-label { background: #ffe5eb; border-radius: 4px; text-align: center; padding-inline: 1px; min-height: 20px; font-size: clamp(10px,2.1cqh,15px); }
+.reference-page .casino-game-card > .heart-control { right: 3px; top: 3px; }
+@container (max-width: 28rem) {
+  .reference-page .casino-card-grid { grid-template-columns: repeat(auto-fit,minmax(min(55px,100%),1fr)); gap: 3px; }
+  .reference-page .casino-card-grid .casino-tile { height: min(8.5cqh,59px); }
+  .reference-page .casino-game-label { overflow-wrap: normal; font-size: 10px; }
+  .reference-page .profile-avatar-wrap > .action-button { white-space: normal; overflow-wrap: normal; padding-inline: 3px; }
+  .reference-page .profile-avatar-wrap > .action-button svg { display: none; }
+  .reference-page .profile-status .status-select { white-space: nowrap; gap: 2px; padding-inline: 3px; }
+  .reference-page .profile-status .status-select > svg:first-child { display: none; }
+  .reference-page .favorite-shortcut-grid .art-placeholder { aspect-ratio: 1; height: auto; width: 100%; }
+  .reference-page .favorite-shortcut-grid button { min-width: 0; min-height: 26px; padding: 2px; }
+  .reference-page .winners-panel li { grid-template-columns: 13px minmax(0,1fr); column-gap: 3px; font-size: 10px; }
+  .reference-page .winners-panel li > strong { grid-column: 2; justify-self: start; font-size: 9px; gap: 2px; }
+  .reference-page .winners-panel li :is(svg,strong svg) { width: 11px; height: 11px; }
+  .reference-page .winners-panel li > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-height: 30rem) {
+  .reference-page .casino-rail-reference { grid-template-rows: auto auto minmax(0,1fr); align-content: stretch; align-items: stretch; }
+  .reference-page .winners-panel { display: flex; flex-direction: column; }
+  .reference-page .winners-panel > ol { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; }
+  .reference-page .winners-panel > a { flex: none; }
+}
+
+/* Keep the functional panels shallow and give growing collections the spare track. */
+.caze-route-viewport { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr); }
+.caze-route-viewport > .compact-sections { display: none; }
+.reference-page :is(.friends-layout-reference,.rooms-layout-reference,.mailbox-workspace,.shop-layout-reference,.premium-layout-reference,.events-layout-reference,.leaderboard-layout-reference,.settings-layout-reference,.room-lobby-layout) {
+  grid-template-columns: minmax(0,1fr) minmax(205px, 30%);
+  grid-template-rows: minmax(0,1fr);
+  align-content: stretch;
+  align-items: stretch;
+}
+.reference-page :is(.friends-main-reference,.rooms-main-reference,.shop-main-reference,.events-main-reference,.leaderboard-main-reference,.settings-main-reference) {
+  grid-template-rows: minmax(26px,13%) auto minmax(0,1fr);
+  align-items: stretch;
+  align-content: stretch;
+}
+.reference-page :is(.friends-main-reference,.rooms-main-reference) { grid-template-rows: minmax(26px,13%) auto auto minmax(0,1fr); }
+.reference-page :is(.friends-hero,.friends-main-banner,.rooms-hero,.inventory-hero,.shop-hero,.events-hero,.leaderboard-hero,.settings-hero,.featured-event-panel,.room-lobby-banner) {
+  min-height: 0; height: 100%; aspect-ratio: auto;
+}
+.reference-page .placeholder-banner > .action-button { bottom: 3px; right: 4px; }
+.reference-page :is(.friends-rail-reference,.rooms-rail-reference,.premium-rail-reference,.events-rail-reference,.leaderboard-rail-reference,.settings-rail-reference) {
+  align-content: start; align-items: stretch; grid-auto-rows: auto;
+}
+.reference-page :is(.friends-list-panel,.rooms-list-panel,.mailbox-list-panel,.mailbox-detail-panel,.shop-popular-panel,.event-list-panel,.achievement-list-panel) {
+  display: flex; min-height: 0; flex-direction: column;
+}
+.reference-page :is(.room-list-scroll,.friends-list-scroll,.mail-list-scroll,.shop-item-grid,.event-list-scroll,.achievement-list-scroll) { flex: 1; min-height: 0; }
+.reference-page :is(.room-list-row,.friend-row,.mail-list-row,.room-friend,.friend-request-row,.activity-row,.weekly-rank-row,.biggest-win-row) { min-height: 0; }
+.reference-page :is(.room-friend,.friend-request-row,.activity-row,.weekly-rank-row,.biggest-win-row) { padding-block: 2px; }
+.reference-page :is(.room-friend,.weekly-rank-row,.biggest-win-row) .art-placeholder { height: 24px; width: 24px; }
+.reference-page .rooms-info-panel > .art-placeholder { width: auto; margin: 2px 8px; height: min(9cqh,70px); }
+.reference-page .rooms-create-panel > label { padding-block: 2px; }
+.reference-page .rooms-create-panel :is(input:not([type=checkbox]),select) { width: 100%; min-height: 23px; }
+.reference-page .mailbox-window { grid-template-rows: auto auto minmax(0,1fr); align-items: stretch; align-content: stretch; }
+.reference-page .mailbox-workspace { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
+.reference-page .mail-detail-content { min-height: 0; }
+.reference-page .mail-detail-content > p { margin-block: 4px; }
+.reference-page .mail-reward-banner { aspect-ratio: auto; height: min(16cqh,100px); }
+.reference-page .mail-reward-art { height: min(9cqh,65px); }
+.reference-page .mail-detail-actions .action-button { min-height: var(--caze-control); }
+.reference-page .shop-layout-reference { grid-template-columns: minmax(0,1fr) minmax(180px,28%); }
+.reference-page .shop-main-reference { grid-template-rows: minmax(24px,12%) auto minmax(0,.8fr) minmax(0,1fr); }
+.reference-page .shop-featured-panel { min-height: 0; }
+.reference-page .shop-character-grid { flex: 1; min-height: 0; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.reference-page .shop-character-grid :is(.shop-character-art,.daily-deal-art) { height: min(11cqh,90px); aspect-ratio: auto; }
+.reference-page .shop-item-grid .shop-item-art { height: min(11cqh,90px); aspect-ratio: auto; }
+.reference-page .shop-preview-arrows { flex: 0 1 auto; height: min(45cqh,270px); }
+.reference-page .shop-preview-art { height: 100%; aspect-ratio: auto; }
+.reference-page .premium-main-reference { grid-template-rows: minmax(0,1fr) auto; align-content: stretch; align-items: stretch; }
+.reference-page .premium-overview { min-height: 0; grid-template-columns: minmax(0,.55fr) minmax(0,1fr); grid-template-rows: minmax(20px,21%) minmax(0,1fr); }
+.reference-page .premium-hero { min-height: 0; height: 100%; aspect-ratio: auto; grid-column: 1; grid-row: 1/-1; }
+.reference-page .premium-title-art { aspect-ratio: auto; grid-column: 2; grid-row: 1; }
+.reference-page .premium-overview .premium-benefits { grid-column: 2; grid-row: 2; min-height: 0; }
+.reference-page :is(.premium-feature-grid,.premium-exclusive-grid) { grid-template-columns: repeat(auto-fit,minmax(min(52px,100%),1fr)); }
+.reference-page :is(.premium-feature-grid,.premium-exclusive-grid) .art-placeholder { height: min(10cqh,70px); aspect-ratio: auto; }
+.reference-page .monthly-gift-art { height: min(12cqh,83px); aspect-ratio: auto; }
+.reference-page .events-main-reference { grid-template-rows: minmax(26px,13%) auto minmax(28px,18%) minmax(0,1fr); }
+.reference-page .events-bottom { min-height: 0; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.reference-page .event-info-art { height: min(20cqh,130px); aspect-ratio: auto; }
+.reference-page .gacha-item { height: min(13cqh,74px); aspect-ratio: auto; }
+.reference-page .gacha-actions { gap: 4px; }
+.reference-page.tasks-reference-page { display: grid; grid-template-rows: minmax(65px,34%) minmax(0,1fr); gap: var(--caze-gap); }
+.reference-page .daily-login-board { height: 100%; min-height: 0; padding: 3px; }
+.reference-page .daily-task-grid { align-content: stretch; align-items: stretch; min-height: 0; margin: 0; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
+.reference-page .daily-task-row { padding: 2px 4px; }
+.reference-page .daily-task-row > button { height: 26px; }
+.reference-page .streak-grid article > .art-placeholder { height: min(8cqh,50px); aspect-ratio: auto; }
+.reference-page .leaderboard-rail-reference > .page-panel { min-height: 0; }
+.reference-page .your-rank-info { min-height: 0; height: auto; }
+.reference-page .your-rank-avatar { height: min(10cqh,65px); width: auto; aspect-ratio: 1; }
+.reference-page .achievements-layout-reference { grid-template-rows: minmax(24px,13%) auto minmax(0,1fr); align-content: stretch; align-items: stretch; }
+.reference-page .achievements-hero { height: 100%; aspect-ratio: auto; }
+.reference-page .achievement-detail-top > .art-placeholder { height: min(17cqh,110px); aspect-ratio: auto; }
+.reference-page .achievement-rewards > div { height: min(11cqh,72px); }
+.reference-page .related-achievement-list > article > .art-placeholder { width: 22px; height: 22px; }
+.reference-page .achievement-categories button { min-height: 22px; }
+.reference-page .settings-panels-grid { min-height: 0; align-items: stretch; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto auto; }
+.reference-page .theme-swatch > .art-placeholder { aspect-ratio: auto; height: min(9cqh,56px); }
+.reference-page .settings-profile-banner { aspect-ratio: auto; height: min(11cqh,80px); }
+.reference-page .game-preview-panel { grid-template-columns: minmax(0,1fr) minmax(180px,32%); grid-template-rows: auto minmax(0,1fr); align-items: stretch; }
+.reference-page .game-preview-panel > div { min-height: 0; padding: var(--caze-gap); }
+.reference-page .game-table-placeholder { flex: 1; min-height: 0; aspect-ratio: auto; }
+.reference-page .room-lobby-panel { min-height: 0; display: flex; flex-direction: column; }
+.reference-page .room-lobby-banner { flex: 1; margin: 4px; }
+.reference-page .room-player-grid { flex: none; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 4px; gap: 4px; }
+.reference-page .room-player-grid article > .art-placeholder { height: min(12cqh,68px); width: auto; }
+.reference-page .room-lobby-actions { padding: 4px; }
+.reference-page .room-details-panel > p { margin: 2px 5px; padding: 2px; }
+
+/* Short and narrow windows keep a fixed shell and switch between named panels. */
+@media (max-width: 38rem), (max-height: 32rem) {
+  .caze-route-viewport.has-compact-sections { grid-template-rows: auto minmax(0,1fr); gap: 2px; }
+  .caze-route-viewport > .compact-sections { display: flex; padding: 1px; gap: 3px; }
+  .caze-route-viewport > .compact-sections button { font-size: .75rem; min-height: 27px; padding: 1px 5px; }
+  .reference-page :is(.friends-layout-reference,.rooms-layout-reference,.mailbox-workspace,.shop-layout-reference,.premium-layout-reference,.events-layout-reference,.leaderboard-layout-reference,.settings-layout-reference) { grid-template-columns: minmax(0,1fr); }
+  .reference-page :is(.rooms-rail-reference,.friends-rail-reference,.leaderboard-rail-reference,.events-rail-reference,.premium-rail-reference,.settings-rail-reference) { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+  .reference-page :is(.rooms-main-reference,.friends-main-reference,.shop-main-reference,.events-main-reference,.leaderboard-main-reference,.settings-main-reference) { grid-auto-rows: minmax(0,1fr); }
+  .reference-page .mailbox-window { grid-template-rows: auto auto minmax(0,1fr); }
+  .reference-page .mailbox-list-panel .detail-jump { display: none; }
+  .reference-page.tasks-reference-page { grid-template-rows: minmax(0,1fr); }
+  .reference-page .daily-task-grid { grid-template-rows: minmax(0,1fr); grid-template-columns: repeat(auto-fit,minmax(min(245px,100%),1fr)); grid-auto-rows: minmax(0,1fr); }
+  .reference-page .daily-login-board { grid-template-columns: minmax(0,1fr); }
+  .reference-page .daily-login-board > .art-placeholder { display: none; }
+  .reference-page .daily-login-content { grid-column: auto; grid-row: auto; }
+  .reference-page .achievements-layout-reference { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(25px,12%) auto auto minmax(0,1fr); }
+  .reference-page .achievements-layout-reference > * { grid-column: auto; grid-row: auto; }
+  [data-compact-route="achievements"][data-compact-view="1"] .achievements-layout-reference { grid-template-rows: minmax(0,1fr); }
+  .reference-page .achievement-categories > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,90px),1fr)); }
+  .reference-page .settings-panels-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; align-content: start; }
+  .reference-page .theme-picker { flex: none; }
+  .reference-page .setting-background-row { min-height: 30px; }
+  .reference-page .room-lobby-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+  .reference-page .room-lobby-banner { flex: 1; min-height: 0; }
+  .reference-page .game-preview-panel { grid-template-columns: minmax(0,1fr) minmax(122px,35%); }
+  .reference-page .game-preview-panel > aside { padding: 6px; gap: 4px; }
+  [data-compact-route="rooms"][data-compact-view="0"] :is(.rooms-rail-reference) { display: none; }
+  [data-compact-route="rooms"][data-compact-view="1"] :is(.rooms-main-reference) { display: none; }
+  [data-compact-route="friends"][data-compact-view="0"] :is(.friends-rail-reference) { display: none; }
+  [data-compact-route="friends"][data-compact-view="1"] :is(.friends-main-reference) { display: none; }
+  [data-compact-route="mailbox"][data-compact-view="0"] :is(.mailbox-detail-panel) { display: none; }
+  [data-compact-route="mailbox"][data-compact-view="1"] :is(.mailbox-list-panel) { display: none; }
+  [data-compact-route="shop"][data-compact-view="0"] :is(.shop-preview-panel) { display: none; }
+  [data-compact-route="shop"][data-compact-view="1"] :is(.shop-main-reference) { display: none; }
+  [data-compact-route="premium"][data-compact-view="0"] :is(.premium-rail-reference) { display: none; }
+  [data-compact-route="premium"][data-compact-view="1"] :is(.premium-main-reference) { display: none; }
+  [data-compact-route="events"][data-compact-view="0"] :is(.events-rail-reference) { display: none; }
+  [data-compact-route="events"][data-compact-view="1"] :is(.events-main-reference) { display: none; }
+  [data-compact-route="tasks"][data-compact-view="0"] :is(.daily-spin-panel, .daily-tasks-panel, .streak-rewards-panel, .weekly-tasks-panel) { display: none; }
+  [data-compact-route="tasks"][data-compact-view="1"] :is(.daily-login-board, .streak-rewards-panel, .weekly-tasks-panel) { display: none; }
+  [data-compact-route="tasks"][data-compact-view="2"] :is(.daily-login-board, .daily-spin-panel, .daily-tasks-panel) { display: none; }
+  [data-compact-route="leaderboard"][data-compact-view="0"] :is(.leaderboard-rail-reference) { display: none; }
+  [data-compact-route="leaderboard"][data-compact-view="1"] :is(.leaderboard-main-reference) { display: none; }
+  [data-compact-route="achievements"][data-compact-view="0"] :is(.achievement-details-panel) { display: none; }
+  [data-compact-route="achievements"][data-compact-view="1"] :is(.achievements-categories, .achievement-list-panel, .achievement-progress-bar, .achievements-hero) { display: none; }
+  [data-compact-route="settings"][data-compact-view="0"] :is(.settings-gameplay-panel, .settings-interface-panel, .settings-audio-panel, .settings-rail-reference) { display: none; }
+  [data-compact-route="settings"][data-compact-view="1"] :is(.settings-general-panel, .settings-interface-panel, .settings-audio-panel, .settings-rail-reference) { display: none; }
+  [data-compact-route="settings"][data-compact-view="2"] :is(.settings-general-panel, .settings-gameplay-panel, .settings-audio-panel, .settings-rail-reference) { display: none; }
+  [data-compact-route="settings"][data-compact-view="3"] :is(.settings-general-panel, .settings-gameplay-panel, .settings-interface-panel, .settings-rail-reference) { display: none; }
+  [data-compact-route="settings"][data-compact-view="4"] :is(.settings-general-panel, .settings-gameplay-panel, .settings-interface-panel, .settings-audio-panel) { display: none; }
+}
+@media (max-width: 38rem) {
+  .reference-page .game-preview-panel { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto; }
+  .reference-page .events-bottom { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+  .reference-page .gacha-items { min-height: 0; }
+  .reference-page .shop-character-grid .action-button { padding-inline: 2px; }
+}
+@media (max-height: 32rem) {
+  .reference-page .rooms-info-panel > .art-placeholder,
+  .reference-page .mail-reward-banner,
+  .reference-page .events-hero > .art-placeholder { display: none; }
+  .reference-page .room-lobby-layout { grid-template-columns: minmax(0,1fr) minmax(145px,26%); grid-template-rows: minmax(0,1fr); }
+}
+.caze-route-viewport > .compact-sections { min-width: 0; flex-wrap: wrap; overflow: visible; }
+.caze-route-viewport > .compact-sections > button { min-width: min(4rem,100%); max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.reference-page .mailbox-workspace { min-height: 0; }
+.reference-page .mail-reward-banner { min-height: 0; flex: none; }
+.reference-page .mail-reward-card { min-width: 0; }
+.reference-page .shop-character-grid { align-content: start; align-items: start; }
+.reference-page .shop-character-grid .shop-character-card { grid-template-rows: auto auto auto; }
+.reference-page .shop-character-grid .shop-character-art,
+.reference-page .shop-character-grid .daily-deal-art { flex: none; min-height: 0; height: min(9cqh,72px); }
+.reference-page .shop-daily-deal { justify-content: start; gap: 3px; }
+.reference-page .shop-daily-deal > div { flex-wrap: wrap; }
+@media (max-height: 32rem) {
+  .reference-page .friends-main-reference, .reference-page .rooms-main-reference { grid-template-rows: minmax(34px,13%) auto auto minmax(0,1fr); }
+  .reference-page .events-main-reference { grid-template-rows: minmax(18px,8%) auto minmax(36px,15%) minmax(0,1fr); }
+  .reference-page .featured-event-panel > .action-button { bottom: 3px; min-height: 24px; }
+  .reference-page .casino-rail-reference { gap: 2px; grid-template-rows: auto auto minmax(0,1fr); }
+  .reference-page .casino-rail-reference .page-panel-head { min-height: 20px; }
+  .reference-page .quick-play-controls { gap: 2px; }
+  .reference-page .quick-play-layout { padding: 3px; }
+  .reference-page .inventory-details .inventory-detail-art { max-height: 21cqh; flex-basis: auto; }
+  .reference-page .inventory-details > p { margin: 3px; }
+  .reference-page .inventory-details > .action-button { margin-block: 2px; }
+  .reference-page .achievement-categories > div { grid-template-columns: repeat(8,minmax(0,1fr)); }
+  .reference-page .achievement-categories button { grid-template-columns: minmax(0,1fr); text-align: center; }
+  .reference-page .achievement-categories button > span:first-child { display: none; }
+  .reference-page .setting-select-row, .reference-page .setting-toggle-row, .reference-page .setting-range-row { padding-block: 1px; }
+  .reference-page .setting-select-row select, .reference-page .setting-toggle-row button { height: 23px; }
+  .reference-page .game-preview-note { margin-block: 2px; font-size: .8125rem; }
+  .reference-page .game-preview-panel > aside > label { gap: 2px; }
+}
+.reference-page .mail-detail-content > .mail-reward-banner { height: min(13cqh,95px); aspect-ratio: auto; flex: none; }
+.reference-page .streak-grid article > .art-placeholder { flex-shrink: 1; min-height: 0; height: min(5cqh,40px); }
+.reference-page .friends-play-banner { min-height: 34px; }
+.reference-page .friends-play-banner > .action-button { min-height: 24px; white-space: nowrap; }
+.reference-page .rooms-rail-reference .rooms-info-panel > .art-placeholder { height: min(7cqh,51px); min-height: 0; aspect-ratio: auto; }
+.reference-page .settings-main-reference { grid-template-rows: minmax(24px,9%) auto minmax(0,1fr); }
+.reference-page .settings-main-reference > .page-tabs button { min-height: 23px; padding: 2px 5px; font-size: .75rem; }
+.reference-page .achievement-details-panel .achievement-detail-top { padding-block: 4px; }
+.reference-page .achievement-details-panel .achievement-detail-top > .art-placeholder { height: min(12cqh,85px); }
+@media (max-width: 38rem), (max-height: 32rem) {
+  .reference-page .rooms-rail-reference, .reference-page .premium-rail-reference { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .reference-page .rooms-rail-reference > .rooms-create-panel,
+  .reference-page .premium-rail-reference > .premium-plan-panel { grid-column: 1 / -1; }
+  .reference-page .premium-rail-reference .plan-card { height: auto; }
+  .reference-page .settings-main-reference { grid-template-rows: minmax(18px,6%) auto minmax(0,1fr); }
+  .reference-page .settings-panels-grid > .page-panel { height: auto; }
+  .reference-page .related-achievement-list > article { padding-block: 1px; }
+}
+@media (max-height: 32rem) {
+  .reference-page .rooms-rail-reference { grid-template-columns: minmax(0,1fr) minmax(100px,.65fr) minmax(0,1fr); }
+  .reference-page .rooms-rail-reference > .rooms-create-panel,
+  .reference-page .premium-rail-reference > .premium-plan-panel { grid-column: auto; }
+  .reference-page .premium-rail-reference { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr); }
+  .reference-page .casino-layout-reference .casino-rail-reference .quick-play-layout .bet-control button { height: 24px; }
+  .reference-page .casino-layout-reference .casino-promo-tile > .action-button { min-height: 23px; }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: minmax(20px,12%) auto minmax(0,1fr) minmax(55px,25%); }
+  .reference-page .battle-weekly-panel .weekly-bonus-content > .art-placeholder { display: none; }
+  .reference-page .achievement-categories button { gap: 0; min-height: 19px; padding: 1px; }
+  .reference-page .achievement-progress-bar { gap: 1px 5px; padding: 2px 5px; grid-template-columns: auto minmax(0,1fr) auto auto; }
+  .reference-page .achievement-progress-bar > .action-button { grid-column: auto; }
+  .reference-page .achievement-details-panel { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 2px; }
+  .reference-page .achievement-details-panel > .page-panel-head { grid-column: 1/-1; }
+  .reference-page .achievement-details-panel > .achievement-detail-top { grid-column: 1/-1; }
+  .reference-page .achievement-details-panel > .meter { align-self: center; }
+  .reference-page .achievement-details-panel > :is(.achievement-rewards,.related-achievements) { margin: 1px 3px; }
+  .reference-page .mail-rewards { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+.reference-page .related-achievement-list { min-height: 0; }
+@media (max-width: 38rem), (max-height: 32rem) {
+  [data-compact-route="rooms"][data-compact-view="1"] :is(.rooms-info-panel,.rooms-friends-panel),
+  [data-compact-route="rooms"][data-compact-view="2"] :is(.rooms-main-reference,.rooms-create-panel) { display: none; }
+  .reference-page .rooms-rail-reference { align-content: start; }
+  .reference-page .rooms-rail-reference > .rooms-create-panel { grid-column: 1/-1; }
+  .reference-page .mail-rewards { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .reference-page .mail-reward-art { height: min(6cqh,49px); }
+  .reference-page .mail-detail-content { padding: 3px 5px; }
+  .reference-page .mail-reward-card { padding: 3px; }
+}
+@media (max-height: 32rem) {
+  .reference-page .rooms-rail-reference { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); }
+  .reference-page .settings-main-reference { grid-template-rows: auto minmax(0,1fr); }
+  .reference-page .settings-main-reference > .settings-hero { display: none; }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: minmax(22px,11%) auto minmax(0,1fr) minmax(86px,34%); }
+  .reference-page .related-achievements { min-height: 0; }
+  .reference-page .related-achievement-list { flex: 1; }
+  .reference-page .achievement-details-panel .achievement-detail-top { grid-template-columns: minmax(30px,10%) 1fr; }
+  .reference-page .achievement-details-panel .achievement-rewards > div { height: min(10cqh,28px); }
+  .reference-page .achievement-details-panel .achievement-detail-top > .art-placeholder { max-height: 30px; }
+  .reference-page .mailbox-detail-panel .mail-detail-content { align-content: start; }
+  .reference-page .mailbox-detail-panel .mail-detail-content > p { font-size: .75rem; margin-block: 2px; }
+  .reference-page .mailbox-detail-panel .mail-detail-actions { margin-top: 2px; }
+}
+@media (max-height: 32rem) {
+  [data-compact-route="mailbox"][data-compact-view="1"] .mailbox-tabs { display: none; }
+  [data-compact-route="mailbox"][data-compact-view="1"] .mailbox-window { grid-template-rows: auto minmax(0,1fr); }
+  .reference-page .rooms-create-panel { padding-bottom: 2px; }
+  .reference-page .rooms-create-panel > label { padding-block: 1px; }
+  .reference-page .rooms-create-panel > .action-button { margin: 3px; }
+  .reference-page .achievement-details-panel { grid-template-rows: auto auto auto minmax(0,1fr); }
+  .reference-page .achievement-rewards > .action-button { min-height: 22px; margin-block: 1px; }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: minmax(22px,11%) auto minmax(0,1fr) minmax(105px,42%); }
+  .reference-page .weekly-bonus-content { gap: 2px; padding: 3px; }
+  .reference-page .battle-tasks-panel .battle-task-row { gap: 3px; padding-block: 1px; }
+}
+@media (max-height: 32rem) {
+  [data-compact-route="achievements"][data-compact-view="1"] .achievement-details-panel {
+    height: 100%; min-height: 0;
+    grid-template-rows: auto auto auto minmax(0,1fr);
+  }
+  .reference-page .achievement-details-panel > :is(.achievement-rewards,.related-achievements) { height: auto; min-height: 0; margin-block: 0; }
+  .reference-page .achievement-detail-top h2,
+  .reference-page .achievement-detail-top p { margin-block: 1px; }
+}
+
+/* Account links use the existing avatar control. The sidebar keeps the main destinations. */
+.desktop-shell .header-right > .account-disclosure { position: relative; display: flex; align-items: center; min-height: 0; }
+.desktop-shell .account-disclosure > .account-button { min-height: var(--caze-control); }
+.desktop-shell .masthead:has(.account-button[aria-expanded=true]) { overflow: visible; z-index: 5; }
+.desktop-shell .account-links {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto auto;
+  width: min(13rem, calc(100vw - 20px));
+  padding: 4px;
+  border: 2px solid #d86482;
+  border-radius: 6px;
+  background: #ffe7ed;
+  box-shadow: 0 4px 14px #57122877;
+}
+.desktop-shell .account-links:not([hidden]) { display: grid; gap: 2px; }
+.desktop-shell .account-links .nav-link { min-height: 44px; font-size: .875rem; }
+.desktop-shell .account-links .nav-link img { width: 24px; height: 24px; }
+
+@media (width > 56rem) and (height > 35rem) {
+  .desktop-shell .shell-body { grid-template-columns: 148px minmax(0,1fr); }
+  .desktop-shell .sidebar nav { flex: 0 0 auto; grid-auto-rows: minmax(37px, auto); gap: 2px; }
+  .desktop-shell .sidebar .nav-link { font-size: .8125rem; gap: 5px; }
+  .desktop-shell .sidebar .nav-link img { width: 23px; height: 23px; }
+  .desktop-shell .sidebar .sidebar-heading { height: 31px; font-size: .875rem; }
+}
+@media (max-width: 56rem), (max-height: 35rem) {
+  .desktop-shell .sidebar nav[data-expanded=true] {
+    grid-template-columns: repeat(auto-fit, minmax(min(110px,100%), 1fr));
+    grid-auto-rows: minmax(44px, auto);
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .desktop-shell .sidebar .nav-link { min-height: 44px; gap: 4px; padding: 3px; font-size: .75rem; }
+  .desktop-shell .sidebar .nav-link span,
+  .desktop-shell .account-links .nav-link span { overflow-wrap: normal; }
+}
+@media (max-width: 37rem) {
+  .desktop-shell .account-disclosure > .account-button { min-width: 44px; min-height: 32px; }
+}
+.desktop-shell :is(.sidebar, .account-links) .nav-link { justify-content: flex-start; }
+.desktop-shell :is(.sidebar, .account-links) .nav-link > span { display: block; }
+.desktop-shell .sidebar .nav-link > .nav-badge { display: grid; }
+@media (width > 56rem) and (height > 35rem) {
+  .desktop-shell .sidebar .nav-link > span { white-space: nowrap; }
+}
+
+/* Desktop-only tracks give these existing panels the height of the workspace. */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .reference-page.profile-reference-page .profile-layout {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    --profile-final-row: clamp(96px, 17cqh, 160px);
+  }
+  .reference-page .profile-main {
+    grid-template-rows: minmax(0, 2.65fr) minmax(0, 1fr) minmax(0, 1.12fr) var(--profile-final-row);
+  }
+  .reference-page .profile-side {
+    /* Transfer height from the calendar to the news without resizing the middle tracks. */
+    --profile-news-gain: clamp(28px, 5.2cqh, 46px);
+    --profile-login-base: calc((100cqh - 4 * var(--caze-gap) - var(--profile-final-row)) / 4.18);
+    grid-template-rows:
+      minmax(0, calc(var(--profile-login-base) - var(--profile-news-gain)))
+      minmax(0, 1.18fr)
+      repeat(2, minmax(0, 1fr))
+      calc(var(--profile-final-row) + var(--profile-news-gain));
+  }
+  .reference-page .profile-overview-grid {
+    grid-template-columns: minmax(100px, .78fr) minmax(0, 1.4fr) minmax(140px, .9fr);
+    gap: clamp(8px, 1.1cqh, 13px);
+  }
+  .reference-page .profile-avatar-wrap > .profile-avatar {
+    inline-size: min(100%, 26cqh, 225px);
+  }
+  .reference-page .profile-identity { gap: clamp(4px, 1cqh, 10px); }
+  .reference-page .profile-info-row .profile-about p { line-height: 1.45; }
+  .reference-page .profile-status .status-select { min-height: clamp(20px, 4.4cqh, 34px); }
+  .reference-page .favorite-game-grid { gap: clamp(4px, .7cqh, 8px); }
+  .reference-page .favorite-game-card { justify-content: center; gap: clamp(3px, .6cqh, 8px); }
+  .reference-page .favorite-game-card > .tiny-game-art {
+    width: min(80%, 5.5rem);
+    height: clamp(26px, 7.5cqh, 64px);
+  }
+  .reference-page .profile-task-list,
+  .reference-page .profile-news .news-list { flex: 1; display: grid; grid-auto-rows: minmax(27px, 1fr); }
+  .reference-page .profile-news .news-list article {
+    padding: clamp(4px, .7cqh, 7px) 5px;
+    font-size: clamp(11px, 1.55cqh, 14px);
+    line-height: 1.35;
+  }
+  .reference-page .profile-news .news-list article b { font-size: inherit; }
+  .reference-page .profile-carousel > .action-button { inset: auto 7px 6px auto; }
+
+  .reference-page .leaderboard-main-reference { grid-template-rows: minmax(36px, 18%) auto minmax(0, 1fr); }
+  .reference-page .leaderboard-rail-reference { grid-template-rows: minmax(0, .85fr) minmax(0, .95fr) minmax(0, 1.4fr); align-content: stretch; }
+  .reference-page .leaderboard-rail-reference > .page-panel { display: flex; flex-direction: column; }
+  .reference-page .leaderboard-rail-reference .your-rank-info { flex: 1; }
+  .reference-page .leaderboard-main-reference .rank-grid { height: 100%; }
+  .reference-page .leaderboard-main-reference .rank-grid thead th { height: 2.2rem; }
+
+  .reference-page .settings-panels-grid { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .reference-page .settings-rail-reference {
+    grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .reference-page .settings-profile-panel .settings-profile-banner {
+    height: min(16cqh, 125px);
+  }
+}
+
+/* Profile needs separate views when the landscape workspace is this short. */
+@media (max-width: 38rem) and (orientation: portrait) {
+  .caze-route-viewport.has-compact-sections[data-compact-route="profile"] { grid-template-rows: minmax(0, 1fr); }
+  [data-compact-route="profile"] > .compact-sections { display: none; }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  [data-compact-route="profile"] {
+    --landscape-profile-gap: clamp(4px, 1.7cqh, 8px);
+  }
+  [data-compact-route="profile"] > .compact-sections > button { flex: 1; }
+  .reference-page.profile-reference-page .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .reference-page.profile-reference-page :is(.profile-main, .profile-side) { display: contents; }
+  .profile-reference-page .profile-layout :is(.profile-overview,.profile-info-row,.profile-favorites,.profile-carousel,.profile-side-banner,.login-panel,.profile-daily-tasks,.profile-news) {
+    grid-area: auto;
+    height: auto;
+    min-height: 0;
+  }
+  [data-compact-route="profile"][data-compact-view="0"] .profile-layout :is(.profile-info-row,.profile-favorites,.profile-carousel,.profile-side-banner,.login-panel,.profile-daily-tasks,.profile-news),
+  [data-compact-route="profile"][data-compact-view="1"] .profile-layout :is(.profile-overview,.profile-favorites,.profile-carousel,.profile-side-banner,.login-panel,.profile-daily-tasks,.profile-news),
+  [data-compact-route="profile"][data-compact-view="2"] .profile-layout :is(.profile-overview,.profile-info-row,.login-panel,.profile-daily-tasks,.profile-news),
+  [data-compact-route="profile"][data-compact-view="3"] .profile-layout :is(.profile-overview,.profile-info-row,.profile-favorites,.profile-carousel,.profile-side-banner) { display: none; }
+
+  .profile-reference-page .profile-overview-grid {
+    grid-template-columns: minmax(80px, .64fr) minmax(0, 1.4fr) minmax(106px, .82fr);
+    padding: var(--landscape-profile-gap);
+  }
+  .profile-reference-page .profile-avatar-wrap > .profile-avatar { inline-size: min(100%, 44cqh, 130px); }
+  .profile-reference-page .profile-overview-grid > .profile-identity { gap: clamp(2px, 1.6cqh, 6px); }
+  .profile-reference-page .profile-stat-line > .action-button { min-height: 23px; padding: 1px 5px; }
+  .profile-reference-page .profile-info-row { align-items: start; }
+  .profile-reference-page .profile-info-row > .page-panel { height: auto; min-height: min(41cqh, 120px); }
+  .profile-reference-page .profile-status .status-select { min-height: 24px; }
+
+  [data-compact-route="profile"][data-compact-view="2"] .profile-layout {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  [data-compact-view="2"] .profile-reference-page .profile-favorites { grid-column: 1 / -1; }
+  .profile-reference-page .favorite-game-card { justify-content: center; }
+  .profile-reference-page .favorite-game-card > .tiny-game-art { height: clamp(21px, 16cqh, 48px); }
+
+  [data-compact-route="profile"][data-compact-view="3"] .profile-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(68px, .75fr) minmax(0, 1fr);
+  }
+  [data-compact-view="3"] .profile-reference-page .login-panel { grid-column: 1; grid-row: 1; }
+  [data-compact-view="3"] .profile-reference-page .profile-daily-tasks { grid-column: 1; grid-row: 2; }
+  [data-compact-view="3"] .profile-reference-page .profile-news { grid-column: 2; grid-row: 1 / -1; }
+  .profile-reference-page .login-day-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .profile-reference-page .login-day { min-height: 0; padding: 2px 0; }
+  .profile-reference-page .login-day > span { min-height: 12px; }
+  .profile-reference-page .login-day > span svg { width: 14px; height: 14px; }
+  .profile-reference-page .login-day > small { white-space: nowrap; font-size: clamp(8px, 1.5vw, 11px); }
+  .profile-reference-page :is(.profile-task-list,.profile-news .news-list) { flex: 1; display: grid; grid-auto-rows: minmax(19px,1fr); }
+}
+@media (max-height: 22rem) and (orientation: landscape) {
+  [data-compact-route="profile"][data-compact-view="3"] .profile-layout {
+    grid-template-rows: 57px minmax(0, 1fr);
+  }
+  .profile-reference-page .profile-task-list > label { padding-block: 1px; }
+}
+@media (max-width: 28rem) and (orientation: portrait) {
+  .profile-reference-page .profile-badges > button {
+    padding-inline: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+/* The status controls share a center line and keep their icons at fixed proportions. */
+.desktop-shell .masthead {
+  --header-control-size: 42px;
+  --header-symbol-size: 20px;
+  --header-avatar-size: 25px;
+  --header-chevron-size: 12px;
+}
+.desktop-shell .header-right { gap: clamp(4px, .55vw, 8px); }
+.desktop-shell .header-right :is(.currency-chip, .gem-chip, .header-icon, .account-button) {
+  flex: none;
+  height: var(--header-control-size);
+  min-height: var(--header-control-size);
+  max-height: none;
+}
+.desktop-shell .header-right .header-icon {
+  width: var(--header-control-size);
+  padding: 0;
+}
+.desktop-shell .header-right .header-icon > svg {
+  flex: none;
+  width: var(--header-symbol-size);
+  height: var(--header-symbol-size);
+}
+.desktop-shell .header-right .header-icon i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  top: -2px;
+  right: -2px;
+  padding: 0;
+  line-height: 1;
+}
+.desktop-shell .header-right .account-button {
+  width: auto;
+  padding-inline: 6px;
+  gap: 5px;
+}
+.desktop-shell .header-right .account-button > span {
+  flex: none;
+  width: var(--header-avatar-size);
+  height: var(--header-avatar-size);
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1;
+}
+.desktop-shell .header-right .account-button > svg {
+  flex: none;
+  width: var(--header-chevron-size);
+  height: var(--header-chevron-size);
+  color: #ffd563;
+}
+.desktop-shell .header-right :is(.header-icon, .account-button):focus-visible {
+  outline: 2px solid #ffe293;
+  outline-offset: -4px;
+}
+.desktop-shell .header-right .account-button[aria-expanded=true] {
+  border-color: #ffd563;
+  background: linear-gradient(#83132f, #5e0d25);
+}
+.desktop-shell .header-right .account-button[aria-expanded=true] > svg { transform: rotate(180deg); }
+
+@media (max-width: 56rem), (max-height: 35rem) {
+  .desktop-shell .masthead {
+    --header-control-size: clamp(34px, 4.75dvh, 40px);
+    --header-symbol-size: 17px;
+    --header-avatar-size: 21px;
+    --header-chevron-size: 10px;
+    padding-block: 2px;
+  }
+  .desktop-shell .header-right .account-button { padding-inline: 5px; gap: 4px; }
+  .desktop-shell .header-right .header-icon i { width: 13px; height: 13px; font-size: 9px; }
+}
+@media (max-width: 37rem) {
+  .desktop-shell .header-right { gap: 3px; }
+}
+@media (max-width: 23rem) {
+  .desktop-shell .header-right :is(.currency-chip, .gem-chip) { padding-inline: 2px; gap: 1px; }
+  .desktop-shell .header-right :is(.currency-chip, .gem-chip) > svg:last-child { width: 10px; height: 10px; }
+}
+
+/* Casino keeps the game catalog as the flexible track, with a separate promo deck. */
+.reference-page.casino-reference-page .casino-layout-reference {
+  --casino-card-min: clamp(90px, 21cqh, 154px);
+  grid-template-columns: minmax(0, 1fr) minmax(190px, .35fr);
+  grid-template-rows: minmax(0, 1fr) clamp(64px, 15cqh, 145px);
+}
+.reference-page.casino-reference-page .casino-main-reference {
+  grid-template-rows: clamp(64px, 18cqh, 156px) minmax(0, 1fr);
+}
+.reference-page .casino-games-panel { display: flex; flex-direction: column; }
+.reference-page .casino-tools { gap: 6px; }
+.reference-page .casino-tools > .page-tabs { gap: 4px; flex: 2 1 20rem; }
+.reference-page .casino-tools .page-tabs button { min-height: 35px; padding-inline: 7px; }
+/* Wrap by available columns. A short row can grow, but it never inherits
+   the entire line; the same rule applies to filtered and future catalogs. */
+.reference-page.casino-reference-page .casino-card-grid[data-caze-scroll] {
+  --casino-columns: 5;
+  --casino-card-gap: 6px;
+  --casino-catalog-padding: 7px;
+  --casino-card-width: calc((100% - (var(--casino-columns) - 1) * var(--casino-card-gap)) / var(--casino-columns));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: var(--casino-card-gap);
+  padding: var(--casino-catalog-padding);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.reference-page.casino-reference-page .casino-card-grid > .casino-game-card {
+  display: block;
+  flex: 1 0 var(--casino-card-width);
+  max-inline-size: calc(1.24 * var(--casino-card-width));
+  block-size: var(--casino-card-height, var(--casino-card-min));
+  padding: 4px;
+}
+.reference-page .casino-game-card > .casino-game-label {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  align-items: stretch;
+  height: 100%;
+  gap: 3px;
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+.reference-page .casino-game-label > .casino-tile {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.reference-page .casino-game-label > span {
+  display: grid;
+  place-items: center;
+  min-height: 2em;
+  padding: 3px 4px;
+  border-radius: 4px;
+  color: #491027;
+  background: #ffe5eb;
+  font-size: clamp(12px, 1.05vw, 16px);
+  line-height: 1.2;
+  white-space: normal;
+}
+.reference-page .casino-game-card > .heart-control {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  top: 5px;
+  right: 5px;
+  padding: 0;
+  z-index: 1;
+}
+.reference-page .casino-game-card > .heart-control svg { width: 18px; height: 18px; }
+.reference-page .casino-game-label:focus-visible { outline-offset: -3px; }
+.reference-page .casino-empty { padding: 0 10px; }
+.reference-page .casino-rail-reference {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
+  align-items: stretch;
+}
+.reference-page .casino-favorites .panel-link { position: static; color: inherit; padding: 2px 3px; }
+.reference-page .casino-favorites .favorite-shortcut-grid button[aria-pressed=true] { border-color: #e7a941; box-shadow: inset 0 0 0 1px #ffe0a0; }
+.reference-page .winners-panel { display: flex; flex-direction: column; }
+.reference-page .winners-panel > ol { flex: 1; display: grid; grid-auto-rows: minmax(0, 1fr); min-height: 0; overflow: visible; }
+.reference-page .winners-panel li { gap: 5px; }
+.reference-page .winners-panel > a { padding-block: 8px; }
+
+@media (max-width: 38rem), (max-height: 32rem) {
+  .reference-page.casino-reference-page .casino-layout-reference {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "main";
+    --casino-card-min: clamp(94px, 22cqh, 148px);
+  }
+  .reference-page.casino-reference-page .casino-main-reference { grid-template-rows: clamp(42px, 12cqh, 78px) minmax(0, 1fr); }
+  [data-compact-route="casino"][data-compact-view="0"] :is(.casino-rail-reference,.casino-promo-row),
+  [data-compact-route="casino"][data-compact-view="1"] :is(.casino-main-reference,.winners-panel,.casino-promo-row),
+  [data-compact-route="casino"][data-compact-view="2"] :is(.casino-main-reference,.casino-favorites,.quick-play-panel) { display: none; }
+  [data-compact-route="casino"] .casino-layout-reference > .casino-rail-reference { grid-area: main; }
+  [data-compact-route="casino"][data-compact-view="1"] .casino-rail-reference {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+  }
+  [data-compact-route="casino"][data-compact-view="2"] .casino-layout-reference {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "main promos";
+  }
+  [data-compact-route="casino"][data-compact-view="2"] .casino-rail-reference { grid-template-rows: minmax(0, 1fr); }
+  [data-compact-route="casino"][data-compact-view="2"] .casino-promo-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .reference-page .casino-tools > .page-tabs { flex-basis: 16rem; }
+  .reference-page .casino-tools .search-control { flex-basis: 9rem; }
+  .reference-page .casino-tools .page-tabs button { min-height: 32px; font-size: 12px; }
+  .reference-page .casino-game-card > .heart-control { width: 44px; height: 44px; }
+  .reference-page .casino-game-label > span { font-size: 13px; }
+  .reference-page .quick-play-controls .bet-control button { width: 36px; min-height: 32px; }
+  .reference-page .casino-favorites .favorite-shortcut-grid .art-placeholder { height: auto; aspect-ratio: 1; }
+  .reference-page .casino-promo-tile > .action-button { min-height: 34px; font-size: 12px; }
+}
+@media (max-width: 38rem) and (orientation: portrait) {
+  [data-compact-route="casino"] > .compact-sections > button { flex: 1; min-height: 37px; }
+  .reference-page.casino-reference-page .casino-card-grid[data-caze-scroll] { --casino-columns: 2; }
+  .reference-page .casino-tools > .page-tabs,
+  .reference-page .casino-tools .search-control { flex-basis: 100%; }
+  .reference-page .casino-tools .page-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reference-page .casino-tools .page-tabs button { min-height: 35px; white-space: nowrap; }
+  [data-compact-route="casino"][data-compact-view="1"] .casino-rail-reference {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .reference-page .quick-play-layout { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+  .reference-page .quick-play-layout > .art-placeholder { display: block; min-height: 94px; }
+  [data-compact-route="casino"][data-compact-view="2"] .casino-layout-reference {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(123px, .8fr) minmax(0, 1.15fr);
+    grid-template-areas: "main" "promos";
+  }
+  .reference-page .winners-panel li { grid-template-columns: 1.2rem minmax(0, 1fr) auto; font-size: 12px; }
+  .reference-page .winners-panel li > strong { grid-column: auto; justify-self: end; font-size: 11px; }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  .reference-page.casino-reference-page .casino-card-grid[data-caze-scroll] { --casino-card-height: 94px; }
+  .reference-page .casino-tools .page-tabs button { min-height: 27px; }
+  .reference-page .casino-promo-tile > .action-button { min-height: 27px; }
+}
+@media (max-height: 22rem) and (orientation: landscape) {
+  .reference-page.casino-reference-page .casino-main-reference { grid-template-rows: 34px minmax(0, 1fr); }
+  .reference-page .casino-games-panel .casino-tools {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(100px, .32fr);
+    gap: 5px;
+    padding: 2px 4px;
+  }
+  .reference-page .casino-games-panel .casino-tools > .page-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0,1fr));
+    padding-block: 0;
+    gap: 2px;
+  }
+  .reference-page .casino-games-panel .casino-tools .page-tabs button {
+    padding: 1px 2px;
+    white-space: normal;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .reference-page.casino-reference-page .casino-card-grid[data-caze-scroll] {
+    --casino-columns: 3;
+    --casino-card-height: 48px;
+    --casino-card-gap: 3px;
+    --casino-catalog-padding: 2px;
+  }
+  .reference-page.casino-reference-page .casino-card-grid > .casino-game-card { padding: 2px 42px 2px 2px; }
+  .reference-page .casino-game-card > .casino-game-label {
+    grid-template: minmax(0, 1fr) / 42px minmax(0, 1fr);
+  }
+  .reference-page .casino-game-label > span { font-size: 11px; }
+  .reference-page .casino-game-card > .heart-control { width: 38px; height: 38px; inset: 3px 2px auto auto; }
+}
+
+/* Desktop Casino follows the shell's control rhythm. The catalog and wins
+   keep content-sized rows instead of absorbing the available window height. */
+@media (min-width: 57rem) and (min-height: 40rem) {
+  .reference-page.casino-reference-page .casino-layout-reference {
+    --casino-card-height: clamp(108px, 20.5cqh, 176px);
+    grid-template-rows: minmax(0, max-content) clamp(108px, 20.5cqh, 180px);
+    align-content: start;
+  }
+  .reference-page.casino-reference-page .casino-main-reference {
+    height: auto;
+    grid-template-rows: clamp(64px, 18cqh, 156px) minmax(0, auto);
+  }
+  .reference-page.casino-reference-page .casino-card-grid[data-caze-scroll] {
+    flex: 0 1 auto;
+    max-block-size: calc(2 * var(--casino-card-height) + var(--casino-card-gap) + 2 * var(--casino-catalog-padding));
+  }
+  .reference-page.casino-reference-page .casino-rail-reference {
+    height: auto;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+  }
+  .reference-page.casino-reference-page .winners-panel > ol {
+    flex: 0 1 auto;
+    grid-auto-rows: minmax(clamp(27px, 4.3cqh, 38px), auto);
+  }
+  .reference-page.casino-reference-page .casino-promo-tile {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .reference-page.casino-reference-page .casino-promo-tile > .art-placeholder { position: relative; inset: auto; }
+  .reference-page.casino-reference-page .casino-promo-tile > .action-button {
+    position: static;
+    justify-self: end;
+    margin: 3px 5px 4px;
+  }
+}
