@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import {
   Archive, Award, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -42,12 +42,46 @@ function PlaceholderBanner({ button, className = '', onClick }: { button?: strin
 
 const games = ['Slots', 'Blackjack', 'Roulette', 'Poker', 'Dice', 'Wheel of Fortune', 'Crash', 'Mines', 'Mahjong']
 
+const profileNews = [
+  { title: 'Winter Event is now live!', date: 'Dec 1', icon: Sparkles },
+  { title: 'New avatar frames in the Shop!', date: 'Nov 28', icon: Gift },
+  { title: 'Mahjong is in the Casino catalog.', date: 'Nov 25', icon: Gamepad2 },
+  { title: 'Daily rewards have been refreshed.', date: 'Nov 22', icon: Gift },
+  { title: 'Explore new rooms with friends.', date: 'Nov 19', icon: Users },
+  { title: 'A new week of challenges begins.', date: 'Nov 16', icon: Star },
+] as const
+
 function ProfilePage() {
   const [claimedDays, setClaimedDays] = useState([true, true, false, false, false, false, false])
   const [doneTasks, setDoneTasks] = useState([false, false, false])
   const [presence, setPresence] = useState('Online')
+  const [newsOpen, setNewsOpen] = useState(false)
+  const newsTriggerRef = useRef<HTMLButtonElement>(null)
+  const newsCloseRef = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
   const tasks = ['Play any game (0/1)', 'Win 3 rounds (0/3)', 'Spin the Daily Wheel (0/1)']
+
+  useEffect(() => {
+    if (!newsOpen) return
+    const focusFrame = requestAnimationFrame(() => newsCloseRef.current?.focus())
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setNewsOpen(false)
+      requestAnimationFrame(() => newsTriggerRef.current?.focus())
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      cancelAnimationFrame(focusFrame)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [newsOpen])
+
+  const closeNewsDialog = () => {
+    setNewsOpen(false)
+    requestAnimationFrame(() => newsTriggerRef.current?.focus())
+  }
+
   return <div className="reference-page profile-reference-page">
     <div className="profile-layout">
       <div className="profile-main">
@@ -70,9 +104,20 @@ function ProfilePage() {
         <Panel title="Daily Tasks" className="profile-daily-tasks" action={<Link to="/tasks">View All <ChevronRight size={14}/></Link>}><div data-caze-scroll="" className="profile-task-list">{tasks.map((task, index) => <label key={task}><input type="checkbox" checked={doneTasks[index]} onChange={() => setDoneTasks(items => items.map((done, i) => i === index ? !done : done))}/><span>{task}</span><b><Coins size={16}/>+{(index + 1) * 50}</b></label>)}</div></Panel>
         <PlaceholderBanner className="profile-side-banner" button="Try Slots" onClick={() => navigate('/casino')}/>
         <PlaceholderBanner className="profile-side-banner" button="View Event" onClick={() => navigate('/events')}/>
-        <Panel title="News & Updates" className="profile-news" action={<button>View All <ChevronRight size={14}/></button>}><div data-caze-scroll="" className="news-list">{[['Winter Event is now live!', 'Dec 1'], ['New avatar frames in the Shop!', 'Nov 28'], ['Mahjong is in the Casino catalog.', 'Nov 25']].map(([title, date], index) => <article key={title}><span>{<IconMark icons={[Sparkles, Gift, Gamepad2]} index={index} size={18}/>}</span><b>{title}</b><time>{date}</time></article>)}</div></Panel>
+        <Panel title="News & Updates" className="profile-news" action={<button ref={newsTriggerRef} type="button" aria-haspopup="dialog" aria-expanded={newsOpen} onClick={() => setNewsOpen(true)}>View All <ChevronRight size={14}/></button>}><div data-caze-scroll="" className="news-list">{profileNews.slice(0, 3).map(({ title, date, icon: Icon }) => <article key={title}><span><Icon size={18}/></span><b>{title}</b><time>{date}</time></article>)}</div></Panel>
       </aside>
     </div>
+    {newsOpen && <div className="profile-news-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeNewsDialog() }}>
+      <section className="profile-news-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-news-dialog-title" onKeyDown={event => { if (event.key === 'Tab') { event.preventDefault(); newsCloseRef.current?.focus() } }}>
+        <header className="profile-news-dialog-title">
+          <strong id="profile-news-dialog-title"><Sparkles size={16}/>News & Updates</strong>
+          <span><button ref={newsCloseRef} type="button" className="dialog-close" aria-label="Close news" onClick={closeNewsDialog}><X size={14}/></button></span>
+        </header>
+        <div data-caze-scroll="" className="profile-news-dialog-body">
+          <div className="profile-news-dialog-list">{profileNews.map(({ title, date, icon: Icon }) => <article key={title}><span><Icon size={18}/></span><b>{title}</b><time>{date}</time></article>)}</div>
+        </div>
+      </section>
+    </div>}
   </div>
 }
 
@@ -469,3 +514,4 @@ export function ReferenceDesktop() {
     <ReferencePage key={pathname} openCatalog={() => setSelection({ path: pathname, index: 0 })} openDetails={() => setSelection({ path: pathname, index: 1 })}/>
   </div>
 }
+
