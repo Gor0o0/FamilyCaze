@@ -1,0 +1,263 @@
+/* Shop */
+.reference-page .shop-main-reference {
+  grid-template-rows: clamp(45px, 16cqh, 135px) auto auto minmax(0, 1fr);
+}
+.reference-page .shop-character-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reference-page .shop-character-grid :is(.shop-character-art, .daily-deal-art) {
+  height: clamp(38px, 17cqh, 145px);
+}
+.reference-page .shop-character-grid .shop-character-card > button[aria-pressed="true"] .shop-character-art {
+  border-color: #cb8b21;
+  box-shadow: 0 0 0 1px #e3a82a;
+}
+.reference-page .shop-item-grid[data-caze-scroll] { overflow: hidden auto; }
+.reference-page .shop-item-grid .shop-item-art { height: clamp(36px, 13cqh, 105px); }
+.shop-preview-art[aria-label^="Velvet"] { --reference-art: url('/assets/desktop-art/character1.jpg'); }
+.shop-preview-art[aria-label^="Milo"] { --reference-art: url('/assets/desktop-art/character2.jpg'); }
+.reference-page .shop-preview-panel { align-self: start; }
+.reference-page .shop-preview-arrows { height: clamp(70px, 34cqh, 300px); flex: none; }
+
+/* Premium */
+.reference-page .premium-main-reference { grid-template-rows: minmax(0, 1fr) auto; }
+.reference-page .premium-overview { grid-template-rows: clamp(54px, 15cqh, 122px) minmax(0, 1fr); }
+.reference-page .benefit-table { grid-auto-rows: minmax(29px, 1fr); overflow: hidden auto; }
+.reference-page .benefit-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f7dae4;
+}
+.reference-page .benefit-row > span { min-width: 0; }
+.reference-page .benefit-row > span > svg { flex: none; }
+.reference-page .premium-feature-grid article { grid-template-rows: auto auto; }
+.reference-page .premium-rail-reference { grid-template-rows: auto auto auto; }
+.reference-page .premium-feature-grid .art-placeholder { height: clamp(29px, 9cqh, 74px); }
+
+/* Battle Pass */
+.reference-page.battle-reference-page .battle-layout-reference {
+  grid-template-rows: clamp(48px, 16cqh, 134px) auto auto auto;
+  align-content: start;
+}
+.reference-page .battle-track-viewport { grid-column: 1/-1; overflow: auto hidden; }
+.reference-page .battle-reward-track { grid-template-rows: auto auto auto; }
+.reference-page .track-reward-row > button { min-height: clamp(50px, 14cqh, 114px); }
+.reference-page .track-reward-row .reward-art { width: min(100%, 103px); height: clamp(28px, 9cqh, 79px); flex: none; }
+.reference-page .battle-tasks-panel .battle-task-row { min-height: clamp(32px, 6cqh, 51px); }
+.reference-page .battle-season-art { flex: 0 1 auto; height: clamp(33px, 13cqh, 106px); }
+
+/* Events */
+.reference-page .events-main-reference {
+  grid-template-rows: clamp(44px, 16cqh, 132px) auto clamp(42px, 18cqh, 148px) minmax(0, 1fr);
+}
+.reference-page .events-bottom { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
+.reference-page .event-list-scroll { overflow: hidden auto; }
+.reference-page .event-gacha-panel { align-self: start; }
+.reference-page .gacha-content { justify-content: flex-start; }
+.reference-page .gacha-items { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reference-page .gacha-item { width: 100%; height: clamp(44px, 15cqh, 122px); }
+.event-gacha-panel .gacha-item.tint-3 { --reference-art: url('/assets/desktop-art/character0.jpg'); }
+.reference-page .events-rail-reference { grid-template-rows: auto auto; }
+
+@media (max-width: 38rem), (max-height: 32rem) {
+  .reference-page .shop-main-reference,
+  .reference-page .events-main-reference { grid-template-rows: clamp(28px, 12cqh, 79px) auto minmax(0, 1fr); }
+  [data-compact-route="shop"][data-compact-view="0"] .shop-popular-panel,
+  [data-compact-route="shop"][data-compact-view="2"] :is(.shop-preview-panel, .shop-featured-panel) { display: none; }
+  [data-compact-route="events"][data-compact-view="0"] .event-gacha-panel,
+  [data-compact-route="events"][data-compact-view="2"] :is(.events-rail-reference, .event-list-panel, .featured-event-panel) { display: none; }
+  [data-compact-route="events"][data-compact-view="0"] .events-main-reference {
+    grid-template-rows: clamp(28px, 12cqh, 79px) auto clamp(31px, 13cqh, 86px) minmax(0, 1fr);
+  }
+  .reference-page .events-bottom { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .reference-page .premium-overview { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(33px, 16cqh, 90px) minmax(0, 1fr); }
+  .reference-page .premium-overview > .premium-hero { display: none; }
+  .reference-page .premium-overview > :is(.premium-title-art, .premium-benefits) { grid-column: 1; }
+  .reference-page .premium-feature-grid .art-placeholder { height: clamp(24px, 8cqh, 55px); }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-columns: minmax(0, 1fr); }
+  .reference-page.battle-reference-page .battle-layout-reference > * { grid-column: 1; grid-row: auto; }
+  [data-compact-route="battle-pass"][data-compact-view="0"] :is(.battle-season-panel, .battle-tasks-panel, .battle-weekly-panel),
+  [data-compact-route="battle-pass"][data-compact-view="1"] :is(.battle-hero-art, .battle-progress-panel, .battle-track-viewport) { display: none; }
+  [data-compact-route="battle-pass"][data-compact-view="1"] .battle-layout-reference { grid-template-rows: auto auto auto; }
+  .reference-page .battle-reward-track { min-width: 40rem; }
+  .reference-page .battle-task-row > .meter { min-width: 0; }
+}
+
+@media (max-width: 38rem) {
+  .reference-page .shop-character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reference-page .shop-character-grid :is(.shop-character-art, .daily-deal-art) { height: clamp(32px, 13cqh, 100px); }
+  .reference-page .shop-item-grid[data-caze-scroll] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reference-page .gacha-actions { grid-template-columns: 35px repeat(2, minmax(0, 1fr)); gap: 3px; }
+}
+
+@media (max-height: 32rem) {
+  .reference-page .events-main-reference > .events-hero { display: none; }
+  [data-compact-route="events"][data-compact-view="0"] .events-main-reference {
+    grid-template-rows: auto clamp(28px, 14cqh, 56px) minmax(0, 1fr);
+  }
+  [data-compact-route="events"][data-compact-view="2"] .events-main-reference { grid-template-rows: auto minmax(0, 1fr); }
+  .reference-page.battle-reference-page .battle-layout-reference { grid-template-rows: 32px auto auto; }
+  .reference-page .battle-season-art { display: none; }
+  .reference-page .battle-tasks-panel .battle-task-row { min-height: 22px; }
+}
+
+@media (max-height: 32rem) {
+  .reference-page .shop-preview-arrows { height: clamp(48px, 25cqh, 96px); }
+}
+
+@media (max-width: 38rem) and (max-height: 36rem) {
+  .reference-page .shop-main-reference { grid-template-rows: 40px auto minmax(0, 1fr); }
+  .reference-page .shop-character-grid { gap: 4px; padding: 3px; }
+  .reference-page .shop-character-grid :is(.shop-character-art, .daily-deal-art) { height: clamp(31px, 10cqh, 44px); }
+  .reference-page .shop-character-card > .action-button { flex-wrap: nowrap; min-height: 27px; }
+  .reference-page .event-info-art { height: clamp(35px, 11cqh, 54px); }
+  .reference-page .event-info-panel > p { margin-block: 4px; }
+}
+
+/* Tasks */
+.reference-page.tasks-reference-page {
+  grid-template-rows: clamp(125px, 32cqh, 246px) minmax(0, 1fr);
+}
+.reference-page .daily-login-board { align-items: center; }
+.reference-page .daily-login-board > .art-placeholder { max-height: 100%; }
+.reference-page .daily-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: clamp(51px, 17cqh, 130px);
+  gap: clamp(3px, 1cqw, 9px);
+}
+.reference-page .daily-days > button { height: auto; min-height: 0; justify-content: center; gap: 4px; }
+.reference-page .daily-days > button > .art-placeholder { height: clamp(22px, 8cqh, 60px); }
+.daily-day-art.tint-0 { --reference-art: url('/assets/desktop-art/mailReward0.jpg'); }
+.daily-day-art.tint-1 { --reference-art: url('/assets/desktop-art/battleFree1.jpg'); }
+.daily-day-art.tint-2 { --reference-art: url('/assets/desktop-art/battleFree2.jpg'); }
+.daily-day-art.tint-3 { --reference-art: url('/assets/desktop-art/mailReward1.jpg'); }
+.daily-day-art.tint-4 { --reference-art: url('/assets/desktop-art/mailReward3.jpg'); }
+.daily-day-art:is(.tint-5, .tint-6) { --reference-art: url('/assets/desktop-art/dailyGift.jpg'); }
+
+/* Leaderboard */
+.reference-page .leaderboard-main-reference { grid-template-rows: clamp(50px, 17cqh, 142px) auto minmax(0, 1fr); }
+.reference-page .rank-grid { min-width: 0; }
+.reference-page .rank-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #98153d;
+}
+.rank-grid td strong { white-space: nowrap; }
+.rank-grid .rank-player { min-width: 0; }
+.rank-grid .rank-player > b { overflow-wrap: anywhere; }
+.reference-page .leaderboard-rail-reference { grid-template-rows: auto auto auto; align-content: start; }
+
+/* Achievements and Settings */
+.reference-page .achievements-hero { max-height: 132px; }
+.reference-page .achievement-list-scroll { overflow: hidden auto; }
+.reference-page .achievement-categories button { padding: 5px; }
+.reference-page .settings-panels-grid { grid-template-rows: auto auto; align-content: start; }
+.reference-page .settings-rail-reference { grid-template-rows: auto auto; align-content: start; }
+.reference-page .settings-main-reference { grid-template-rows: clamp(30px, 12cqh, 101px) auto minmax(0, 1fr); }
+.reference-page .settings-profile-banner { height: clamp(36px, 15cqh, 123px); }
+
+@media (max-width: 38rem), (max-height: 32rem) {
+  .reference-page.tasks-reference-page { grid-template-rows: minmax(0, 1fr); }
+  .reference-page .daily-login-board { height: auto; align-self: start; }
+  [data-compact-route="tasks"][data-compact-view="0"] .daily-task-grid { display: none; }
+  .reference-page .daily-task-grid { align-content: start; grid-template-rows: auto; grid-auto-rows: auto; }
+  .reference-page .daily-days { grid-auto-rows: clamp(47px, 15cqh, 95px); }
+  [data-compact-route="achievements"][data-compact-view="0"] .achievement-categories,
+  [data-compact-route="achievements"][data-compact-view="2"] :is(.achievements-hero, .achievement-list-panel, .achievement-details-panel, .achievement-progress-bar) { display: none; }
+  [data-compact-route="achievements"][data-compact-view="0"] .achievements-layout-reference {
+    grid-template-rows: clamp(25px, 14cqh, 80px) auto minmax(0, 1fr);
+  }
+  [data-compact-route="achievements"][data-compact-view="2"] .achievements-layout-reference { grid-template-rows: auto; }
+  .reference-page .achievement-categories > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .reference-page .achievement-categories button { min-height: 34px; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 38rem) {
+  .reference-page .daily-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .reference-page .rank-grid thead th:nth-child(1) { width: 1.7rem; }
+  .reference-page .rank-grid thead th:nth-child(3) { width: 3.15rem; }
+  .reference-page .rank-grid thead th:nth-child(4) { width: 5.4rem; }
+  .reference-page .rank-grid :is(th, td) { padding-inline: 4px; font-size: .75rem; }
+  .reference-page .achievement-categories > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-height: 32rem) {
+  .reference-page .settings-main-reference { grid-template-rows: auto minmax(0, 1fr); }
+}
+
+@media (min-width: 38.01rem) and (min-height: 32.01rem) {
+  .reference-page.battle-reference-page .battle-layout-reference {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, 26%);
+  }
+  .reference-page .battle-layout-reference > .battle-hero-art { grid-column: 1; grid-row: 1; }
+  .reference-page .battle-layout-reference > .battle-season-panel { grid-column: 2; grid-row: 1 / span 2; }
+  .reference-page .battle-layout-reference > .battle-progress-panel { grid-column: 1; grid-row: 2; }
+  .reference-page .battle-layout-reference > .battle-track-viewport { grid-column: 1 / -1; grid-row: 3; }
+  .reference-page .battle-layout-reference > .battle-tasks-panel { grid-column: 1; grid-row: 4; }
+  .reference-page .battle-layout-reference > .battle-weekly-panel { grid-column: 2; grid-row: 4; }
+}
+
+@media (max-width: 38rem), (max-height: 32rem) {
+  .reference-page .settings-profile-panel .settings-profile-banner {
+    aspect-ratio: auto;
+    height: clamp(29px, 12cqh, 76px);
+  }
+  .reference-page .settings-profile-head, .reference-page .settings-cosmetic-row {
+    height: 34px;
+    flex: 0 0 34px;
+    padding-block: 2px;
+  }
+  .reference-page .settings-profile-head .settings-avatar { width: 30px; height: 30px; }
+  .reference-page .settings-other-row {
+    flex: 0 0 auto;
+    min-height: 26px;
+    margin: 2px 5px;
+    padding: 2px 5px;
+  }
+  .reference-page .settings-other-row > svg { max-width: 16px; height: 16px; }
+}
+
+@media (max-width: 38rem) and (max-height: 36rem) {
+  .reference-page .settings-main-reference { grid-template-rows: 32px auto minmax(0, 1fr); }
+  .reference-page .settings-profile-panel .settings-profile-banner { height: 38px; }
+  .reference-page .settings-profile-panel > .action-button { margin-block: 2px; }
+}
+
+@media (max-height: 32rem) {
+  [data-compact-route="battle-pass"][data-compact-view="0"] .battle-hero-art { display: none; }
+  [data-compact-route="battle-pass"][data-compact-view="0"] .battle-layout-reference { grid-template-rows: auto auto; }
+  .reference-page .track-reward-row > button { min-height: 44px; }
+  .reference-page .track-reward-row .reward-art { height: clamp(21px, 11cqh, 32px); }
+}
+
+.reference-page .events-featured-cover {
+  display: grid;
+  grid-template-columns: clamp(40px, 13cqw, 158px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(4px, 1cqw, 15px);
+  padding: 3px 7px 3px 3px;
+}
+.events-featured-cover .featured-event-portrait {
+  height: 100%;
+  min-height: 0;
+  border-radius: 4px;
+  background: url('/assets/desktop-art/eventMain.jpg') left center / auto 100% no-repeat;
+}
+.events-featured-cover .featured-event-copy { gap: 2px; }
+.events-featured-cover h2 {
+  margin: 0;
+  color: #ffe687;
+  font-size: clamp(.85rem, 2cqw, 1.6rem);
+}
+.reference-page .events-featured-cover > .action-button {
+  position: static;
+  max-width: none;
+  white-space: nowrap;
+}
+
+@media (max-height: 32rem) {
+  .reference-page .battle-level-badge { width: 37px; height: 37px; font-size: 16px; }
+  .reference-page .track-reward-row > button { padding-block: 2px; }
+  .reference-page .track-reward-row .reward-art { min-height: 0; }
+  .events-featured-cover .featured-event-copy p { display: none; }
+}

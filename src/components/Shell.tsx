@@ -8,6 +8,8 @@ import './DesktopReferenceLayout.css'
 import './DesktopReferenceArt.css'
 import './DesktopResponsive.css'
 import './DesktopViewport.css'
+import './DesktopCollectionPages.css'
+import './DesktopProgressPages.css'
 
 const titles: Record<string, string> = {
   '/profile': 'Your Lucky Place on the Internet!', '/casino': 'Casino Lobby', '/rooms': 'Game Rooms', '/friends': 'Friends',

@@ -1,0 +1,422 @@
+.game-preview-reference {
+  --game-gold: #ecb15a;
+  --game-ink: #611435;
+  --game-panel: #fff0f3;
+}
+
+.game-preview-reference .game-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(175px, 27%);
+  grid-template-rows: auto auto;
+  align-content: start;
+  align-items: start;
+  gap: var(--caze-gap);
+}
+
+.game-route-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+  padding: 3px 7px;
+  color: var(--game-ink);
+  background: linear-gradient(#fff1f4, #f4ccd8);
+  border: 1px solid #d57b97;
+  border-radius: 6px;
+}
+
+.game-route-heading h1 {
+  margin: 0;
+  font-size: clamp(1rem, 2.2cqw, 1.55rem);
+}
+
+.game-route-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding-inline: 4px;
+  font-size: clamp(.75rem, 1.35cqw, .9rem);
+  font-weight: 700;
+  color: inherit;
+}
+
+.game-route-heading a:focus-visible {
+  outline: 2px solid #931c48;
+  outline-offset: 1px;
+}
+
+.game-board-panel h2,
+.game-controls-panel h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.game-board-panel > .page-panel-head span {
+  font-size: .75rem;
+  color: #ffe7aa;
+}
+
+.game-board {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  block-size: clamp(220px, 51cqh, 450px);
+  margin: 4px;
+  padding: clamp(8px, 2.2cqw, 28px);
+  border: 2px solid #772240;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at center, #267555, #113d33);
+  color: #fff0ba;
+}
+
+.game-board-jade {
+  background: radial-gradient(ellipse at center, #287b66, #153d41);
+  border-color: #a16e36;
+}
+
+.game-preview-side {
+  display: grid;
+  gap: var(--caze-gap);
+  min-width: 0;
+}
+
+.game-host-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 2;
+  max-height: clamp(105px, 31cqh, 252px);
+  background: radial-gradient(ellipse at center, #a73356, #491029);
+}
+
+.game-host-panel > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.game-controls-body {
+  display: grid;
+  gap: 8px;
+  padding: clamp(6px, 1.1cqw, 14px);
+  background: var(--game-panel);
+}
+
+.game-controls-body > p { margin: 0; font-size: clamp(.75rem, 1.35cqw, .93rem); line-height: 1.4; }
+.game-control-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.game-control-buttons .action-button { flex: 1 0 max-content; min-height: 32px; opacity: .7; }
+
+.game-felt-outline {
+  display: grid;
+  place-items: center;
+  width: min(100%, 740px);
+  min-width: 0;
+  padding: clamp(6px, 1.5cqw, 20px);
+  border: 2px solid var(--game-gold);
+  border-radius: 44% / 23%;
+  background: #27725680;
+  box-shadow: 0 0 0 5px #502d2c, 0 0 0 7px #ac743a;
+}
+
+.game-playing-cards {
+  display: flex;
+  justify-content: center;
+  gap: clamp(3px, 1cqw, 11px);
+}
+
+.game-playing-cards > div {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: clamp(30px, 6cqw, 83px);
+  aspect-ratio: 7 / 10;
+  padding: .13em .21em;
+  border: 1px solid #ddbd91;
+  border-radius: 7px;
+  background: linear-gradient(#fff9eb, #f5dac3);
+  color: #35213d;
+  font: 700 clamp(.87rem, 2.45cqw, 2rem)/1 Georgia, serif;
+  box-shadow: 1px 3px 0 #1b2726aa;
+}
+
+.game-playing-cards > div > span { align-self: center; justify-self: center; font-size: 1.05em; }
+.game-playing-cards > .card-red { color: #a71d45; }
+.game-playing-cards > .card-back {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(45deg, #a92656 0 5px, #a3224c 5px 10px);
+  color: #ffdc8e;
+}
+
+.game-blackjack-board {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 4cqw, 42px);
+}
+.game-blackjack-board > div { display: grid; justify-items: center; gap: 8px; }
+.game-poker-board { gap: clamp(6px, 1.2cqh, 14px); }
+.game-poker-board .game-playing-cards:last-child > div { width: clamp(25px, 4.4cqw, 60px); }
+.game-poker-seats { display: flex; gap: clamp(8px, 4cqw, 45px); }
+.game-poker-seats > img {
+  width: clamp(31px, 8cqh, 75px);
+  aspect-ratio: 1;
+  border: 2px solid var(--game-gold);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.game-roulette-board {
+  display: grid;
+  gap: clamp(5px, 1.5cqh, 14px);
+  justify-items: center;
+  width: min(100%, 760px);
+}
+.game-roulette-board > img {
+  height: clamp(65px, 24cqh, 192px);
+  max-width: 100%;
+  object-fit: contain;
+}
+.game-roulette-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 1px;
+  text-align: center;
+  color: #fff2dc;
+  font-weight: 700;
+}
+.game-roulette-grid > span {
+  display: grid;
+  place-items: center;
+  min-height: clamp(16px, 4cqh, 30px);
+  border: 1px solid #c5a16a;
+  border-radius: 2px;
+  background: #31253c;
+  font-size: clamp(.64rem, 1.6cqw, 1rem);
+}
+.game-roulette-grid > .roulette-red { background: #9c1740; }
+.game-roulette-grid > .roulette-zero { grid-row: span 3; background: #21583f; }
+
+.game-mahjong-board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(3px, 1cqw, 11px);
+  width: min(100%, 560px);
+}
+.game-mahjong-board > div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: 3px;
+  border: 1px solid #e6c982;
+  border-bottom: 5px solid #c4a96c;
+  border-radius: 7px;
+  background: linear-gradient(#fffbe8, #eee3b4);
+  color: #196743;
+  font: 700 clamp(1rem, 3.2cqw, 2.65rem)/1 Georgia, serif;
+}
+.game-mahjong-board > div:nth-child(3n + 2) { color: #972144; }
+.game-mahjong-board small { font-size: .42em; }
+
+@media (max-width: 42rem) {
+  .game-preview-reference .game-preview-layout { grid-template-columns: minmax(0, 1fr); }
+  .game-board { block-size: clamp(180px, 36cqh, 288px); }
+  .game-preview-side { grid-template-columns: minmax(82px, 28%) minmax(0, 1fr); align-items: start; }
+  .game-host-panel { max-height: 128px; }
+  [data-game-preview="poker"] .game-preview-side { grid-template-columns: 1fr; }
+}
+
+@media (max-height: 34rem) {
+  .caze-route-viewport[data-compact-route="game-preview"] { grid-template-rows: auto minmax(0, 1fr); gap: 2px; }
+  [data-compact-route="game-preview"] > .compact-sections { display: flex; padding: 1px; gap: 3px; }
+  [data-compact-route="game-preview"] > .compact-sections > button { min-height: 29px; }
+  .game-preview-reference .game-preview-layout { grid-template-columns: minmax(0, 1fr); }
+  [data-compact-route="game-preview"][data-compact-view="0"] .game-preview-side,
+  [data-compact-route="game-preview"][data-compact-view="1"] .game-board-panel { display: none; }
+  .game-preview-side { grid-template-columns: minmax(80px, 22%) minmax(0, 1fr); align-items: start; }
+  .game-host-panel { max-height: clamp(55px, 48cqh, 117px); }
+  .game-board { block-size: clamp(95px, 59cqh, 184px); padding: 4px; }
+  .game-playing-cards > div { width: clamp(26px, 18cqh, 43px); font-size: .9rem; padding: 2px; }
+  .game-poker-board .game-playing-cards:last-child > div { width: clamp(20px, 13cqh, 30px); }
+  .game-poker-seats > img { width: clamp(20px, 13cqh, 36px); }
+  .game-felt-outline { padding-block: 5px; width: min(96%, 420px); }
+  .game-poker-board { gap: 4px; }
+  .game-roulette-board { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; }
+  .game-roulette-board > img { height: min(44cqh, 92px); }
+  .game-mahjong-board { width: min(100%, 275px); }
+}
+
+/* The narrow stress viewport still has enough height for both panels. */
+@media (max-width: 38rem) and (min-height: 34.01rem) {
+  .caze-route-viewport[data-compact-route="game-preview"] { grid-template-rows: minmax(0, 1fr); }
+  [data-compact-route="game-preview"] > .compact-sections { display: none; }
+}
+
+.game-control-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
+}
+.game-control-buttons .action-button { min-width: 0; padding-inline: 3px; }
+[data-game-preview="crash"] .game-control-buttons,
+[data-game-preview="mines"] .game-control-buttons {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.game-board-cherry { background: radial-gradient(ellipse at center, #bf3c57, #5c142d); }
+.game-board-wine { background: radial-gradient(ellipse at center, #a62b52, #551533); }
+.game-board-violet { background: radial-gradient(ellipse at center, #7f3d75, #441433); }
+.game-board-night { background: radial-gradient(ellipse at center, #533362, #241d3d); }
+.game-board-plum { background: radial-gradient(ellipse at center, #7f365e, #471830); }
+
+.game-reels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(100%, 545px);
+  gap: clamp(2px, .75cqw, 9px);
+  padding: clamp(5px, 1.4cqw, 16px);
+  border: 3px ridge #f2b956;
+  border-radius: 9px;
+  background: linear-gradient(#761c41, #351630);
+}
+
+.game-reels > div {
+  display: grid;
+  place-items: center;
+  height: clamp(43px, 11cqh, 90px);
+  border: 2px solid #efbd71;
+  border-radius: 5px;
+  background: linear-gradient(#fff2d9, #f1c3b4);
+  color: #ab2048;
+  font: 700 clamp(1.35rem, 5.7cqw, 3.45rem)/1 Georgia, serif;
+}
+
+.game-reels > .reel-payline {
+  box-shadow: inset 0 0 0 2px #e1a13c;
+  background: #ffe8a7;
+}
+
+.game-dice { display: flex; justify-content: center; gap: clamp(8px, 4cqw, 60px); }
+.game-die {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12%;
+  width: clamp(60px, 16cqw, 165px);
+  aspect-ratio: 1;
+  padding: clamp(8px, 2.65cqw, 26px);
+  border: 2px solid #edcf96;
+  border-bottom: 8px solid #d49075;
+  border-radius: 16%;
+  background: linear-gradient(#fff6e3, #f5cdb7);
+  box-shadow: 2px 5px 0 #47182f9e;
+}
+.game-die .is-pip { place-self: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #9a2146; }
+
+.game-prize-wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, clamp(115px, 43cqh, 355px));
+  aspect-ratio: 1;
+  border: 5px ridge #efb75d;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from -22.5deg, #fad180 0deg 1deg, transparent 1deg 45deg),
+    conic-gradient(from -22.5deg, #b62955 0deg 45deg, #773271 45deg 90deg, #bb583b 90deg 135deg, #833961 135deg 180deg, #b62955 180deg 225deg, #773271 225deg 270deg, #bb583b 270deg 315deg, #833961 315deg);
+  box-shadow: 0 0 0 4px #a62b55;
+}
+
+.wheel-marker { position: absolute; top: -.5em; color: #ffe19b; font-size: clamp(1rem, 2.8cqw, 2rem); }
+.wheel-hub {
+  display: grid;
+  place-items: center;
+  width: 25%;
+  aspect-ratio: 1;
+  border: 2px solid #f9c16b;
+  border-radius: 50%;
+  color: #6d2041;
+  background: #ffe097;
+  font-size: clamp(1rem, 3.9cqw, 2.5rem);
+}
+
+.game-flight {
+  width: min(100%, 750px);
+  aspect-ratio: 11 / 5;
+  position: relative;
+  border: 1px solid #a36e93;
+  border-radius: 6px;
+  background: #301e46;
+}
+
+.game-flight > svg { position: absolute; width: 100%; height: 100%; }
+.flight-grid { fill: none; stroke: #67486e; stroke-width: 1; }
+.flight-line { fill: none; stroke: #ffc46a; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.game-flight > img { position: absolute; width: 24%; max-height: 60%; object-fit: contain; top: 2%; left: 61%; }
+
+.game-minefield {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(100%, clamp(145px, 43cqh, 325px));
+  gap: clamp(3px, .75cqw, 7px);
+}
+
+.game-minefield > div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px ridge #b65c7d;
+  border-radius: 5px;
+  color: #d98aab;
+  background: linear-gradient(#973453, #581c3b);
+  font-size: clamp(13px, 3cqw, 31px);
+}
+.game-minefield > .minefield-gem { border-color: #f3c164; color: #ffc5ed; background: #a22d81; }
+
+@media (max-width: 42rem) {
+  .game-die { width: clamp(58px, 22cqw, 100px); }
+  .game-playing-cards > div { width: clamp(35px, 11cqw, 54px); }
+}
+
+@media (max-height: 34rem) {
+  .game-reels { width: min(100%, 310px); padding: 4px; }
+  .game-reels > div { height: clamp(21px, 13cqh, 41px); font-size: clamp(1rem, 11cqh, 1.7rem); }
+  .game-prize-wheel, .game-minefield { width: clamp(83px, 51cqh, 156px); }
+  .game-flight { width: min(100%, clamp(160px, 112cqh, 345px)); }
+}
+
+/* Size the boards against the playing surface, including when the shell is narrow. */
+.game-board { container-type: size; }
+.game-playing-cards > div { width: clamp(26px, min(10cqw, 17cqh), 83px); }
+.game-poker-board .game-playing-cards:last-child > div { width: clamp(18px, min(7cqw, 11cqh), 62px); }
+.game-poker-seats > img { width: clamp(21px, 18cqh, 75px); }
+.game-roulette-board > img { height: min(56cqh, 192px); }
+.game-roulette-grid > span { min-height: clamp(15px, 9cqh, 30px); }
+.game-mahjong-board { width: min(100%, 170cqh, 560px); }
+.game-reels > div { height: clamp(19px, 24cqh, 100px); }
+.game-die { width: min(25cqw, 67cqh, 165px); }
+.game-prize-wheel { width: min(78cqw, 86cqh, 355px); }
+.game-flight { width: min(100%, 196cqh, 750px); }
+.game-minefield { width: min(88cqw, 92cqh, 325px); }
+
+@media (max-height: 34rem) {
+  .game-roulette-board > img { height: min(77cqh, 92px); }
+  .game-reels { width: min(100%, 310px); }
+}
+
+.game-preview-side > .game-controls-panel:only-child {
+  grid-column: 1 / -1;
+}
+
+.game-minefield {
+  aspect-ratio: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: clamp(2px, 1.8cqh, 7px);
+}
+.game-minefield > div {
+  min-width: 0;
+  min-height: 0;
+  font-size: clamp(8px, 5cqh, 24px);
+  line-height: 1;
+}
