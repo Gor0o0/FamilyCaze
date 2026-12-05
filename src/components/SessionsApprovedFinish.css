@@ -1,0 +1,29 @@
+/* Approved Sessions-only finish; keep the app-wide theme opt-in. */
+.spa-switch-dialog {
+  --caze-window-plum:radial-gradient(ellipse at 43% 45%,#fff2fb 0%,#f9eaf5 44%,#efd8ea 80%,#e8cadd 100%);
+  --caze-window-plum-deep:radial-gradient(ellipse at 43% 52%,#8d5b7f 0%,#805172 43%,#734566 77%,#67395a 100%);
+  --caze-glint-plum:url('/assets/window-chrome/header-glint-plum.svg');
+}
+.spa-switch-dialog .spa-switch-titlebar h2 {
+  background:
+    var(--caze-glint-plum) 83% 30% / min(106px,50%) 22px no-repeat,
+    var(--bb-window-title);
+}
+.spa-switch-dialog .spa-window,
+.spa-switch-dialog .spa-window[data-current=true] {
+  background-image:var(--caze-window-plum);
+}
+.spa-switch-dialog .spa-window .spa-window-title {
+  background:
+    var(--caze-glint-plum) 76% 10% / min(110px,44%) 23px no-repeat,
+    var(--bb-card-title);
+}
+.spa-switch-dialog .spa-window:nth-child(even) .spa-window-title {
+  background-position:56% 90%,center;
+}
+.spa-switch-dialog .spa-window .spa-mini {
+  background-image:var(--caze-window-plum-deep);
+}
+.spa-switch-dialog .spa-window:not([data-urgent=true]) .spa-window-footer:not(:empty) {
+  background-image:var(--caze-window-plum);
+}

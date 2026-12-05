@@ -1,0 +1,132 @@
+.spa-stack-room,.spa-switch-stack-hint { display:none !important; }
+
+/* Touch prototype: wide XP-style rows between Navigation and the taskbar. */
+.spa-switch-dialog[data-mobile-stack=true],
+.spa-switch-dialog[data-mobile-stack=true][data-dense=true] {
+  position:fixed;
+  inset:var(--spa-stack-top,110px) 0 var(--spa-stack-bottom,43px);
+  margin:0 auto;
+  width:calc(100vw - 16px);
+  height:calc(100dvh - var(--spa-stack-top,110px) - var(--spa-stack-bottom,43px));
+  max-width:750px;
+  max-height:none;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-frame {
+  height:100%;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  background:none;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-titlebar { padding:0 6px 3px; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-titlebar h2 { font-size:12px; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-titlebar button { width:32px;height:32px; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-deck,
+.spa-switch-dialog[data-mobile-stack=true][data-dense=true] .spa-switch-deck {
+  --spa-cols:1;
+  display:flex;
+  flex-direction:column;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  justify-content:flex-start;
+  box-sizing:border-box;
+  width:100%;
+  min-height:0;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:6px 7px 8px;
+  gap:10px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#a8709b #ebc9e64d;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-deck .spa-window {
+  flex:0 0 clamp(80px,12.4dvh,106px);
+  width:100%;
+  translate:none;
+  box-shadow:inset 0 0 0 1px #fff9,0 3px 7px #40132c3d;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-window {
+  display:grid;
+  grid-template-columns:clamp(86px,28vw,130px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:'preview title' 'preview footer';
+  border-radius:8px;
+  padding:2px;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-window .spa-window-title {
+  grid-area:title;
+  min-height:34px;
+  border-radius:0 5px 0 0;
+  align-items:center;
+  font-size:clamp(13px,3.8vw,16px);
+  gap:6px;
+  padding:6px 12px 6px 10px;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-window-title::after {
+  width:7px;height:7px;
+  background:none;
+  border-right:2px solid #fff3f9;
+  border-top:2px solid #fff3f9;
+  transform:rotate(45deg);
+  margin-right:1px;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-window .spa-mini {
+  grid-area:preview;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  height:100%;
+  padding:7px;
+  border-radius:5px 0 0 5px;
+  border-right:1px solid #c089ad;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-mini img { display:none; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-mini-table {
+  width:100%;
+  height:auto;
+  aspect-ratio:1.75 / 1;
+  max-height:100%;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-mini-table i { font-size:clamp(10px,3vw,15px); }
+.spa-switch-dialog[data-mobile-stack=true] .spa-card-game,
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-window-hint { display:none; }
+.spa-switch-dialog[data-mobile-stack=true] :is(.spa-stack-room,.spa-switch-stack-hint) { display:block !important; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-window .spa-window-footer {
+  grid-area:footer;
+  min-height:30px;
+  margin:0;
+  border-radius:0 0 5px 0;
+  font-size:12px;
+  padding:4px 8px 4px 10px;
+  gap:4px;
+  white-space:nowrap;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-window-footer small { font-size:9px; }
+.spa-switch-dialog[data-mobile-stack=true] .spa-switch-footer {
+  justify-content:space-between;
+  padding:3px 7px 1px;
+  font-size:10px;
+}
+.spa-switch-dialog[data-mobile-stack=true] .spa-flight-layer .spa-zoom-copy {
+  position:absolute;
+  translate:none;
+  margin:0;
+  transform-origin:center;
+  pointer-events:none;
+}
+.spa-switch-dialog[open][data-mobile-stack=true]:not([data-zooming]) .spa-switch-deck .spa-window:not([data-current=true]) {
+  animation-name:spa-stack-arrive;
+}
+@keyframes spa-stack-arrive {
+  from{transform:translateY(7px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+@media (prefers-reduced-motion:reduce) {
+  .spa-switch-dialog[open][data-mobile-stack=true]:not([data-zooming]) .spa-switch-deck .spa-window:not([data-current=true]) {animation:none;}
+}
+/* Touch browsers sometimes preserve hover after a tap; don't make it look like
+   a second selected room. Keyboard focus remains visible. */
+.spa-switch-dialog[data-mobile-stack=true] .spa-window:hover:not(:focus-visible) { outline:none; }

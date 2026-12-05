@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { navItems } from '../data'
 import { GamePreviewPage } from './GamePreview'
+import { demoRoomDirectory, useDemoRoomAccess } from '../features/session-alpha/DemoSessions'
 
 type IconType = typeof Star
 
@@ -92,7 +93,7 @@ function ProfilePage() {
           </div>
         </Panel>
         <div className="profile-info-row">
-          <Panel title="About Me" className="profile-about"><p>Just a regular player trying to get lucky.</p><span>♡</span></Panel>
+          <Panel title="About Me" className="profile-about" action={<WindowActions/>}><div className="profile-about-note"><p>Just a regular player trying to get lucky. <span aria-hidden="true">♡</span></p></div></Panel>
           <Panel title="Status" className="profile-status"><button className="status-select" onClick={() => setPresence(presence === 'Online' ? 'Away' : 'Online')}><i/>{presence}<ChevronDown size={15}/></button><button className="status-select"><Gamepad2 size={16}/>Playing Slots <Heart size={14}/></button></Panel>
           <Panel title={<>Achievements <small>(68 / 120)</small></>} className="profile-achievements"><div className="profile-badges">{[Award, Dice5, Crown, Sparkles].map((Icon, index) => <span className={`profile-badge badge-${index}`} key={index}><Icon size={27}/></span>)}<button aria-label="Show all achievements" onClick={() => navigate('/achievements')}>•••</button></div></Panel>
         </div>
@@ -140,7 +141,7 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
   return <div className="reference-page casino-reference-page"><div className="casino-layout-reference">
     <div className="casino-main-reference">
       <PlaceholderBanner className="casino-main-banner" button={`Play ${active}`} onClick={() => navigate(playPath)}/>
-      <Panel title="Casino Games" className="casino-games-panel" action={<WindowActions/>}>
+      <Panel title="Casino Games" className="casino-games-panel" action={<><Link to="/rooms/alpha" className="panel-link">Demo Rooms</Link><WindowActions/></>}>
         <div className="casino-tools" ref={catalogTools}><Tabs items={['All Games','Slots','Cards','Table','Quick','Favorites ♡']} value={category} onChange={setCategory}/><label className="search-control"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search games" placeholder="Search game..."/></label></div>
         {shown.length ? <div data-caze-scroll="" className="casino-card-grid" tabIndex={0} role="region" aria-label="Game catalog">
           {shown.map((game, index) => {
@@ -167,7 +168,7 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
   </div></div>
 }
 
-function WindowActions() { return <div className="inline-window-actions"><span>−</span><span>□</span><span>×</span></div> }
+function WindowActions() { return <div className="inline-window-actions" aria-hidden="true"><span>−</span><span>□</span><span>×</span></div> }
 
 const friendRows = [
   ['VelvetRose','Online','Playing Poker'],['BearDude','Online','In Game: Mahjong'],['LotusFox','Online','Chilling in Lobby'],['VexRogue','In Room','In Room: Roulette'],['WolfyAce','In Game','Playing Mines'],['CherryFox','Offline','Last seen 3 hours ago'],
@@ -382,29 +383,24 @@ function SettingsPage() {
   </div></div><aside className="settings-rail-reference"><Panel title="Profile Preview" className="settings-profile-panel"><div className="settings-profile-head"><Placeholder className="settings-avatar" label="Profile avatar placeholder"/><b>GoroSercap</b><button aria-label="Edit profile"><Settings size={17}/></button></div><Placeholder className="settings-profile-banner" label="Profile banner image placeholder"/><div className="settings-cosmetic-row">{[1,2,3,4].map(index=><Placeholder key={index} label="Cosmetic image placeholder" className={`tint-${index}`}/>)}</div><Action>Customize Profile… <ChevronRight size={15}/></Action></Panel><Panel title="Other" className="settings-other-panel">{[['Open Data Folder',Store],['Clear Cache…',SlidersHorizontal],['Credits',Info],['Terms of Service',Shield],['Privacy Policy',Shield]].map(([label,Icon])=><button key={label as string} className="settings-other-row"><Icon size={20}/><b>{label as string}</b><ChevronRight size={17}/></button>)}</Panel></aside></div></div>
 }
 
-const roomNames = [['Late Night Poker','Poker','5 / 8','VelvetRose'],['Roulette x10','Roulette','2 / 6','RazeWolf'],['Dice & Chill','Dice','3 / 5','VexRogue'],['Mahjong Club','Mahjong','4 / 4','BearDude'],['Blackjack Club','Blackjack','4 / 6','LotusFox'],['Slots Together','Slots','2 / 6','CherryFox']]
-
 const publicRoomLabel = 'Public'
-
-function roomSlug(name: string) {
-  return name.toLowerCase().replaceAll(' ', '-')
-}
-
-function roomPath(name: string) {
-  return '/rooms/' + roomSlug(name)
-}
 
 function RoomsPage() {
   const [tab, setTab] = useState('Public Rooms')
   const [search, setSearch] = useState('')
+  const [gameFilter, setGameFilter] = useState('All games')
   const navigate = useNavigate()
-  const rooms = roomNames.filter(([name]) => name.toLowerCase().includes(search.toLowerCase()))
-  return <div className="reference-page rooms-reference-page"><div className="rooms-layout-reference"><div className="rooms-main-reference"><div className="rooms-hero rooms-cover"><img src="/assets/gamepad-rooms.png" alt=""/><div><h2>Game Rooms</h2><p>Join a public game or create a private room to play with friends.</p></div><Action onClick={() => {
+  const { activeIds } = useDemoRoomAccess()
+  const rooms = demoRoomDirectory.filter(item =>
+    (tab === 'Public Rooms' || (tab === 'My Rooms' && activeIds.includes(item.id))) &&
+    (gameFilter === 'All games' || item.game === gameFilter) &&
+    (item.room + ' ' + item.game).toLowerCase().includes(search.trim().toLowerCase()))
+  return <div className="reference-page rooms-reference-page"><div className="rooms-layout-reference"><div className="rooms-main-reference"><div className="rooms-hero rooms-cover"><img src="/assets/gamepad-rooms.png" alt=""/><div><h2>Game Rooms</h2><p>Choose a local demo room. You can keep up to ten sessions open.</p></div><Action onClick={() => {
       const input = document.getElementById('room-create-name')
       if (input?.getClientRects().length) input.focus()
       else document.querySelector<HTMLButtonElement>('[data-compact-route="rooms"] .compact-sections button:nth-child(2)')?.click()
       requestAnimationFrame(() => input?.focus())
-    }}>Create Room <ChevronRight size={16}/></Action></div><Tabs items={['Public Rooms','My Rooms','Invites','History']} value={tab} onChange={setTab}/><div className="rooms-toolbar"><label className="search-control"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search rooms" placeholder="Search room..."/></label><select aria-label="Filter by game"><option>All games</option>{games.map(game=><option key={game}>{game}</option>)}</select><select aria-label="Filter by mode"><option>All modes</option><option>Classic</option><option>High Stakes</option></select></div><Panel title={tab} className="rooms-list-panel" action={<b>{rooms.length} rooms</b>}><div data-caze-scroll="" className="room-list-scroll">{rooms.map(([name,game,players,host],index)=><article className="room-list-row" key={name}><Placeholder className={`room-game-art tint-${index}`} label={`${game} image placeholder`}/><div><b>{name}</b><small><Crown size={13}/>{host}</small></div><span><Users size={16}/>{players}</span><span className="room-public-pill">{publicRoomLabel}</span><button aria-label="Room chat"><Mail size={18}/></button><Action onClick={() => navigate(roomPath(name))}>Join <ChevronRight size={15}/></Action></article>)}</div></Panel></div><aside className="rooms-rail-reference"><Panel title="Create Room" className="rooms-create-panel"><label>Game<select>{games.slice(0,5).map(game=><option key={game}>{game}</option>)}</select></label><label>Room Name<input id="room-create-name" defaultValue="Goro's Table"/></label><label>Max Players<select><option>6 Players</option><option>8 Players</option></select></label><label>Privacy<select><option>Friends Only</option><option>Public</option></select></label><label className="setting-check"><input type="checkbox" defaultChecked/>Enable Chat</label><Action>Create Room <Plus size={16}/></Action></Panel><Panel title="Room Info" className="rooms-info-panel"><p>Choose a room to preview it.</p></Panel><Panel title="Online Friends (12)" className="rooms-friends-panel">{friendRows.slice(0,4).map(([name],index)=><div className="room-friend" key={name}><Placeholder className={`tint-${index}`} label={`${name} avatar placeholder`}/><b>{name}</b><i/><button aria-label={`Invite ${name}`}>Invite</button></div>)}</Panel></aside></div></div>
+    }}>Create Room <ChevronRight size={16}/></Action></div><Tabs items={['Public Rooms','My Rooms','Invites','History']} value={tab} onChange={setTab}/><div className="rooms-toolbar"><label className="search-control"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search rooms" placeholder="Search room..."/></label><select aria-label="Filter by game" value={gameFilter} onChange={event => setGameFilter(event.target.value)}><option>All games</option>{games.map(game=><option key={game}>{game}</option>)}</select></div><Panel title={tab} className="rooms-list-panel" action={<Link to="/rooms/alpha" className="panel-link">Try Multisession</Link>}><div data-caze-scroll="" className="room-list-scroll">{rooms.map((item,index)=><article className="room-list-row" key={item.id}><Placeholder className={`room-game-art tint-${index % 6}`} label={`${item.game} image placeholder`}/><div><b>{item.room}</b><small><Crown size={13}/>{item.partner}</small></div><span><Users size={16}/>{item.seats}</span><span className="room-public-pill">{activeIds.includes(item.id) ? 'Active' : publicRoomLabel}</span><button aria-label="Room chat" disabled><Mail size={18}/></button><Action onClick={() => navigate('/rooms/' + item.lobby)}>{activeIds.includes(item.id) ? 'Open' : 'Join'} <ChevronRight size={15}/></Action></article>)}{rooms.length===0 && <p className="collection-empty" role="status">{tab === 'Invites' || tab === 'History' ? 'Not available in the local demo.' : 'No matching rooms.'}</p>}</div></Panel></div><aside className="rooms-rail-reference"><Panel title="Create Room" className="rooms-create-panel"><label>Game<select>{games.map(game=><option key={game}>{game}</option>)}</select></label><label>Room Name<input id="room-create-name" defaultValue="Goro's Table"/></label><label>Max Players<select><option>6 Players</option><option>8 Players</option></select></label><label>Privacy<select><option>Friends Only</option><option>Public</option></select></label><label className="setting-check"><input type="checkbox" defaultChecked/>Enable Chat</label><Action>Create Room <Plus size={16}/></Action></Panel><Panel title="Room Info" className="rooms-info-panel"><p>Choose a room to preview it.</p></Panel><Panel title="Online Friends (12)" className="rooms-friends-panel">{friendRows.slice(0,4).map(([name],index)=><div className="room-friend" key={name}><Placeholder className={`tint-${index}`} label={`${name} avatar placeholder`}/><b>{name}</b><i/><button aria-label={`Invite ${name}`}>Invite</button></div>)}</Panel></aside></div></div>
 }
 
 const roomGuestPortraits = {
@@ -418,22 +414,25 @@ const roomGuestPortraits = {
 
 function RoomDetailsPage() {
   const match = useMatch('/rooms/:room')
-  const [room, game, capacity, host] = roomNames.find(([name]) => roomSlug(name) === match?.params.room)
-    ?? ['Game Room', 'Poker', '1 / 4', 'VelvetRose']
-  const [occupied, seats] = capacity.split(' / ').map(Number)
+  const item = demoRoomDirectory.find(room => room.lobby === match?.params.room || room.room.toLowerCase().replaceAll(' ', '-') === match?.params.room)
+  const { activeIds, atCapacity, enter } = useDemoRoomAccess()
+  const [ready, setReady] = useState(false)
+  if (!item) return <div className="reference-page"><p>This demo room was not found.</p><Link to="/rooms">Back to Game Rooms</Link></div>
+  const { room, game, partner:host } = item
+  const [occupied, seats] = item.seats.split(' / ').map(Number)
   const full = occupied === seats
+  const active = activeIds.includes(item.id)
   const guests = Object.entries(roomGuestPortraits).filter(([name]) => name !== host)
   const players = [
     ['GoroSercap', 'profileAvatar'],
     [host, roomGuestPortraits[host as keyof typeof roomGuestPortraits]],
     ...guests,
   ].slice(0, full ? Math.min(occupied, 4) : Math.min(occupied, 3))
-  const [ready, setReady] = useState(false)
   return <div className="reference-page room-details-reference"><div className="room-lobby-layout">
     <Panel title={room} className="room-lobby-panel">
       <div className="room-lobby-banner rooms-cover">
-        <img src={'/assets/game-art/' + game.toLowerCase() + '.png'} alt=""/>
-        <div><h2>{game} Lobby</h2><p>{full ? 'All seats filled' : 'Waiting for players'}</p></div>
+        <img src={'/assets/desktop-art/' + item.art + '.jpg'} alt=""/>
+        <div><h2>{game} Lobby</h2><p>{active ? 'Your demo seat is active' : 'Local demo · No online players'}</p></div>
       </div>
       <h3 className="room-player-heading">Players</h3>
       <div className="room-player-grid">
@@ -446,7 +445,8 @@ function RoomDetailsPage() {
       </div>
       <div className="room-lobby-actions">
         <Action tone="soft">Invite a friend</Action>
-        <Action onClick={() => setReady(value => !value)}>{ready ? 'You are Ready' : 'I’m Ready'}</Action>
+        <Action tone="soft" onClick={() => setReady(value => !value)}>{ready ? 'You are Ready' : 'I’m Ready'}</Action>
+        <Action disabled={atCapacity && !active} onClick={() => enter(item.id)}>{active ? 'Resume session' : 'Start demo session'}</Action>
         <Link className="action-button soft" to="/rooms">Leave Room</Link>
       </div>
     </Panel>
@@ -514,4 +514,3 @@ export function ReferenceDesktop() {
     <ReferencePage key={pathname} openCatalog={() => setSelection({ path: pathname, index: 0 })} openDetails={() => setSelection({ path: pathname, index: 1 })}/>
   </div>
 }
-

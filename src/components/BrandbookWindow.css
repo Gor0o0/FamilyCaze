@@ -1,0 +1,259 @@
+/* Reference: brandbook About Me. Geometry is paint-only wherever possible:
+   preserve container sizes, internal scroll, and behavior. */
+:root {
+  --bb-window-rim:#a85c76;
+  --bb-window-light:#fff8f5;
+  --bb-window-panel:#ffebe8;
+  --bb-window-edge:#f1aab8;
+  --bb-window-dark:#64112c;
+  --bb-window-title:linear-gradient(#971d41 0%,#8d173a 20%,#91183c 68%,#801332 100%);
+  --bb-window-star:url('/assets/window-chrome/star.svg');
+  --bb-control:linear-gradient(#fff9f7,#ffdee6 66%,#eeb0c1);
+  --bb-close:linear-gradient(#ee809b,#c52c50 50%,#a91039);
+  --bb-raised:inset 0 1px 0 #fffefb,inset 1px 0 #fff9f9,inset -1px -2px #ba627d;
+}
+
+/* Static XP panels share the blush shell and the wine title bar. */
+.desktop-shell :is(.desktop-panel,.page-panel,.spa-page,.sidebar,.mailbox-list-panel),
+:is(.ref-panel,.portal-window,.window-panel,.caze-window) {
+  border-color:var(--bb-window-rim);
+  border-radius:9px;
+  background-color:var(--bb-window-panel);
+  box-shadow:inset 0 0 0 2px var(--bb-window-light),inset 0 0 0 3px #f7cbd3,0 1px 0 #68344c44;
+}
+.desktop-shell :is(.desktop-chrome,.desktop-panel-title,.page-panel-head,.mailbox-title,.sidebar-heading,.spa-title),
+:is(.ref-panel-title,.portal-panel-title,.window-title) {
+  background:var(--bb-window-title);
+  border-color:var(--bb-window-edge);
+  color:#fff9f5;
+  box-shadow:inset 0 1px #fff3f6c7,inset 1px 0 #f8b5c185,inset -1px 0 #f8b5c185,inset 0 -1px #63122c;
+  text-shadow:0 1px 0 #410821;
+}
+.desktop-shell :is(.page-panel-head,.desktop-panel-title,.mailbox-title,.spa-title),
+:is(.ref-panel-title,.portal-panel-title,.window-title) { border-radius:7px 7px 0 0; }
+.desktop-shell .spa-title { border-radius:6px; }
+.desktop-shell :is(.desktop-chrome,.desktop-panel-title,.spa-title)>:first-child svg,
+.desktop-shell :is(.desktop-chrome,.spa-title)>svg { color:#ffe08b; }
+.desktop-shell .page-panel-head > span[role=heading]::before {
+  content:'';
+  width:clamp(11px,1.3em,17px);
+  aspect-ratio:1;
+  flex:0 0 auto;
+  background:var(--bb-window-star) center / contain no-repeat;
+}
+.desktop-shell .page-panel-head > span[role=heading] { column-gap:.36em; }
+
+:is(.desktop-window-controls,.inline-window-actions) > span,
+.window-controls button,
+.ref-dialog .ref-dialog-title button {
+  background:var(--bb-control);
+  color:#48162d;
+  border:1px solid #6b2a46;
+  border-radius:3px;
+  box-shadow:var(--bb-raised);
+}
+:is(.desktop-window-controls,.inline-window-actions) > span:last-child,
+.window-controls button.close,
+.ref-dialog .ref-dialog-title button.dialog-close {
+  background:var(--bb-close);
+  color:#fff5f7;
+  box-shadow:inset 0 1px #ffd9df,inset 1px 0 #fcb4c7,inset -1px -2px #7f193b;
+}
+.desktop-shell .page-panel-head :is(.desktop-window-controls,.inline-window-actions) { gap:2px; }
+.desktop-shell .profile-about .inline-window-actions > span {
+  width:clamp(13px,1.1vw,20px);
+  height:clamp(13px,1.1vw,20px);
+  line-height:1;
+  font-size:clamp(10px,1vw,15px);
+}
+.desktop-shell .reference-page .profile-about {
+  display:flex;
+  flex-direction:column;
+}
+.desktop-shell .reference-page .profile-about > .page-panel-head { flex-shrink:0; }
+.desktop-shell .reference-page .profile-about > .profile-about-note {
+  margin:2px 5px 5px;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  border:1px solid var(--bb-window-rim);
+  border-radius:7px;
+  background:#ffe5e4 url('/assets/window-chrome/cat.svg') right bottom / auto 70% no-repeat;
+  box-shadow:inset 0 0 0 2px #fff4f1,inset 0 -2px #dd879e,0 1px 0 #a85c764d;
+}
+.desktop-shell .reference-page .profile-about .profile-about-note p {
+  margin:0;
+  padding:4px 23% 4px 7px;
+  color:#341227;
+  line-height:1.16;
+  font-weight:700;
+}
+.desktop-shell .reference-page .profile-about-note p span {
+  color:#ab4f70;
+  white-space:nowrap;
+}
+
+/* A different tint, not a different window: floating XP surfaces and dialogs. */
+:is(.spa-switch-dialog,.ref-dialog,.xp-popup,.account-links) {
+  --bb-window-rim:#9c6994;
+  --bb-window-edge:#d6a5ca;
+  --bb-window-panel:#f9e8f4;
+  --bb-window-light:#fff5fc;
+  --bb-window-title:linear-gradient(#844270 0%,#773060 20%,#7d3267 70%,#632553 100%);
+}
+.ref-dialog, .desktop-shell .account-links {
+  background:var(--bb-window-panel,#f9e8f4);
+  border-color:var(--bb-window-rim,#9c6994);
+  box-shadow:inset 0 0 0 2px #fff7fd,0 8px 22px #49203a52;
+}
+.ref-dialog .ref-dialog-title,
+.spa-switch-dialog .spa-switch-titlebar h2 {
+  background:var(--bb-window-title);
+  color:#fff6ff;
+  border-color:var(--bb-window-edge);
+  box-shadow:inset 0 1px #ffe2f2c7,inset 0 -1px #582049;
+}
+.spa-switch-dialog .spa-window, .spa-switch-dialog .spa-window[data-current=true] {
+  --bb-card-title:var(--bb-window-title);
+  border:1px solid var(--bb-window-rim);
+  border-radius:8px;
+  background:var(--bb-window-panel);
+  padding:2px;
+  box-shadow:inset 0 0 0 2px var(--bb-window-light),0 8px 20px #41122e69;
+}
+.spa-switch-dialog .spa-window[data-current=false] {
+  --bb-card-title:linear-gradient(#966783,#855373 23%,#875578 76%,#72425f);
+}
+.spa-switch-dialog .spa-window[data-current=true] { border-color:#754468; }
+.spa-switch-dialog .spa-window::after { content:none; }
+.spa-switch-dialog .spa-window .spa-window-title {
+  color:#fff8fe;
+  background:var(--bb-card-title);
+  border-radius:5px 5px 0 0;
+  box-shadow:inset 0 1px #ffe2f6d9,inset 0 -1px #dca4ca;
+}
+.spa-switch-dialog .spa-window .spa-window-title > svg:first-child { color:#ffdc7f; }
+.spa-switch-dialog .spa-window .spa-window-title::after { background-image:url('/assets/window-chrome/expand.svg'); }
+.spa-switch-dialog .spa-window .spa-window-footer:not(:empty) { border-radius:0 0 5px 5px; }
+.spa-switch-dialog .spa-switch-titlebar button {
+  background:var(--bb-close);
+  color:#fff5f7;
+  border:1px solid #702841;
+  border-radius:4px;
+  box-shadow:inset 0 1px #ffd9df,inset 1px 0 #fcb4c7,inset -1px -2px #7f193b;
+}
+.spa-switch-dialog .spa-switch-titlebar button svg { visibility:visible; }
+.spa-switch-dialog :is(.spa-window,.spa-switch-titlebar button):focus-visible {
+  outline:2px solid #fff0cc;
+  outline-offset:1px;
+  box-shadow:0 0 0 4px #54284c,0 6px 16px #38162a55;
+}
+.desktop-shell .reference-page .profile-about .profile-about-note p { max-inline-size:27ch; }
+@media (max-width: 700px), (max-height: 490px) {
+  .desktop-shell .reference-page .profile-about > .profile-about-note {
+    margin:1px 3px 3px;
+    background-size:auto min(53%,24px);
+  }
+  .desktop-shell .reference-page .profile-about .profile-about-note p {
+    padding:1px 16px 1px 5px;
+    line-height:1.10;
+  }
+}
+
+/* Quiet, local dithering over wine title bars only. This is a background
+   layer, not a filter: text, controls and lavender pop-ups stay untouched. */
+.desktop-shell :is(.desktop-chrome,.desktop-panel-title,.page-panel-head,.mailbox-title,.sidebar-heading,.spa-title),
+:is(.ref-panel-title,.portal-panel-title,.window-title) {
+  --bb-glint-size:120px 28px;
+  --bb-glint-pos:63% 0;
+  background:
+    url('/assets/window-chrome/header-glint.svg') var(--bb-glint-pos) / var(--bb-glint-size) no-repeat,
+    var(--bb-window-title);
+}
+.desktop-shell .page-panel:nth-of-type(even) > .page-panel-head {
+  --bb-glint-pos:91% 100%;
+  --bb-glint-size:96px 22px;
+}
+.desktop-shell :is(.desktop-chrome,.spa-title) {
+  --bb-glint-pos:73% 100%;
+}
+.desktop-shell :is(.sidebar-heading,.profile-about .page-panel-head) {
+  --bb-glint-pos:100% 30%;
+  --bb-glint-size:74px 20px;
+}
+@media (max-width:560px) {
+  .desktop-shell :is(.page-panel-head,.sidebar-heading) {
+    --bb-glint-size:66px 16px;
+  }
+}
+
+/* Offsets picked for Profile: separate the dither from titles and action links.
+   Width is capped relative to each panel so small headers keep the same feel. */
+.desktop-shell .profile-reference-page .page-panel > .page-panel-head {
+  --bb-glint-size:min(var(--profile-glint-width,104px),43%) var(--profile-glint-height,23px);
+  --bb-glint-pos:var(--profile-glint-x,62%) var(--profile-glint-y,50%);
+}
+.profile-reference-page .profile-overview {
+  --profile-glint-x:72%; --profile-glint-y:0; --profile-glint-width:124px; --profile-glint-height:27px;
+}
+.profile-reference-page .profile-about {
+  --profile-glint-x:69%; --profile-glint-y:100%; --profile-glint-width:78px; --profile-glint-height:20px;
+}
+.profile-reference-page .profile-status {
+  --profile-glint-x:84%; --profile-glint-y:0; --profile-glint-width:92px; --profile-glint-height:21px;
+}
+.profile-reference-page .profile-achievements {
+  --profile-glint-x:100%; --profile-glint-y:65%; --profile-glint-width:73px; --profile-glint-height:18px;
+}
+.profile-reference-page .profile-favorites {
+  --profile-glint-x:48%; --profile-glint-y:100%; --profile-glint-width:117px; --profile-glint-height:26px;
+}
+.profile-reference-page .login-panel {
+  --profile-glint-x:64%; --profile-glint-y:9%; --profile-glint-width:112px; --profile-glint-height:25px;
+}
+.profile-reference-page .profile-daily-tasks {
+  --profile-glint-x:82%; --profile-glint-y:91%; --profile-glint-width:87px; --profile-glint-height:21px;
+}
+.profile-reference-page .profile-news {
+  --profile-glint-x:71%; --profile-glint-y:42%; --profile-glint-width:101px; --profile-glint-height:23px;
+}
+@media (max-width:560px) {
+  .desktop-shell .profile-reference-page .page-panel > .page-panel-head {
+    --bb-glint-size:min(var(--profile-glint-width,72px),37%) min(var(--profile-glint-height,20px),17px);
+  }
+  .profile-reference-page :is(.profile-about,.profile-achievements,.profile-daily-tasks) {
+    --profile-glint-x:100%;
+  }
+}
+
+/* Repeat only the original soft glint, and only in headers with space for two.
+   Keep the same sprite, opacity and existing size; move the two copies apart. */
+@media (min-width:361px) {
+  .desktop-shell .profile-reference-page :is(.profile-overview,.profile-favorites) > .page-panel-head {
+    background:
+      url('/assets/window-chrome/header-glint.svg') var(--bb-glint-pos) / var(--bb-glint-size) no-repeat,
+      url('/assets/window-chrome/header-glint.svg') var(--profile-second-glint) / var(--bb-glint-size) no-repeat,
+      var(--bb-window-title);
+  }
+  .profile-reference-page .profile-overview {
+    --profile-glint-x:36%; --profile-second-glint:83% 95%;
+  }
+  .profile-reference-page .profile-favorites {
+    --profile-glint-x:72%; --profile-second-glint:28% 12%;
+  }
+}
+@media (min-width:1280px) and (min-height:720px) {
+  .desktop-shell .profile-reference-page :is(.login-panel,.profile-news) > .page-panel-head {
+    background:
+      url('/assets/window-chrome/header-glint.svg') var(--bb-glint-pos) / var(--bb-glint-size) no-repeat,
+      url('/assets/window-chrome/header-glint.svg') var(--profile-second-glint) / var(--bb-glint-size) no-repeat,
+      var(--bb-window-title);
+  }
+  .profile-reference-page .login-panel {
+    --profile-glint-x:48%; --profile-second-glint:94% 92%;
+  }
+  .profile-reference-page .profile-news {
+    --profile-glint-x:61%; --profile-second-glint:14% 100%;
+  }
+}

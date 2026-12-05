@@ -1,0 +1,163 @@
+/* Caze Sessions: original XP-inspired chrome. Nine-slice sides and corners
+   stay crisp while the real content remains responsive HTML. */
+.spa-window {
+  --chrome-title: url('/assets/session-chrome/title-inactive.svg');
+  --chrome-frame: url('/assets/session-chrome/frame-inactive.svg');
+  isolation: isolate;
+  border: 0;
+  padding: 3px;
+  border-radius: 6px 6px 4px 4px;
+  background: #754866;
+  box-shadow: 1px 5px 0 #4e224b28, 0 14px 28px #34132b66;
+}
+.spa-window[data-current=true] {
+  --chrome-title: url('/assets/session-chrome/title-active.svg');
+  --chrome-frame: url('/assets/session-chrome/frame-active.svg');
+  background: #a43571;
+  box-shadow: 1px 5px 0 #5c133045, 0 13px 30px #41122e78;
+}
+.spa-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid transparent;
+  border-image: var(--chrome-frame) 6 stretch;
+  pointer-events: none;
+  z-index: 1;
+}
+.spa-window .spa-window-title {
+  color: #fff9ff;
+  background: #88436b var(--chrome-title) center / 100% 100% no-repeat;
+  min-height: 28px;
+  padding: 3px 6px 4px;
+  gap: 5px;
+  text-shadow: 0 1px 1px #4c153e, 1px 0 #4c153e66;
+}
+.spa-window-title b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spa-window-title > svg:first-child { color: #ffe3a7; }
+.spa-window-title > svg:last-child {
+  visibility: hidden;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+}
+.spa-window-title::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  background: url('/assets/session-chrome/button-open.svg') center / contain no-repeat;
+}
+.spa-window:hover .spa-window-title::after { filter: brightness(1.13); }
+.spa-window .spa-window-footer {
+  box-shadow: inset 0 1px #fffafa, inset 0 -1px #d4aac0;
+  background: linear-gradient(#fff5ee, #f1d8df);
+  padding-inline: 8px;
+}
+.spa-window[data-urgent=true] .spa-window-footer {
+  background: linear-gradient(#ffefbd, #f8cb79);
+  box-shadow: inset 0 1px #fff7db;
+}
+.spa-window .spa-window-footer small {
+  box-shadow: inset 0 1px #fff8f8, 0 0 0 1px #dfb0ca;
+  background: #ffeaf3;
+  color: #592344;
+}
+.spa-switch-titlebar button {
+  background: url('/assets/session-chrome/button-close.svg') center / 24px 24px no-repeat;
+  border: 0;
+  box-shadow: none;
+  min-width: 32px;
+  min-height: 32px;
+}
+.spa-switch-titlebar button svg { visibility: hidden; }
+.spa-switch-titlebar button:hover { filter: brightness(1.13); }
+.spa-switch-titlebar button:focus-visible,
+.spa-window:focus-visible {
+  outline: 2px solid #fff3cc;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #5a284b, 0 9px 23px #34132b66;
+}
+@media (max-width: 460px) {
+  .spa-window .spa-window-title { padding-inline: 5px; gap: 4px; }
+  .spa-window-title > svg:last-child { margin-left: -4px; }
+  .spa-window-title::after { width: 15px; height: 15px; }
+}
+
+/* Keep the star entrance unchanged and animate only the strength of the tint.
+   The decorative layer never receives clicks. */
+.spa-switch-dialog[open]::backdrop {
+  background:linear-gradient(160deg, #26133044, #29142f55 60%, #1f102d64);
+  animation:spa-dim-wash 340ms cubic-bezier(.36,.03,.24,1) both;
+}
+.spa-switch-dialog[open]::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:url('/assets/session-chrome/stardust-wide.svg') center / 100% 100% no-repeat;
+  animation:spa-stardust-arrive 260ms ease-out both;
+}
+@keyframes spa-dim-wash { from {opacity:0} to {opacity:1} }
+@keyframes spa-stardust-arrive { from {opacity:0} to {opacity:1} }
+@media (orientation:portrait) and (max-width:640px) {
+  .spa-switch-dialog[open]::before {
+    background-image:url('/assets/session-chrome/stardust-tall.svg');
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .spa-switch-dialog[open]::backdrop,
+  .spa-switch-dialog[open]::before { animation:none; }
+}
+
+/* When launched from a playing room, fly that room into its own card.
+   The original stays mounted (timers keep ticking) but does not show twice. */
+.desktop-shell:has(.spa-switch-dialog[open][data-room-flight=true]) .main-content {
+  transform:none;
+  transition:none;
+}
+.desktop-shell:has(.spa-switch-dialog[open][data-room-flight=true]) .main-content > .spa-room {
+  visibility:hidden;
+}
+.spa-switch-dialog[open][data-room-flight=true]:not([data-zooming]) .spa-window[data-current=true] {
+  animation:none;
+}
+.spa-flight-layer {
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:3;
+}
+.spa-flight-layer .spa-flight-copy {
+  position:absolute;
+  box-sizing:border-box;
+  margin:0;
+  transform-origin:center;
+  box-shadow:0 12px 24px #2c142b56,inset 0 0 0 2px #fff9;
+  contain:paint;
+  pointer-events:none;
+}
+
+/* A distant roofline behind the switcher; it only fills space vacated by a room. */
+.spa-skyline { display:none; }
+.spa-switch-dialog[open][data-room-flight=true] .spa-skyline {
+  display:block;
+  position:fixed;
+  inset:auto var(--spa-city-right) var(--spa-city-bottom) var(--spa-city-left);
+  height:min(clamp(112px,34dvh,350px),var(--spa-city-max-height));
+  pointer-events:none;
+  z-index:-2;
+  background:url('/assets/session-chrome/skyline-wide.svg') center bottom / 100% 100% no-repeat;
+}
+@media (orientation:portrait) and (max-width:640px) {
+  .spa-switch-dialog[open][data-room-flight=true] .spa-skyline {
+    height:min(30dvh,var(--spa-city-max-height));
+    background-image:url('/assets/session-chrome/skyline-tall.svg');
+  }
+}

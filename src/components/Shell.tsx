@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Bell, ChevronDown, Gem, Mail, Menu, Minus, Monitor, Plus, Square, Star, X } from 'lucide-react'
+import { SessionTaskbar, sessionRoomTitle } from '../features/session-alpha/DemoSessions'
 import { navItems } from '../data'
 import './DesktopReference.css'
 import './DesktopReferencePages.css'
@@ -12,6 +13,7 @@ import './DesktopCollectionPages.css'
 import './DesktopProgressPages.css'
 
 const titles: Record<string, string> = {
+  '/rooms/alpha': 'Session Arcade',
   '/profile': 'Your Lucky Place on the Internet!', '/casino': 'Casino Lobby', '/rooms': 'Game Rooms', '/friends': 'Friends',
   '/mailbox': 'Mailbox', '/inventory': 'Inventory', '/shop': 'Shop', '/premium': 'Premium',
   '/battle-pass': 'Battle Pass', '/events': 'Events', '/tasks': 'Daily Rewards & Tasks',
@@ -41,7 +43,14 @@ const navigationArt: Record<string, string> = {
   '/achievements': 'achievements', '/settings': 'settings',
 }
 const accountPaths = new Set(['/settings', '/achievements', '/premium'])
-const mainNavItems = navItems.filter(item => !accountPaths.has(item.path))
+const mainNavGroups = [
+  { id: 'play', title: 'Play', paths: ['/casino', '/rooms'] },
+  { id: 'my-caze', title: 'My Caze', paths: ['/profile', '/inventory', '/shop', '/battle-pass', '/tasks'] },
+  { id: 'community', title: 'Community', paths: ['/friends', '/mailbox', '/events', '/leaderboard'] },
+].map(({ paths, ...group }) => ({
+  ...group,
+  items: paths.flatMap(path => navItems.filter(item => item.path === path)),
+}))
 const accountNavItems = navItems.filter(item => accountPaths.has(item.path))
 
 function NavigationIcon({ path, icon: Icon }: { path: string; icon: (typeof navItems)[number]['icon'] }) {
@@ -68,7 +77,7 @@ export default function Shell() {
   const sidebar = useRef<HTMLElement>(null)
   const account = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
-  const title = titles[location.pathname] ?? (location.pathname.startsWith('/games/') ? location.pathname.split('/').pop()?.replaceAll('-', ' ') ?? 'Game' : 'Game Room')
+  const title = titles[location.pathname] ?? sessionRoomTitle(location.pathname) ?? (location.pathname.startsWith('/games/') ? location.pathname.split('/').pop()?.replaceAll('-', ' ') ?? 'Game' : 'Game Room')
 
   useEffect(() => {
     if (!active) return
@@ -129,11 +138,16 @@ export default function Shell() {
         <button ref={navigationToggle} type="button" className="navigation-toggle" aria-expanded={navigationOpen} aria-controls="main-navigation" onClick={() => toggle('navigation')}><Menu size={20}/> Navigation <ChevronDown size={16}/></button>
         <div className="sidebar-heading"><span>Navigation</span><span className="checker">▥</span></div>
         <nav id="main-navigation" aria-label="Main navigation" data-expanded={navigationOpen}>
-          {mainNavItems.map(({label,path,icon,badge}) => <NavLink key={path} to={path} className="nav-link" onClick={followLink}><NavigationIcon path={path} icon={icon}/><span>{label}</span>{badge && <b className="nav-badge">{badge}</b>}</NavLink>)}
+          {mainNavGroups.map(({id,title,items}) => <section key={id} className="nav-group" aria-labelledby={'nav-group-' + id}>
+            <h2 className="nav-group-heading" id={'nav-group-' + id}>{title}</h2>
+            <ul>{items.map(({label,path,icon,badge}) => <li key={path}>
+              <NavLink to={path} className="nav-link" onClick={followLink}><NavigationIcon path={path} icon={icon}/><span>{label}</span>{badge && <b className="nav-badge">{badge}</b>}</NavLink>
+            </li>)}</ul>
+          </section>)}
         </nav>
       </aside>
       <main id="main-content" ref={main} tabIndex={-1} className="main-content"><Outlet/></main>
     </div>
-    <footer className="statusbar"><div className="online-status"><i/> Online: 12,847 <span className="signal">▥</span></div><div className="breadcrumbs">Caze.exe <b>›</b> Game <b>›</b> Casino <b>›</b> <strong>{title}</strong></div><div className="server-status"><Monitor size={14}/><i/> Server: Online</div></footer>
+    <SessionTaskbar fallback={<footer className="statusbar"><div className="online-status"><i/> Online: 12,847 <span className="signal">▥</span></div><div className="breadcrumbs">Caze.exe <b>›</b> Game <b>›</b> Casino <b>›</b> <strong>{title}</strong></div><div className="server-status"><Monitor size={14}/><i/> Server: Online</div></footer>}/>
   </div>
 }
