@@ -227,3 +227,20 @@
 .battle-reference-page .track-level-head,
 .battle-reference-page .track-reward-row { grid-template-columns: minmax(60px,.8fr) repeat(8,minmax(0,1fr)); }
 .event-list-thumb.tint-0 { --reference-art: url('/assets/desktop-art/eventInfo.jpg'); }
+
+/* Casino promo carousel */
+.casino-main-banner.casino-promo-banner{display:block;padding:0;background:linear-gradient(90deg,#550b29,#9a1d45 50%,#550b29)}
+.casino-promo-link{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,#550b29,#9a1d45 50%,#550b29)}
+.casino-promo-banner>.casino-promo-link>.casino-promo-art{display:block;width:auto;height:auto;max-width:100%;max-height:100%;min-width:0;min-height:0;aspect-ratio:auto;object-fit:contain;object-position:center;border:0;border-radius:0;box-shadow:none}
+.casino-promo-link:focus-visible{outline:3px solid #fff2a1;outline-offset:-5px;z-index:1}
+.casino-promo-arrow{position:absolute;top:50%;z-index:2;width:clamp(34px,4cqh,48px);height:clamp(34px,4cqh,48px);display:grid;place-items:center;transform:translateY(-50%);border:2px solid #ffe0e8;border-radius:6px;color:#fff;background:#650d2dcc;box-shadow:0 2px 6px #36071999,inset 0 1px #fff8;transition:background .15s ease,filter .15s ease}
+.casino-promo-arrow.previous{left:10px}
+.casino-promo-arrow.next{right:10px}
+.casino-promo-arrow:hover{background:#a91f4b;filter:brightness(1.1)}
+.casino-promo-arrow:focus-visible{outline:3px solid #fff2a1;outline-offset:2px}
+.casino-promo-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:37rem){
+  .casino-promo-arrow{width:36px;height:36px}
+  .casino-promo-arrow.previous{left:7px}
+  .casino-promo-arrow.next{right:7px}
+}

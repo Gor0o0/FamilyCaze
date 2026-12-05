@@ -42,6 +42,11 @@ function PlaceholderBanner({ button, className = '', onClick }: { button?: strin
 
 const games = ['Slots', 'Blackjack', 'Roulette', 'Poker', 'Dice', 'Wheel of Fortune', 'Crash', 'Mines', 'Mahjong']
 
+const casinoPromoSlides = [
+  { title: 'Events', image: '/assets/desktop-art/casinoEvents.jpg', alt: 'Events: limited-time rewards and Winter Event', action: 'Open Events', href: '/events' },
+  { title: 'Daily Tasks', image: '/assets/desktop-art/casinoTasks.jpg', alt: 'Daily Tasks: complete tasks and earn Coins', action: 'Open Daily Tasks', href: '/tasks' },
+] as const
+
 const profileNews = [
   { title: 'Winter Event is now live!', date: 'Dec 1', icon: Sparkles },
   { title: 'New avatar frames in the Shop!', date: 'Nov 28', icon: Gift },
@@ -127,8 +132,13 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
   const [search, setSearch] = useState('')
   const [favorites, setFavorites] = useState(['Slots', 'Roulette', 'Mines'])
   const [active, setActive] = useState('Slots')
+  const [promoIndex, setPromoIndex] = useState(0)
   const [bet, setBet] = useState(100)
   const navigate = useNavigate()
+  const promo = casinoPromoSlides[promoIndex]
+  const previousPromo = casinoPromoSlides[(promoIndex + casinoPromoSlides.length - 1) % casinoPromoSlides.length]
+  const nextPromo = casinoPromoSlides[(promoIndex + 1) % casinoPromoSlides.length]
+  const changePromo = (direction: number) => setPromoIndex(index => (index + direction + casinoPromoSlides.length) % casinoPromoSlides.length)
   const playPath = '/games/' + active.toLowerCase().replaceAll(' ', '-')
   const shown = useMemo(() => games.filter((game, index) => (category === 'All Games' || (category === 'Favorites ♡' ? favorites.includes(game) : category === ['Slots','Cards','Table','Cards','Quick','Quick','Quick','Quick','Table'][index])) && game.toLowerCase().includes(search.toLowerCase())), [category, search, favorites])
   const toggle = (game: string) => setFavorites(items => items.includes(game) ? items.filter(item => item !== game) : [...items, game])
@@ -139,7 +149,14 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
   }
   return <div className="reference-page casino-reference-page"><div className="casino-layout-reference">
     <div className="casino-main-reference">
-      <PlaceholderBanner className="casino-main-banner" button={`Play ${active}`} onClick={() => navigate(playPath)}/>
+      <section className="placeholder-banner casino-main-banner casino-promo-banner" aria-label={`${promo.title} promotion`}>
+        <Link className="casino-promo-link" to={promo.href} aria-label={promo.action}>
+          <img className="casino-promo-art" src={promo.image} alt={promo.alt}/>
+        </Link>
+        <button type="button" className="casino-promo-arrow previous" aria-label={`Previous promotion: ${previousPromo.title}`} onClick={() => changePromo(-1)}><ChevronLeft size={23}/></button>
+        <button type="button" className="casino-promo-arrow next" aria-label={`Next promotion: ${nextPromo.title}`} onClick={() => changePromo(1)}><ChevronRight size={23}/></button>
+        <span className="casino-promo-status" aria-live="polite" aria-atomic="true">{promo.title}</span>
+      </section>
       <Panel title="Casino Games" className="casino-games-panel" action={<WindowActions/>}>
         <div className="casino-tools" ref={catalogTools}><Tabs items={['All Games','Slots','Cards','Table','Quick','Favorites ♡']} value={category} onChange={setCategory}/><label className="search-control"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search games" placeholder="Search game..."/></label></div>
         {shown.length ? <div data-caze-scroll="" className="casino-card-grid" tabIndex={0} role="region" aria-label="Game catalog">
