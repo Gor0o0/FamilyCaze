@@ -618,11 +618,8 @@ html, body, #root { inline-size: 100%; block-size: 100%; min-block-size: 0; over
   .caze-route-viewport.has-compact-sections[data-compact-route="profile"] { grid-template-rows: minmax(0, 1fr); }
   [data-compact-route="profile"] > .compact-sections { display: none; }
 }
-@media (max-height: 32rem) and (orientation: landscape) {
-  [data-compact-route="profile"] {
-    --landscape-profile-gap: clamp(4px, 1.7cqh, 8px);
-  }
-  [data-compact-route="profile"] > .compact-sections > button { flex: 1; }
+@media (max-height: 32rem) and (orientation: landscape),
+  (max-width: 22.5rem) and (max-height: 40rem) and (orientation: portrait) {
   .reference-page.profile-reference-page .profile-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
@@ -638,6 +635,13 @@ html, body, #root { inline-size: 100%; block-size: 100%; min-block-size: 0; over
   [data-compact-route="profile"][data-compact-view="1"] .profile-layout :is(.profile-overview,.profile-favorites,.profile-carousel,.profile-side-banner,.login-panel,.profile-daily-tasks,.profile-news),
   [data-compact-route="profile"][data-compact-view="2"] .profile-layout :is(.profile-overview,.profile-info-row,.login-panel,.profile-daily-tasks,.profile-news),
   [data-compact-route="profile"][data-compact-view="3"] .profile-layout :is(.profile-overview,.profile-info-row,.profile-favorites,.profile-carousel,.profile-side-banner) { display: none; }
+
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  [data-compact-route="profile"] {
+    --landscape-profile-gap: clamp(4px, 1.7cqh, 8px);
+  }
+  [data-compact-route="profile"] > .compact-sections > button { flex: 1; }
 
   .profile-reference-page .profile-overview-grid {
     grid-template-columns: minmax(80px, .64fr) minmax(0, 1.4fr) minmax(106px, .82fr);
@@ -985,4 +989,50 @@ html, body, #root { inline-size: 100%; block-size: 100%; min-block-size: 0; over
     justify-self: end;
     margin: 3px 5px 4px;
   }
+}
+
+/* A short phone shares Profile's compact sections instead of flattening the art. */
+@media (max-width: 22.5rem) and (max-height: 40rem) and (orientation: portrait) {
+  .caze-route-viewport.has-compact-sections[data-compact-route="profile"] {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 3px;
+  }
+  [data-compact-route="profile"] > .compact-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 1px;
+    gap: 3px;
+  }
+  [data-compact-route="profile"] > .compact-sections > button { min-height: 28px; }
+  .reference-page.profile-reference-page .profile-layout { grid-template-rows: auto; align-content: start; }
+  .profile-reference-page .profile-overview-grid { align-items: start; padding: 5px; }
+  .profile-reference-page .profile-avatar-wrap > .profile-avatar { inline-size: min(100%, 64px); }
+  .profile-reference-page .premium-summary > .art-placeholder { height: 58px; min-height: 58px; flex: none; }
+  .profile-reference-page .premium-summary > .action-button {
+    padding-inline: 2px;
+    overflow-wrap: normal;
+  }
+  .profile-reference-page .profile-info-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-reference-page .profile-achievements { grid-column: 1 / -1; }
+  .profile-reference-page .profile-badges > :is(.profile-badge, button) { min-height: 27px; }
+  .profile-reference-page .profile-badge svg { width: 17px; height: 17px; }
+
+  [data-compact-route="profile"][data-compact-view="2"] .profile-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-compact-route="profile"][data-compact-view="2"] :is(.profile-favorites, .profile-carousel) { grid-column: 1 / -1; }
+  .profile-reference-page .favorite-game-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .profile-reference-page .favorite-game-grid .favorite-game-card { min-height: 49px; justify-content: center; }
+  .profile-reference-page .favorite-game-card > .tiny-game-art { height: 34px; flex: none; }
+  .profile-reference-page .profile-layout .profile-carousel { height: 65px; }
+  .profile-reference-page .profile-layout .profile-side-banner { height: 62px; }
+
+  [data-compact-route="profile"][data-compact-view="3"] .profile-layout { grid-auto-rows: auto; }
+  .profile-reference-page .login-day-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .profile-reference-page .login-day { min-height: 30px; padding: 2px 0; }
+  .profile-reference-page .login-day > small { white-space: nowrap; }
 }
