@@ -103,4 +103,3 @@ export function selectProfileCosmetic(kind: ProfileCosmeticKind, id: string): Pr
   }
   return inventory
 }
-
