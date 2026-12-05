@@ -90,4 +90,3 @@ export const gameCharacters: Record<GameId, GameCharacter> = {
 export const characterImageStyle = (character: GameCharacter) => ({
   backgroundImage: 'url("' + character.image + '")',
 })
-

@@ -222,4 +222,3 @@ export default function GameExperience() {
     </WindowPanel>
   </div>
 }
-

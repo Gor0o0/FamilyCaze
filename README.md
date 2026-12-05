@@ -13,7 +13,7 @@ Open the URL Vite prints. For a production check, run `npm run build` then `npm 
 
 ## Review route
 
-1. **Profile** (`/profile`): check the window styling and open **News & Updates → View All**. The news list and dialog are Hitsuga-K’s contribution from [PR #33](https://github.com/Gor0o0/FamilyCaze/pull/33).
+1. **Profile** (`/profile`): check the window styling and open **News & Updates → View All**. The news list and dialog are Hitsuga-K’s contribution from [PR #33](https://github.com/Gor0o0/FamilyCaze/pull/33) and his final [ViewAll commit](https://github.com/Gor0o0/FamilyCaze/commit/1c4fdf575323a9d635f3df2dc0227da08a355a00).
 2. **Casino** (`/casino`): browse the catalog of game previews.
 3. **Game Rooms** (`/rooms`): select a room and start a demo session. **Try Multisession** also opens the demo catalog directly at `/rooms/alpha`.
 4. Open at least two rooms, then press **Sessions**. On desktop, select a floating window; on a phone, scroll through the wide vertical cards and tap a room. Going to Profile or opening another room does not end a session.
