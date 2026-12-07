@@ -384,7 +384,7 @@ export function SessionDemoCatalog() {
   const { model, join } = useDemo()
   const navigate = useNavigate()
   return <section className="spa-page spa-hub" aria-labelledby="spa-title">
-    <header className="spa-title"><Layers size={23}/><div><h1 id="spa-title">Session Arcade</h1><p>Open up to ten demo rooms while you explore Caze.exe.</p></div><b className="spa-badge">MULTISESSION ALPHA</b></header>
+    <header className="spa-title"><Layers size={23}/><div><h1 id="spa-title">Session Arcade</h1><p>Open up to ten practice sessions while you explore Caze.exe. Separate from Public Rooms.</p></div><b className="spa-badge">MULTISESSION ALPHA</b></header>
     <div data-caze-scroll="" className="spa-hub-grid spa-hub-grid-many" role="region" aria-label="Demo rooms" tabIndex={0}>
       {demoRoomDirectory.map(item => {
         const {id} = item

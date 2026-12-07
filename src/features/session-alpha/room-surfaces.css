@@ -29,3 +29,7 @@
 .rs-symbol{fill:#a42e4e;font-size:32px}
 .rs-card{fill:var(--rs-ink);font-size:13px}
 .rs-red{fill:#ad3252}
+.room-surface [data-selected=true]>path{stroke:#fff4af;stroke-width:2.4;paint-order:fill stroke;filter:brightness(1.34)}
+.room-surface [data-selected=true]>text{fill:#fff;paint-order:stroke;stroke:#4e1932;stroke-width:1}
+.rs-wheel-disc{transform-origin:160px 73px}
+@media(prefers-reduced-motion:no-preference){.rs-wheel-disc{transition:transform 420ms cubic-bezier(.15,.83,.3,1)}}

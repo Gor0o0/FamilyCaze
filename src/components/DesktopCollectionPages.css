@@ -98,7 +98,7 @@
   .reference-page .room-list-row > .room-game-art { width: 2.2rem; height: 2.2rem; }
   .room-list-row > span { align-self: center; }
   .reference-page .room-list-row > button[aria-label="Room chat"] { min-height: 30px; }
-  .reference-page .room-list-row > .action-button { min-height: 33px; }
+  .reference-page .room-list-row > .room-entry-action > .action-button { min-height: 33px; }
   .reference-page .room-player-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .room-player-grid .lobby-avatar { width: min(75%, clamp(31px, 9cqh, 66px)); }
   .room-lobby-actions > .action-button { flex: 1 1 auto; min-height: 32px; }
@@ -233,3 +233,31 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 }
+
+/* Float the status badge over the Join button corner without nesting it in the button. */
+.reference-page .room-list-row > .room-entry-action {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+.room-entry-action > .room-full-eye {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-end: -5px;
+  display: grid;
+  place-items: center;
+  inline-size: 17px;
+  block-size: 15px;
+  border-radius: 999px;
+  background: #fae4ed;
+  color: #7e2a56;
+  box-shadow: inset 0 0 0 1px #bc719f, 0 0 0 1px #fff3f6;
+  z-index: 1;
+  pointer-events: none;
+}
+.room-full-eye > svg { inline-size: 11px; block-size: 9px; }
+
+.room-host-form{display:grid;gap:6px;padding:7px;min-width:0}
+.room-host-form label{display:grid;grid-template-columns:minmax(5.2rem,.7fr) minmax(0,1fr);align-items:center;gap:7px;font-size:clamp(10px,.8vw,13px);font-weight:800}
+.room-host-form p{margin:0;color:#7a3853;font-size:clamp(9px,.8vw,12px);line-height:1.3}
+.room-host-form>.action-button{width:100%}

@@ -139,7 +139,7 @@
 .room-list-row>span{white-space:nowrap;font-size:clamp(9px,.78vw,13px)}
 .room-list-row>.room-public-pill{padding:3px 5px;border-radius:8px;background:#d5f1d8;color:#20663b}
 .room-list-row>button:not(.action-button){border:0;background:transparent;color:#9a1f43}
-.room-list-row>.action-button{min-height:28px;padding:3px}
+.room-list-row>.room-entry-action>.action-button{min-height:28px;padding:3px}
 .rooms-rail-reference{grid-template-rows:minmax(0,1.35fr) minmax(100px,.65fr) minmax(110px,.8fr)}
 .rooms-create-panel>label{flex:1;min-height:0;display:grid;grid-template-columns:minmax(75px,.7fr) minmax(0,1fr);align-items:center;gap:7px;padding:4px 8px;border-bottom:1px solid #e3a5b5;font-size:clamp(9px,.76vw,13px)}
 .rooms-create-panel select,.rooms-create-panel input{min-width:0;height:28px;padding:3px 6px;border:1px solid #d27d96;border-radius:4px;background:#fff1f4}

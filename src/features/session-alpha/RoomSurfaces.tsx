@@ -51,7 +51,7 @@ function Blackjack() {
 }
 
 const sectorColors = ['rs-slice-gold', 'rs-slice-purple', 'rs-slice-rose', 'rs-slice-teal'] as const
-function Segments({cx, cy, r, count, labels}: {cx:number; cy:number; r:number; count:number; labels?:readonly string[]}) {
+function Segments({cx, cy, r, count, labels, selected}: {cx:number; cy:number; r:number; count:number; labels?:readonly string[]; selected?:number}) {
   const p = (angle:number, distance:number) => [cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance] as const
   return Array.from({length: count}, (_, i) => {
     const start = (i / count) * 2 * Math.PI - Math.PI / 2
@@ -59,7 +59,7 @@ function Segments({cx, cy, r, count, labels}: {cx:number; cy:number; r:number; c
     const [x0, y0] = p(start, r)
     const [x1, y1] = p(end, r)
     const [tx, ty] = p((start + end) / 2, r * .71)
-    return <g key={i}>
+    return <g key={i} data-selected={selected === i || undefined}>
       <path d={`M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z`} className={sectorColors[i % sectorColors.length]}/>
       {labels && <text x={tx} y={ty+3} className="rs-wheel-label">{labels[i]}</text>}
     </g>
@@ -102,13 +102,18 @@ function Dice() {
   </>
 }
 
-function Wheel() {
+export const wheelMarks = ['★','7','◆','3','♥','5','♦','2'] as const
+
+function Wheel({selected, turns=0}: {selected?:number;turns?:number}) {
+  const angle = selected === undefined ? 0 : turns * 360 - (selected + .5) * 360 / wheelMarks.length
   return <>
     <path d="M56 96Q27 70 56 43M264 96Q293 70 264 43" className="rs-line"/>
     <text className="rs-caption" x="65" y="73">FORTUNE</text>
     <text className="rs-caption" x="254" y="73">WHEEL</text>
     <circle cx="160" cy="73" r="61" className="rs-trim"/>
-    <Segments cx={160} cy={73} r={55} count={8} labels={['★','7','◆','3','♥','5','♦','2']}/>
+    <g className="rs-wheel-disc" style={{transform:`rotate(${angle}deg)`}}>
+      <Segments cx={160} cy={73} r={55} count={wheelMarks.length} labels={wheelMarks} selected={selected}/>
+    </g>
     <circle cx="160" cy="73" r="15" className="rs-panel"/>
     <text className="rs-wheel-label" x="160" y="77">★</text>
     <path d="M152 9h16l-8 15Z" className="rs-paper"/>
@@ -147,10 +152,10 @@ function Mines() {
 
 const artwork = {slots: Slots, blackjack: Blackjack, roulette: Roulette, dice: Dice, 'wheel-of-fortune': Wheel, crash: Crash, mines: Mines}
 
-export function RoomSurface({id, mini=false}: {id: SurfaceId; mini?: boolean}) {
+export function RoomSurface({id, mini=false, selected, turns}: {id: SurfaceId; mini?: boolean; selected?:number; turns?:number}) {
   const Art = artwork[id]
   return <svg className="room-surface" data-surface={id} data-mini={mini} viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet"
     role={mini ? undefined : 'img'} aria-label={mini ? undefined : titles[id]} aria-hidden={mini || undefined} focusable="false">
-    <Art/>
+    <Art selected={selected} turns={turns}/>
   </svg>
 }

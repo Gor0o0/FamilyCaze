@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, ChevronDown, Gem, Mail, Menu, Minus, Monitor, Plus, Square, Star, X } from 'lucide-react'
+import { ChevronDown, Gem, Mail, Menu, Minus, Monitor, Plus, Square, Star, X } from 'lucide-react'
 import { SessionTaskbar, sessionRoomTitle } from '../features/session-alpha/DemoSessions'
+import { InviteNotifications } from '../features/spectator-alpha/RoomInvites'
 import { navItems } from '../data'
 import './DesktopReference.css'
 import './DesktopReferencePages.css'
@@ -68,12 +69,14 @@ export function WindowPanel({ title, children, className = '', action }: { title
 
 export default function Shell() {
   const location = useLocation()
-  const [openDisclosure, setOpenDisclosure] = useState<{ kind: 'navigation' | 'account'; key: string } | null>(null)
+  const [openDisclosure, setOpenDisclosure] = useState<{ kind: 'navigation' | 'account' | 'notifications'; key: string } | null>(null)
   const active = openDisclosure?.key === location.key ? openDisclosure.kind : null
   const navigationOpen = active === 'navigation'
   const accountOpen = active === 'account'
   const navigationToggle = useRef<HTMLButtonElement>(null)
   const accountToggle = useRef<HTMLButtonElement>(null)
+  const notificationsToggle = useRef<HTMLButtonElement>(null)
+  const notifications = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
   const account = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
@@ -81,8 +84,8 @@ export default function Shell() {
 
   useEffect(() => {
     if (!active) return
-    const disclosure = active === 'navigation' ? sidebar : account
-    const trigger = active === 'navigation' ? navigationToggle : accountToggle
+    const disclosure = active === 'navigation' ? sidebar : active === 'notifications' ? notifications : account
+    const trigger = active === 'navigation' ? navigationToggle : active === 'notifications' ? notificationsToggle : accountToggle
     function onOutside(event: Event) {
       if (event.target instanceof Node && !disclosure.current?.contains(event.target)) setOpenDisclosure(null)
     }
@@ -102,7 +105,7 @@ export default function Shell() {
     }
   }, [active])
 
-  function toggle(kind: 'navigation' | 'account') {
+  function toggle(kind: 'navigation' | 'account' | 'notifications') {
     setOpenDisclosure(active === kind ? null : { kind, key: location.key })
   }
 
@@ -124,7 +127,7 @@ export default function Shell() {
         <button className="currency-chip"><span className="coin-icon">C</span><b>12,580</b><Plus size={15}/></button>
         <button className="gem-chip"><Gem size={17} fill="currentColor"/><b>320</b><Plus size={14}/></button>
         <NavLink className="header-icon" to="/mailbox" aria-label="Mailbox"><Mail/><i>3</i></NavLink>
-        <button className="header-icon" aria-label="Notifications"><Bell/></button>
+        <InviteNotifications open={active==='notifications'} toggle={()=>toggle('notifications')} container={notifications} trigger={notificationsToggle} followLink={followLink}/>
         <div className="account-disclosure" ref={account}>
           <button ref={accountToggle} type="button" className="account-button" aria-label="Account menu" aria-expanded={accountOpen} aria-controls="account-navigation" onClick={() => toggle('account')}><span>G</span><ChevronDown size={15}/></button>
           <nav className="account-links" id="account-navigation" aria-label="Account navigation" hidden={!accountOpen}>
