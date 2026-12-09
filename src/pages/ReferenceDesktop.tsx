@@ -199,13 +199,21 @@ function WindowActions() { return <div className="inline-window-actions" aria-hi
 const friendRows = [
   ['VelvetRose','Online','Playing Poker'],['BearDude','Online','In Game: Mahjong'],['LotusFox','Online','Chilling in Lobby'],['VexRogue','In Room','In Room: Roulette'],['WolfyAce','In Game','Playing Mines'],['CherryFox','Offline','Last seen 3 hours ago'],
 ]
+const friendStatusOrder: Record<string, number> = {Online: 0, 'In Room': 1, 'In Game': 2, Offline: 3}
 
 function FriendsPage() {
   const [tab, setTab] = useState('All Friends (24)')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('Online First')
   const [requests, setRequests] = useState(['StarPlayer','NyxLancer'])
-  const visible = friendRows.filter(([name,status]) => name.toLowerCase().includes(search.toLowerCase()) && (tab !== 'Online (12)' || status === 'Online'))
+  const filtered = friendRows.filter(([name,status]) => name.toLowerCase().includes(search.toLowerCase()) && (tab !== 'Online (12)' || status !== 'Offline'))
+  const visible = tab === 'All Friends (24)' || tab === 'Online (12)'
+    ? [...filtered].sort(([firstName, firstStatus], [secondName, secondStatus]) => {
+      const byName = firstName.localeCompare(secondName, undefined, {sensitivity: 'base'})
+      if (sort === 'Name A–Z') return byName
+      return friendStatusOrder[firstStatus] - friendStatusOrder[secondStatus] || byName
+    })
+    : filtered
   return <div className="reference-page friends-reference-page"><div className="friends-layout-reference"><div className="friends-main-reference">
     <PlaceholderBanner className="friends-main-banner" button="Add Friend" onClick={() => {}}/>
     <Tabs className="friends-tabs" items={['All Friends (24)','Online (12)','Requests (2)','Blocked (1)']} value={tab} onChange={setTab}/>
