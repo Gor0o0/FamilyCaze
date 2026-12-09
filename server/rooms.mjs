@@ -1,7 +1,7 @@
 import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,startTimedRound,tableTurn,settleDepartures,clockRoster,sessionProgress,recordCompletedGame} from './games.mjs'
 import { randomBytes, randomUUID, randomInt } from 'node:crypto'
 import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor } from '../src/features/spectator-alpha/holdem.ts'
-import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournal.ts'
+import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournalEvents.ts'
 import { shufflePokerDeck, communityCount } from '../src/features/spectator-alpha/pokerDemo.ts'
 
 class RoomError extends Error {

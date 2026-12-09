@@ -1,6 +1,6 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react'
 import type {PokerRule} from '../spectator-alpha/pokerRoom'
-import type {recentPokerEvents} from '../spectator-alpha/pokerJournal'
+import type {recentPokerEvents} from '../spectator-alpha/pokerJournalEvents'
 import type {HoldemHand,legalHoldem} from '../spectator-alpha/holdem'
 
 import type {Game,GameState} from './games'

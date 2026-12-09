@@ -1,4 +1,4 @@
-import {recentPokerEvents} from "../src/features/spectator-alpha/pokerJournal.ts"
+import {recentPokerEvents} from "../src/features/spectator-alpha/pokerJournalEvents.ts"
 import {startHoldem,playHoldem,legalHoldem,livePot,nextDealer,holdemBotAction} from '../src/features/spectator-alpha/holdem.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
