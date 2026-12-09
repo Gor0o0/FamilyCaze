@@ -307,7 +307,7 @@ async function jsonBody(req) {
   requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
   return body
 }
-export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,secureCookies=false}={}) {
+export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,secureCookies=false,accountIdentity}={}) {
   let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
   function persist(){
     if(!store)return
@@ -342,14 +342,16 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
       // response, there is no await where a deadline or another move can interleave.
       const body=post?await jsonBody(req):null
       tick()
-      const token=(req.headers.cookie??'').match(/(?:^|; *)caze_participant=([a-f0-9]{64})(?:;|$)/)?.[1]
+      const account=accountIdentity?.(req)
+      if(accountIdentity&&!account){res.setHeader('X-Caze-Auth','required');return send(401,{error:'Sign in to Caze.exe'})}
+      const token=account?'account:'+account.id:(req.headers.cookie??'').match(/(?:^|; *)caze_participant=([a-f0-9]{64})(?:;|$)/)?.[1]
       let user=sessions.get(token)
       if(path==='/api/game-rooms/identity' && post) {
         if (!user) {
-          const secret=randomBytes(32).toString('hex')
-          user={id:randomUUID(),name:'Player '+(sessions.size+1), history:new Map(), invites:new Map()}
+          const secret=account?token:randomBytes(32).toString('hex')
+          user={id:account?.id??randomUUID(),name:account?.name??('Player '+(sessions.size+1)), history:new Map(), invites:new Map()}
           sessions.set(secret,user)
-          res.setHeader('Set-Cookie','caze_participant='+secret+'; HttpOnly; SameSite=Strict; Path=/api/game-rooms; Max-Age=2592000'+(secureCookies?'; Secure':''))
+          if(!account)res.setHeader('Set-Cookie','caze_participant='+secret+'; HttpOnly; SameSite=Strict; Path=/api/game-rooms; Max-Age=2592000'+(secureCookies?'; Secure':''))
         }
         return send(200,{id:user.id})
       }
@@ -369,7 +371,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
             if(room.offer?.id===user.id) offers.push({id:room.id,name:room.name,until:room.offer.until})
           }
           offers.sort((a,b)=>a.until-b.until)
-          return send(200,{serverNow:Date.now(),offers,invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].filter(r=>canView(r,user)).map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
+          return send(200,{serverNow:Date.now(),account:account?.name??null,offers,invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].filter(r=>canView(r,user)).map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
         }
         limit()
         const room=createRoom(body,user)

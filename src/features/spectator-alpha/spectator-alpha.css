@@ -164,3 +164,8 @@ transition:bottom .3s cubic-bezier(.15,.83,.26,1);animation:invite-appear .26s c
  .spect-host-slots{gap:4px;padding-block:5px}
  .spect-host-slots .spect-reels span{height:28px;width:25px;font-size:15px}
 }
+
+.network-reconnect-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;padding:6px 9px;border:1px solid #a55079;border-radius:4px;background:#fff0f8;color:#5d1e45;font-size:.81rem}
+.network-reconnect-notice span{min-width:0}
+.network-reconnect-notice button{flex:none}
+@media(max-width:600px){.network-reconnect-notice{padding:4px 6px;font-size:.72rem}.network-reconnect-notice .spect-secondary{padding:3px 6px;min-height:28px}}

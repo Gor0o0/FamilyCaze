@@ -13,16 +13,20 @@ export type RoomView=RoomRow & {
   hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
 }
 export type SeatOffer={id:string;name:string;until:number}
-type Directory={serverNow:number;clockOffset:number;offers:SeatOffer[];invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}
+type Directory={serverNow:number;account?:string|null;clockOffset:number;offers:SeatOffer[];invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}
 const base='/api/game-rooms'
 class ApiError extends Error {
   status:number
   constructor(message:string,status:number){super(message);this.status=status}
 }
 async function request<T>(suffix:string, body?:object):Promise<T>{
-  const response=await fetch(base+suffix,body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
-  const value=await response.json()
-  if(!response.ok) throw new ApiError(value.error??'Room server unavailable',response.status)
+  const response=await fetch(base+suffix,{signal:AbortSignal.timeout(10_000),...(body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})})
+  if(response.status===401 && response.headers.get('X-Caze-Auth')==='required'){
+    location.assign('/login?next='+encodeURIComponent(location.pathname+location.search))
+    throw new ApiError('Sign in to Caze.exe',401)
+  }
+  const value=await response.json().catch(()=>null)
+  if(!response.ok || value===null) throw new ApiError(value?.error??'Room server unavailable',response.ok?502:response.status)
   return value
 }
 let identity:Promise<unknown>|undefined
@@ -42,6 +46,8 @@ export async function roomApi<T>(suffix:string,body?:object):Promise<T>{
   }
 }
 export const roomPath=(id:string)=>'/rooms/live/'+id
+export const isRoomUnavailable=(error:unknown)=>error instanceof ApiError && (error.status===404||error.status===403)
+export const isConnectionError=(error:unknown)=>!(error instanceof ApiError)||error.status>=500||error.status===408||error.status===429||error.status===401
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Room server unavailable'
 const Context=createContext<{directory:Directory|null;error:string;refresh:()=>Promise<void>}|null>(null)
 export function NetworkProvider({children}:{children:ReactNode}){
@@ -56,9 +62,11 @@ export function NetworkProvider({children}:{children:ReactNode}){
     } catch(e){if(ticket.current===current)setError(errorText(e))}
   },[])
   useEffect(()=>{
-    void refresh()
-    const timer=window.setInterval(refresh,1250)
-    return ()=>{clearInterval(timer);ticket.current++}
+    let active=true
+    let timer:number
+    const poll=async()=>{await refresh();if(active)timer=window.setTimeout(poll,1250)}
+    void poll()
+    return ()=>{active=false;clearTimeout(timer);ticket.current++}
   },[refresh])
   return <Context.Provider value={{directory,error,refresh}}>{children}</Context.Provider>
 }

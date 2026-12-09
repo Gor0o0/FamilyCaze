@@ -5,9 +5,12 @@ import {mkdirSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 
-export function openRoomStore(directory=process.env.ROOM_STATE_DIR){
+export function roomStateDirectory(directory=process.env.ROOM_STATE_DIR){
   const checkout=createHash('sha256').update(import.meta.url).digest('hex').slice(0,12)
-  const path=directory || join(homedir(),'.local','state','familycaze',checkout)
+  return directory || join(homedir(),'.local','state','familycaze',checkout)
+}
+export function openRoomStore(directory){
+  const path=roomStateDirectory(directory)
   mkdirSync(path,{recursive:true,mode:0o700})
   const db=new DatabaseSync(join(path,'rooms.sqlite'))
   db.exec('PRAGMA locking_mode=EXCLUSIVE; CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, snapshot BLOB NOT NULL); BEGIN EXCLUSIVE; COMMIT;')

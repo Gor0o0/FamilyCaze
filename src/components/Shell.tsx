@@ -131,8 +131,9 @@ export default function Shell() {
         <NavLink className="header-icon" to="/mailbox" aria-label="Mailbox"><Mail/><i>3</i></NavLink>
         <InviteNotifications open={active==='notifications'} toggle={()=>toggle('notifications')} container={notifications} trigger={notificationsToggle} followLink={followLink}/>
         <div className="account-disclosure" ref={account}>
-          <button ref={accountToggle} type="button" className="account-button" aria-label="Account menu" aria-expanded={accountOpen} aria-controls="account-navigation" onClick={() => toggle('account')}><span>G</span><ChevronDown size={15}/></button>
+          <button ref={accountToggle} type="button" className="account-button" aria-label="Account menu" aria-expanded={accountOpen} aria-controls="account-navigation" onClick={() => toggle('account')}><span>{directory?.account?.[0]?.toUpperCase()??'G'}</span><ChevronDown size={15}/></button>
           <nav className="account-links" id="account-navigation" aria-label="Account navigation" hidden={!accountOpen}>
+            {directory?.account&&<a href="/account" className="nav-link" onClick={followLink}><Star size={20}/><span>Account · {directory.account}</span></a>}
             {accountNavItems.map(({label,path,icon}) => <NavLink key={path} to={path} className="nav-link" onClick={followLink}><NavigationIcon path={path} icon={icon}/><span>{label}</span></NavLink>)}
           </nav>
         </div>

@@ -6,7 +6,7 @@ import {RoomNav} from '../spectator-alpha/RoomNav'
 import {CommunityCards,symmetricSeats} from '../spectator-alpha/HostedTable'
 import {displayPokerCard,pokerStreets} from '../spectator-alpha/pokerDemo'
 import {pokerBotCharacters,pokerBotLevels,pokerRules} from '../spectator-alpha/pokerRoom'
-import {errorText,roomApi,roomPath,useNetworkRooms,type RoomView} from './client'
+import {errorText,isConnectionError,isRoomUnavailable,roomApi,roomPath,useNetworkRooms,type RoomView} from './client'
 import {usePlayableSessions} from '../session-alpha/PlayableSessions'
 import {usePokerSessions} from '../spectator-alpha/PokerSessions'
 
@@ -31,9 +31,13 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const sessions=usePlayableSessions().length+usePokerSessions().rooms.length
   const [room,setRoom]=useState<RoomView|null>(null)
   const [error,setError]=useState('')
-  const [offline,setOffline]=useState('')
+  const [offline,setOffline]=useState(!navigator.onLine)
+  const [unavailable,setUnavailable]=useState(false)
+  const interrupted=useRef(!navigator.onLine)
+  const retry=useRef<()=>void>(()=>{})
   const [copied,setCopied]=useState(false)
   const [busy,setBusy]=useState(false)
+  const controlsPaused=busy||offline
   const [amount,setAmount]=useState('')
   const [message,setMessage]=useState('')
   const [reset,setReset]=useState(false)
@@ -46,35 +50,57 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const ticket=useRef(0)
   const locked=useRef(false)
   useEffect(()=>{
-    let active=true
+    let active=true, polling=false, stopped=false
+    let timer:number
+    let failures=0
     let invite=location.pathname.startsWith('/rooms/invite/')
+    const degraded=()=>{interrupted.current=true;setOffline(true)}
     async function poll(){
-      if(locked.current)return
+      if(!active||stopped||polling)return
+      if(locked.current||!navigator.onLine){timer=window.setTimeout(poll,550);return}
+      polling=true
       const seen=++ticket.current
       try {
         const view=await roomApi<RoomView>('/'+id,invite?{action:'previewInvite',inviteKey}:undefined)
         invite=false
-        if(active && seen===ticket.current){setRoom(view);setOffline('')}
-      }catch(e){if(active && seen===ticket.current){setOffline(errorText(e));setRoom(null)}}
+        if(active && seen===ticket.current){
+          setRoom(view);interrupted.current=!navigator.onLine;setOffline(interrupted.current);failures=0
+        }
+      }catch(e){if(active && seen===ticket.current){
+        if(isRoomUnavailable(e)){stopped=true;setUnavailable(true);setRoom(null)}
+        else {degraded();failures++}
+      }}finally{
+        polling=false
+        if(active&&!stopped)timer=window.setTimeout(poll,failures?Math.min(500*2**failures,4000):550)
+      }
     }
+    const resume=()=>{if(polling||stopped)return;clearTimeout(timer);void poll()}
+    retry.current=resume
+    window.addEventListener('offline',degraded)
+    window.addEventListener('online',resume)
     void poll()
-    const timer=window.setInterval(poll,550)
-    return ()=>{active=false;clearInterval(timer);ticket.current++}
+    return ()=>{
+      active=false;clearTimeout(timer);ticket.current++
+      window.removeEventListener('offline',degraded);window.removeEventListener('online',resume)
+    }
   },[id,inviteKey])
   const legal=room?.hand?.legal
   useEffect(()=>setAmount(String(legal?.raise?.min??'')),[legal?.raise?.min,room?.revision])
   async function act(action:string,extra:object={}){
-    if(locked.current || !room)return
+    if(locked.current || interrupted.current || !room)return
     locked.current=true
     setBusy(true);setError('');ticket.current++
     try{
       const view=await roomApi<RoomView&{closed?:boolean}>('/'+id,{action,revision:room.revision,character:character.id,...extra})
-      await refresh()
+      void refresh()
       if(view.closed || (action==='leave' && !(view.game==='mahjong' && view.phase==='round')) || action==='close')navigate('/rooms')
       else {setRoom(view);if((action==='join'||action==='watch') && location.pathname!==roomPath(id))navigate(roomPath(id),{replace:true})}
-    }catch(e){setError(errorText(e))}finally{locked.current=false;setBusy(false)}
+    }catch(e){
+      if(isConnectionError(e)){interrupted.current=true;setOffline(true)}
+      else setError(errorText(e))
+    }finally{locked.current=false;setBusy(false);if(interrupted.current)retry.current()}
   }
-  if(!room)return <section className="spect-page"><p role="status">{offline || 'Connecting to room…'}</p><Link to="/rooms">Game Rooms</Link></section>
+  if(!room)return <section className="spect-page"><p role="status">{unavailable?'This room is no longer available.':offline?'Connection interrupted. Reconnecting…':'Connecting to room…'}</p>{offline&&!unavailable&&<button className="spect-secondary" onClick={()=>retry.current()}>Retry now</button>}<Link to="/rooms">Game Rooms</Link></section>
   const rule=room.rule?pokerRules[room.rule]:undefined, hand=room.hand
   const game=gameLabels[room.game], table=isTable(room.game), timer=isTimed(room.game)
   const spectator=room.role==='spectator', visitor=room.role==='visitor', owner=room.role==='owner'
@@ -105,15 +131,16 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   return <section className="spect-page" data-hosted-poker={room.game==='poker'?id:undefined} data-playable-room={room.game} aria-labelledby="spect-title">
     <header className="spect-titlebar"><div><Spade/><div><h1 id="spect-title">{room.name}</h1><p>{game} · {rule?.short} {room.host}{room.visibility==='private'?' · Invite only':''}</p></div></div><b>{room.role.toUpperCase()}</b></header>
     <RoomNav game={game} rule={rule} role={room.role}/>
+    {offline && <div className="network-reconnect-notice"><span role="status"><b>Connection interrupted. Reconnecting…</b> {active?'The turn timer keeps running on the server.':'Your last view stays visible.'}</span><button className="spect-secondary" onClick={()=>retry.current()}>Retry now</button></div>}
     <div className="spect-grid"><div className="spect-room-view">
-      {room.game!=='poker'?<GameBoard room={room} busy={busy} play={body=>void act('play',body)}/>:<section className="spect-stage spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}>
+      {room.game!=='poker'?<GameBoard room={room} busy={controlsPaused} play={body=>void act('play',body)}/>:<section className="spect-stage spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}>
         <div className="spect-stage-top"><strong className="spect-tag">{hand?'Hand '+room.serial:'Lobby'}</strong><span className="spect-tag"><Users size={14}/>{room.players} / {room.capacity}</span></div>
         {hand?.result?<PokerResult key={room.serial} animate={played.current===room.serial} privateHands poker={{result:hand.result,cards:[]}} cards={hand.board} players={dealtPlayers} underlay={felt}/>:felt}
-        {active && own && <PokerLines character={character} lines={lines} onSay={text=>void act('message',{text})}/>}
+        {active && own && !offline && <PokerLines character={character} lines={lines} onSay={text=>void act('message',{text})}/>}
         {special && <GameSpecial event={special}/>}
         {!visitor && <ReactionFlights reactions={room.reactions}/>}
       </section>}
-      <aside className="spect-side"><section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2><fieldset className="spect-panel-body" disabled={busy} style={{border:0,margin:0}}>
+      <aside className="spect-side"><section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2><fieldset className="spect-panel-body" disabled={controlsPaused} style={{border:0,margin:0}}>
         {room.phase==='result' && hand && <p role="status">Winner · {hand?.winners.join(', ')}</p>}
         {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{table && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10} onClick={()=>act('watch')}>Watch room</button></>}
         {owner && table && !active && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':'Deal hand'}</button>}
@@ -122,7 +149,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           {(room.offered || room.canSit) && <button className="spect-primary" onClick={()=>act('sit')}>Take seat</button>}
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
         {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
-        {active && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
+        {active && !offline && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
         {legal && <><button className="spect-primary" onClick={()=>act('move',{move:{kind:legal.check?'check':'call'}})}>{legal.check?'Check':'Call '+legal.call}</button>
           <button className="spect-secondary" onClick={()=>act('move',{move:{kind:'fold'}})}>Fold</button>
           {legal.raise && <form className="holdem-wager" onSubmit={e=>{e.preventDefault();void act('move',{move:{kind:'raise',to:Number(amount)}})}}>
@@ -145,12 +172,12 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
       {!visitor && <section className="spect-panel"><h2><Users size={15}/> Table · {room.watchers} watching</h2><div className="spect-panel-body">
         {invite && <>        <label className="network-invite">Invitation link<input aria-label="Invitation link" readOnly value={invite} onFocus={e=>e.target.select()}/></label>
         <button className="spect-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(invite);setCopied(true)}catch{setError('Select and copy the invitation link.')}}}>{copied?'Copied':'Copy link'}</button></>}
-        <div aria-label="Reactions">{['♥','👏','✨','👍'].map(symbol=><button key={symbol} disabled={busy} className="spect-secondary" onClick={()=>act('react',{symbol})}>{symbol}</button>)}</div>
+        <div aria-label="Reactions">{['♥','👏','✨','👍'].map(symbol=><button key={symbol} disabled={controlsPaused} className="spect-secondary" onClick={()=>act('react',{symbol})}>{symbol}</button>)}</div>
         <div aria-live="polite">{room.reactions.slice(-3).map(r=><span key={r.id}>{r.name} {r.symbol} </span>)}</div>
         <details><summary>Room chat</summary><ol>{room.messages.slice(-10).map(m=><li key={m.id}><b>{m.name}</b> {m.text}</li>)}</ol>
-          <form onSubmit={e=>{e.preventDefault();if(message.trim()){void act('message',{text:message});setMessage('')}}}><label>Message<input value={message} maxLength={200} onChange={e=>setMessage(e.target.value)}/></label><button className="spect-secondary" disabled={busy||!message.trim()}>Send</button></form></details>
-        {table && room.role==='player' && <button className="spect-secondary" disabled={busy||own?.leaving} onClick={()=>act('release')}>{active?'Watch after hand':'Release seat and watch'}</button>}
-        {owner?(confirmClose?<><p>End this session for everyone? An unfinished round will be discarded.</p><button className="spect-primary" disabled={busy} onClick={()=>act('close')}>End session for everyone</button><button className="spect-secondary" disabled={busy} onClick={()=>setConfirmClose(false)}>Keep playing</button></>:<button className="spect-secondary" disabled={busy} onClick={()=>room.phase==='round'?setConfirmClose(true):void act('close')}>Close room</button>):<button className="spect-secondary" disabled={busy||own?.leaving} onClick={()=>act('leave')}>{active&&own?'Leave after hand':'Leave room'}</button>}
+          <form onSubmit={e=>{e.preventDefault();if(message.trim()){void act('message',{text:message});setMessage('')}}}><label>Message<input value={message} maxLength={200} onChange={e=>setMessage(e.target.value)}/></label><button className="spect-secondary" disabled={controlsPaused||!message.trim()}>Send</button></form></details>
+        {table && room.role==='player' && <button className="spect-secondary" disabled={controlsPaused||own?.leaving} onClick={()=>act('release')}>{active?'Watch after hand':'Release seat and watch'}</button>}
+        {owner?(confirmClose?<><p>End this session for everyone? An unfinished round will be discarded.</p><button className="spect-primary" disabled={controlsPaused} onClick={()=>act('close')}>End session for everyone</button><button className="spect-secondary" disabled={controlsPaused} onClick={()=>setConfirmClose(false)}>Keep playing</button></>:<button className="spect-secondary" disabled={controlsPaused} onClick={()=>room.phase==='round'?setConfirmClose(true):void act('close')}>Close room</button>):<button className="spect-secondary" disabled={controlsPaused||own?.leaving} onClick={()=>act('leave')}>{active&&own?'Leave after hand':'Leave room'}</button>}
       </div></section>}</aside>
     </div></div>
   </section>
