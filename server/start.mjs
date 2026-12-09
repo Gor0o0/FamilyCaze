@@ -13,8 +13,9 @@ const dist=fileURLToPath(new URL('../dist/',import.meta.url))
 if(!existsSync(resolve(dist,'index.html')))throw new Error('Build the client with npm run build first')
 const hosted=process.env.RENDER==='true'
 const host=process.env.CAZE_BIND_HOST??(hosted?'0.0.0.0':'127.0.0.1')
-const alphaPassword=process.env.CAZE_ALPHA_PASSWORD
-if((hosted || alphaPassword!==undefined) && !/^[a-zA-Z0-9_-]{24,128}$/.test(alphaPassword??'')){
+const publiclyAccessible=hosted&&process.env.CAZE_ALPHA_PUBLIC==='true'
+const alphaPassword=publiclyAccessible?undefined:process.env.CAZE_ALPHA_PASSWORD
+if(((hosted&&!publiclyAccessible) || alphaPassword!==undefined) && !/^[a-zA-Z0-9_-]{24,128}$/.test(alphaPassword??'')){
   throw new Error('Set CAZE_ALPHA_PASSWORD to a 24–128 character random URL-safe secret')
 }
 const digest=value=>createHash('sha256').update(value).digest()
