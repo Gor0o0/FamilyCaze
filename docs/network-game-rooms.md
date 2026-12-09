@@ -15,3 +15,6 @@ The session sheet records completed hands or rounds and scores. These are game p
 - Poker keeps the existing Hold’em/Omaha hands and carries stacks forward. Blackjack has Hit, Stand and opening Double. Mahjong has discard/draw, win claims, open Pon/Chi, rotating first seat and session scoring; this ruleset does not implement full Riichi scoring, Kan or yaku.
 - Dice allows a single-die reroll; Slots lets players hold up to two reels on a single respin; Mines lets the player bank the current field’s gain; Wheel offers a prediction and a choice to keep the result or spin once more.
 - Roulette supports color, parity, dozens and a specific number. Crash supports manual landing and a target chosen before launch. The server decides the results and updates the ongoing score.
+
+## Bots
+In **Create Room**, Poker, Blackjack and Mahjong can reserve a seat for a bot with a chosen character and difficulty. Empty seats remain available to people. Bots act on the server, require no Ready click, and are explicitly marked in the roster. A bot uses only its own cards/tiles and public table information. Solo games and shared timed games do not have bot seats. To check the browser flow, run `node scripts/room-bots-ui.mjs` after building (same Chromium options as the room smoke test).

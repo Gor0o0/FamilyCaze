@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {pokerBotCharacters,pokerBotLevels} from '../spectator-alpha/pokerRoom'
 import {RoomSurface,wheelMarks} from '../session-alpha/RoomSurfaces'
 import {RouletteBoard,CrashBoard} from '../spectator-alpha/TimedPracticeBoard'
 import {diceLabels,rouletteColor,wheelPoints} from '../spectator-alpha/practiceRules'
@@ -27,7 +28,7 @@ export function GameBoard({room,play,busy}:{room:RoomView;play:(body:object)=>vo
       ? {key:String(s.round),title:'БЛЭКДЖЕК!',detail:'21 с первых двух карт'} : null
   const special=useGameSpecial(room.id,cue,gameSpecialArt(game==='poker'?'blackjack':game),member)
   const myTurn=s && 'turn' in s && s.turn===room.seat
-  const participants=room.seats.map((p,i)=><span className="spect-tag" key={i}>{p?.name??'Open seat'}{p?.ready?' ✓':''}</span>)
+  const participants=room.seats.map((p,i)=><span className="spect-tag" key={i}>{p?.botLevel&&<img className="network-bot-avatar" src={pokerBotCharacters.find(c=>c.id===p.character)?.portrait} alt=""/>}{p?.name??'Open seat'}{p?.botLevel?' · '+pokerBotLevels.find(l=>l.id===p.botLevel)?.label:p?.ready?' ✓':''}</span>)
   return <section className={'spect-stage spect-'+game+' network-game-board'} aria-label={gameLabels[game]+' board'}>
     <div className="spect-stage-top"><strong className="spect-tag">{gameLabels[game]}{s?' · '+s.round:''}</strong><span className="spect-tag">{room.watchers} watching</span></div>
     {isTable(game) && <div className="network-roster">{participants}</div>}

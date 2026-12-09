@@ -5,7 +5,7 @@ import {playableCharacters,useEquippedCharacter} from '../characters/EquippedCha
 import {RoomNav} from '../spectator-alpha/RoomNav'
 import {CommunityCards,symmetricSeats} from '../spectator-alpha/HostedTable'
 import {displayPokerCard,pokerStreets} from '../spectator-alpha/pokerDemo'
-import {pokerRules} from '../spectator-alpha/pokerRoom'
+import {pokerBotCharacters,pokerBotLevels,pokerRules} from '../spectator-alpha/pokerRoom'
 import {errorText,roomApi,roomPath,useNetworkRooms,type RoomView} from './client'
 import {usePlayableSessions} from '../session-alpha/PlayableSessions'
 import {usePokerSessions} from '../spectator-alpha/PokerSessions'
@@ -82,7 +82,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const invite=room.visibility==='public'||owner&&room.inviteKey?new URL('/rooms/invite/'+id+(room.inviteKey?'/'+room.inviteKey:''),location.origin).href:null
   const positions=symmetricSeats[room.capacity]??[]
   const dealtPlayers=hand?.players.map(player=>{
-    const c=playableCharacters.find(c=>c.id===player?.character)??playableCharacters[0]
+    const c=playableCharacters.find(c=>c.id===player?.character)??pokerBotCharacters.find(c=>c.id===player?.character)??playableCharacters[0]
     return {name:player?.name??'Open seat',portrait:c.portrait,banner:'/assets/poker-victory/'+(c.id==='goro-rey'?'velvetrose':c.id)+'.webp'}
   })??[]
   const felt=room.game==='poker' && (
@@ -93,8 +93,8 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
             const mine=i===room.seat, turn=hand?.turn===i
             const position=positions[(i-Math.max(0,room.seat)+room.capacity)%room.capacity]
             return <div key={i} className={'spect-seat spect-seat-'+position+(mine?' spect-own-character':'')} data-turn={turn} data-vacant={!player}>
-              <span className="poker-seat-portrait">{player?<img className="spect-avatar" src={playableCharacters.find(c=>c.id===player.character)?.portrait} alt=""/>:<Star size={15}/>}</span>
-              <div className="poker-seat-meta"><b>{player?.name??'Open seat'}</b>{player && <small className="holdem-seat-chips">{player.chips} ф. {player.ready?'✓':''} {hand?.button===i?'D':''}</small>}</div>
+              <span className="poker-seat-portrait">{player?<img className="spect-avatar" src={(playableCharacters.find(c=>c.id===player.character)??pokerBotCharacters.find(c=>c.id===player.character))?.portrait} alt=""/>:<Star size={15}/>}</span>
+              <div className="poker-seat-meta"><b>{player?.name??'Open seat'}</b>{player && <small className="holdem-seat-chips">{player.chips} ф. {player.botLevel?pokerBotLevels.find(x=>x.id===player.botLevel)?.label:player.ready?'✓':''} {hand?.button===i?'D':''}</small>}</div>
               {player && room.messages.at(-1)?.sender===player.id && Date.now()-room.messages.at(-1)!.at<3200 && <div className="poker-bubble">{room.messages.at(-1)!.text}</div>}
               {turn && <small className="poker-seat-turn">{mine?'Твой ход':'Ходит'}</small>}
               {mine && !!hand?.ownCards.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">Твои карты</span><div className="spect-cards" aria-label="Your private cards">{hand.ownCards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}

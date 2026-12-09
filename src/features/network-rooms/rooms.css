@@ -20,3 +20,4 @@
 
 .network-mahjong-melds {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:#ffeedb;font-size:10px}
 .network-mahjong-melds>div {display:grid;gap:3px;padding:3px 5px;border:1px solid #c5a176;border-radius:4px;background:#1f463a}
+.network-bot-avatar{width:18px;height:18px;object-fit:cover;border-radius:4px;vertical-align:middle}

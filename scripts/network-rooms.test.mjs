@@ -277,3 +277,53 @@ test('invite-only rooms are absent from discovery until access is granted',async
   await owner.request(path,{action:'close'})
   await invited.request(path,{action:'previewInvite',inviteKey:room.inviteKey},404)
 })
+
+test('room creation rejects incompatible or invalid bots',async t=>{
+  const people=await service(t),host=await people()
+  const bot={character:'velvet',level:'regular'}
+  await host.request('',{game:'dice',name:'Wrong mode',bots:[bot]},400)
+  await host.request('',{game:'poker',name:'Too many bots',capacity:2,rule:'holdem',bots:[bot,bot]},400)
+  await host.request('',{game:'poker',name:'Invalid bot',capacity:2,rule:'holdem',bots:[{...bot,level:'unknown'}]},400)
+  await host.request('',{game:'poker',name:'Invalid portrait',capacity:2,rule:'holdem',bots:[{...bot,character:'unknown'}]},400)
+  assert.deepEqual((await host.request()).rooms,[])
+})
+
+for(const [game,rule] of [['poker','holdem'],['poker','omaha'],['blackjack'],['mahjong']]){
+  test(game+' '+(rule??'')+' actual bots play while an open seat remains for a human',async t=>{
+    const people=await service(t), owner=await people(), guest=await people(), watcher=await people()
+    const bots=[{character:'velvet',level:'expert'},...(game==='mahjong'?[{character:'milo',level:'rookie'}]:[])]
+    const room=await owner.request('',{game,rule,name:'Mixed room',capacity:3,bots},201)
+    const path='/'+room.id
+    assert.deepEqual(room.seats.filter(s=>s?.botLevel).map(b=>[b.character,b.botLevel,b.ready]),bots.map(b=>[b.character,b.level,true]))
+    assert.equal(room.seats.at(-1),null)
+    await guest.request(path,{action:'join',character:'milo'})
+    await guest.request(path,{action:'ready',value:true})
+    await watcher.request(path,{action:'watch'})
+    const lobby=await owner.request(path)
+    assert.equal(lobby.players,room.capacity)
+    assert.ok(lobby.canStart)
+    let view=await owner.request(path,{action:'start',revision:lobby.revision})
+    let moves=0
+    while(view.phase==='round'){
+      const turn=game==='poker'?view.hand.turn:view.state.turn
+      const actor=view.seats[turn]?.id===owner.id?owner:guest
+      assert.equal(view.seats[turn]?.id,actor.id,'never waits for manual bot input')
+      const a=await actor.request(path)
+      const w=await watcher.request(path)
+      if(game==='poker'){
+        assert.deepEqual(w.hand.ownCards,[])
+        view=await actor.request(path,{action:'move',move:{kind:a.hand.legal.check?'check':'call'},revision:view.revision})
+      }else{
+        assert.deepEqual(game==='mahjong'?w.state.ownTiles:w.state.ownCards,[])
+        const body=game==='blackjack'?{kind:'stand'}:a.state.canWin?{kind:'win'}:a.state.claiming?{kind:'pass'}:{kind:'discard',index:0}
+        view=await actor.request(path,{action:'play',revision:view.revision,...body})
+      }
+      assert.ok(++moves<145)
+    }
+    assert.equal(view.phase,'result')
+    assert.equal(view.session.completed,1)
+    assert.deepEqual((await owner.request(path)).seats.filter(s=>s?.botLevel).map(s=>s.botLevel),bots.map(b=>b.level))
+    if(game==='poker')assert.ok(view.hand.journal.some(event=>event.seat===1))
+    else assert.equal(view.session.scores.length,room.capacity)
+  })
+}

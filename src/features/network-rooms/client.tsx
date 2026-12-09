@@ -1,12 +1,12 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react'
-import type {PokerRule} from '../spectator-alpha/pokerRoom'
+import type {PokerBotLevel,PokerRule} from '../spectator-alpha/pokerRoom'
 import type {recentPokerEvents} from '../spectator-alpha/pokerJournalEvents'
 import type {HoldemHand,legalHoldem} from '../spectator-alpha/holdem'
 
 import type {Game,GameState} from './games'
 
 export type RoomRow={id:string; name:string; game:Game; rule:PokerRule|null; visibility:'public'|'private'; capacity:number; players:number; phase:'lobby'|'round'|'result'; joined:boolean; host:string; yourTurn:boolean}
-type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;chips:number}
+type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;chips:number;botLevel?:PokerBotLevel}
 export type RoomView=RoomRow & {
   state:GameState|null;owner:string;inviteKey?:string;serial:number;revision:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
   session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;

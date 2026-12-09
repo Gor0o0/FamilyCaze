@@ -12,3 +12,5 @@
   .network-room-creation .poker-setup-body{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.network-room-creation::backdrop{animation:none}}
+.network-room-creation .network-bot-setup{grid-column:1/-1}
+.network-room-creation .network-bot-setup fieldset:disabled{opacity:.7}

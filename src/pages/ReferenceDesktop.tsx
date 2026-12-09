@@ -16,7 +16,8 @@ import {gameLabels,isTimed,type Game} from '../features/network-rooms/games'
 import {useRoomEntry} from '../features/spectator-alpha/SpectatorAlpha'
 import {RoomSetupDetails} from '../features/network-rooms/RoomSetupDetails'
 import {RoomCreationDialog} from '../features/network-rooms/RoomCreationDialog'
-import {pokerRules} from '../features/spectator-alpha/pokerRoom'
+import {pokerRules,type PokerBot} from '../features/spectator-alpha/pokerRoom'
+import {RoomBotsSetup} from '../features/network-rooms/RoomBotsSetup'
 import {roomApi,roomPath,useNetworkRooms,errorText,type RoomView} from '../features/network-rooms/client'
 type IconType = typeof Star
 
@@ -503,7 +504,9 @@ function RoomsPage() {
   const [rule,setRule]=useState('holdem')
   const [visibility,setVisibility]=useState<'public'|'private'>('public')
   const [seats,setSeats]=useState({poker:4,blackjack:4})
+  const [roomBots,setRoomBots]=useState<Partial<Record<Game,PokerBot[]>>>({})
   const capacity=game==='poker'||game==='blackjack'?seats[game]:game==='mahjong'?4:1
+  const bots=roomBots[game]??[]
   const [failure,setFailure]=useState('')
   const [busy,setBusy]=useState(false)
   const navigate=useNavigate()
@@ -541,7 +544,7 @@ function RoomsPage() {
         e.preventDefault()
         if(busy || full || !directory || name.trim().length<2)return
         setBusy(true);setFailure('')
-        try{const r=await roomApi<RoomView>('',{name,rule,capacity,game,visibility,character:character.id});await refresh();navigate(roomPath(r.id))}
+        try{const r=await roomApi<RoomView>('',{name,rule,capacity,game,visibility,bots,character:character.id});await refresh();navigate(roomPath(r.id))}
         catch(err){setFailure(errorText(err))}finally{setBusy(false)}
       }}>
         <RoomSetupDetails game={game}/>
@@ -553,9 +556,10 @@ function RoomsPage() {
         </select></label>
         {visibility==='private' && <p>Hidden from Public Rooms. Share the invitation link with people you want to let in.</p>}
         {game==='poker' && <label>Poker rules<select aria-label="Poker rules" value={rule} onChange={e=>setRule(e.target.value)}>{Object.entries(pokerRules).map(([id,r])=><option key={id} value={id}>{r.short}</option>)}</select></label>}
-        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:[1,2,3,4,5,6]).map(n=><option key={n}>{n}</option>)}</select></label>}
+        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:[1,2,3,4,5,6]).map(n=><option key={n} value={n} disabled={n<=bots.length}>{n}</option>)}</select></label>}
         {full && <p>Ten active sessions. Close one to create a table.</p>}{error && <p role="alert">{error}</p>}{failure && <p role="alert">{failure}</p>}
         </section>
+        <RoomBotsSetup game={game} capacity={capacity} bots={bots} disabled={busy} onChange={next=>setRoomBots({...roomBots,[game]:next})}/>
       </RoomCreationDialog>}
     </div>
 }

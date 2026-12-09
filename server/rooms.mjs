@@ -1,7 +1,9 @@
 import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,startTimedRound,tableTurn,settleDepartures,clockRoster,sessionProgress,recordCompletedGame} from './games.mjs'
 import { randomBytes, randomUUID, randomInt } from 'node:crypto'
-import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor } from '../src/features/spectator-alpha/holdem.ts'
+import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor, holdemBotAction } from '../src/features/spectator-alpha/holdem.ts'
 import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournalEvents.ts'
+import {pokerBotCharacters,pokerBotLevels} from '../src/features/spectator-alpha/pokerRoom.ts'
+import {blackjackBotMove,mahjongBotMove} from './tableBots.mjs'
 import { shufflePokerDeck, communityCount } from '../src/features/spectator-alpha/pokerDemo.ts'
 
 class RoomError extends Error {
@@ -56,13 +58,28 @@ function settle(room) {
   if(room.game!=='poker'){
     recordCompletedGame(room)
     settleDepartures(room,remove,requireThat)
+    // Each draw, discard, claim or pass reduces the remaining actions of the hand.
+    while(running(room)){
+      const seat=tableTurn(room), id=room.seats[seat], bot=room.members.get(id)?.botLevel
+      if(!bot)break
+      const play=room.game==='blackjack'?blackjackBotMove(room.state,seat,bot,random):mahjongBotMove(otherView(room,id),bot,random)
+      otherPlay(room,id,{...play,revision:room.revision},random,requireThat)
+      // Save scores before departures can remove the player profiles.
+      recordCompletedGame(room)
+      settleDepartures(room,remove,requireThat)
+    }
     recordCompletedGame(room)
     updateOffer(room)
     return
   }
-  // Explicit departures fold on their turn. A disconnected browser keeps its seat.
-  while (running(room) && room.leaving.has(room.seats[room.hand.turn]))
-    room.hand = playHoldem(room.hand, room.hand.turn, { kind: 'fold' })
+  while(running(room)){
+    const seat=room.hand.turn,id=room.seats[seat],bot=room.members.get(id)?.botLevel
+    if(!bot&&!room.leaving.has(id))break
+    const action=bot?holdemBotAction(room.hand,seat,bot,random):{kind:'fold'}
+    const next=playHoldem(room.hand,seat,action)
+    if(next===room.hand)throw new Error('Invalid automated poker action')
+    room.hand=next
+  }
   if (room.hand?.result) {
     room.stacks = [...room.hand.stacks]
     for (const id of [...room.leaving]) remove(room, id)
@@ -83,14 +100,14 @@ function project(room, id) {
   return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
     ...(room.owner===id&&room.inviteKey?{inviteKey:room.inviteKey}:{}),
     role: !membership(room,id) ? 'visitor' : id === room.owner ? 'owner' : playing.includes(id) ? 'player' : 'spectator',
-    seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:room.ready.has(who),
+    seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:!!room.members.get(who)?.botLevel||room.ready.has(who),
       leaving:room.leaving.has(who), chips:running(room) && hand ? hand.stacks[i] : room.stacks[i]} : null),
     session:sessionProgress(room),
     watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.messages,
     queued:room.queue.indexOf(id)+1, offered:room.offer?.id === id ? room.offer.until : null,
     canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer &&
       (room.game==='mahjong' ? occupied(room).length===4 : room.game==='blackjack' ? occupied(room).length>=1 : room.seats.filter((who,i)=>who && room.stacks[i]>0).length >= 2) &&
-      room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || room.ready.has(who)),
+      room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || !!room.members.get(who)?.botLevel || room.ready.has(who)),
     state:room.state?{kind:room.game,...otherView(room,id)}:null,
     hand: !hand ? null : { journal:recentPokerEvents(hand), players:room.dealtProfiles,
       result:hand.result ? {reason:hand.result.reason,winners:hand.result.winners,won:hand.result.won,returned:hand.result.returned,
@@ -109,10 +126,23 @@ function createRoom(body, user) {
   const rule=game==='poker'?body.rule:null
   requireThat(typeof name==='string' && name.trim().length>=2 && name.trim().length<=32,'Choose a 2–32 character room name',400)
   requireThat((game!=='poker'||['holdem','omaha'].includes(rule)) && Number.isInteger(capacity) && capacity>=(game==='poker'?2:1) && capacity<=6,'Invalid table settings',400)
+  const bots=body.bots===undefined?[]:body.bots
+  requireThat(Array.isArray(bots)&&bots.length<=capacity-1&&(game==='poker'||shared.includes(game)||!bots.length),'Too many bots for this table',400)
+  const choices=bots.map(bot=>{
+    const character=pokerBotCharacters.find(x=>x.id===bot?.character)
+    requireThat(character&&pokerBotLevels.some(x=>x.id===bot?.level),'Invalid bot difficulty or character',400)
+    return {character,level:bot.level}
+  })
   const room={game,state:initGame(game),id:randomUUID(),name:name.trim(),owner:user.id,rule,visibility,inviteKey:visibility==='private'?randomBytes(24).toString('base64url'):null,seats:Array(capacity).fill(null),
     stacks:Array(capacity).fill(0),members:new Map([[user.id,profile(user,body)]]),ready:new Set(),
     leaving:new Set(),releasing:new Set(),seen:new Map(),queue:[],offer:null,hand:null,serial:0,revision:0,dealer:-1,reactions:[],messages:[]}
   sit(room,user.id)
+  choices.forEach(({character,level},i)=>{
+    // Bots are seat records, never browser identities and never able to authenticate.
+    const id='bot:'+randomUUID()
+    sit(room,id)
+    room.members.set(id,{name:character.name+' · Bot '+(i+1),character:character.id,botLevel:level})
+  })
   return room
 }
 function profile(user,body) {
