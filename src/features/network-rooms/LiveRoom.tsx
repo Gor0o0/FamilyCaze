@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
 import {Link,useNavigate,useParams} from 'react-router-dom'
-import {Coins,Spade,Star,Users} from 'lucide-react'
+import {Spade,Star,Users} from 'lucide-react'
 import {playableCharacters,useEquippedCharacter} from '../characters/EquippedCharacter'
 import {RoomNav} from '../spectator-alpha/RoomNav'
 import {CommunityCards,symmetricSeats} from '../spectator-alpha/HostedTable'
-import {displayPokerCard,pokerStreets} from '../spectator-alpha/pokerDemo'
+import {displayPokerCard} from '../spectator-alpha/pokerDemo'
 import {pokerBotCharacters,pokerBotLevels,pokerRules} from '../spectator-alpha/pokerRoom'
 import {errorText,isConnectionError,isRoomUnavailable,roomApi,roomPath,useNetworkRooms,type RoomView} from './client'
 import {usePlayableSessions} from '../session-alpha/PlayableSessions'
@@ -18,6 +18,7 @@ import {GameBoard} from './GameBoard'
 import {ReactionFlights} from './ReactionFlights'
 import {gameLabels,isTable,isTimed} from './games'
 import {matchRules} from './sessionScoring'
+import {PokerDecision,PokerRhythm} from './PokerRhythm'
 import './rooms.css'
 
 export function LiveRoomPage(){
@@ -113,17 +114,25 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   })??[]
   const felt=room.game==='poker' && (
         <div className="spect-table"><span className="poker-felt-brand"><Spade size={15}/> CAZE POKER CLUB</span>
-          <div className="spect-community"><span className="spect-stage-label">{hand?pokerStreets[hand.street]:'Lobby'}</span><CommunityCards cards={hand?.board??[]} showSlots/>
-            {hand && <span className="poker-felt-pot"><Coins size={14}/> Банк <b>{hand.pot}</b></span>}</div>
+          <div className="spect-community">{hand?<PokerRhythm hand={hand} serial={room.serial} seats={room.seats}/>:<>
+            <span className="spect-stage-label">Ожидание первой раздачи</span><CommunityCards cards={[]} showSlots/>
+          </>}</div>
           {room.seats.map((player,i)=>{
             const mine=i===room.seat, turn=hand?.turn===i
             const position=positions[(i-Math.max(0,room.seat)+room.capacity)%room.capacity]
-            return <div key={i} className={'spect-seat spect-seat-'+position+(mine?' spect-own-character':'')} data-turn={turn} data-vacant={!player}>
+            return <div key={i} className={'spect-seat spect-seat-'+position+(mine?' spect-own-character':'')} data-turn={turn} data-vacant={!player} data-folded={hand?.folded.includes(i)}>
               <span className="poker-seat-portrait">{player?<img className="spect-avatar" src={(playableCharacters.find(c=>c.id===player.character)??pokerBotCharacters.find(c=>c.id===player.character))?.portrait} alt=""/>:<Star size={15}/>}</span>
-              <div className="poker-seat-meta"><b>{player?.name??'Open seat'}</b>{player && <small className="holdem-seat-chips">{player.chips} ф. {player.botLevel?pokerBotLevels.find(x=>x.id===player.botLevel)?.label:player.ready?'✓':''} {hand?.button===i?'D':''}</small>}</div>
+              <div className="poker-seat-meta"><b>{player?.name??'Open seat'}</b>{player && <small className="holdem-seat-chips">{player.chips} ф. {player.botLevel?pokerBotLevels.find(x=>x.id===player.botLevel)?.label:player.ready&&!active?'✓':''}</small>}
+                {player&&hand&&active&&<span className="poker-seat-badges">
+                  {hand.button===i&&<abbr title="Дилер" aria-label="Дилер">D</abbr>}
+                  {hand.smallSeat===i&&<abbr title="Малый блайнд" aria-label="Малый блайнд">SB</abbr>}
+                  {hand.bigSeat===i&&<abbr title="Большой блайнд" aria-label="Большой блайнд">BB</abbr>}
+                  {hand.folded.includes(i)?<span className="poker-seat-fold">Пас</span>:hand.bets[i]>0&&<span key={hand.street+':'+hand.bets[i]} className="poker-seat-bet" aria-label={'Вложено на текущем этапе: '+hand.bets[i]+' фишек'}>{hand.bets[i]} ф.</span>}
+                </span>}
+              </div>
               {player && room.messages.at(-1)?.sender===player.id && Date.now()-room.messages.at(-1)!.at<3200 && <div className="poker-bubble">{room.messages.at(-1)!.text}</div>}
               {turn && <small className="poker-seat-turn">{mine?'Твой ход':'Ходит'}</small>}
-              {mine && !!hand?.ownCards.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">Твои карты</span><div className="spect-cards" aria-label="Your private cards">{hand.ownCards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}
+              {mine && !!hand?.ownCards.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">Твои карты</span><div className="spect-cards poker-pocket-deal" aria-label="Your private cards" key={room.serial}>{hand.ownCards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}
             </div>
           })}
         </div>
@@ -150,11 +159,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
         {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
         {active && !offline && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
-        {legal && <><button className="spect-primary" onClick={()=>act('move',{move:{kind:legal.check?'check':'call'}})}>{legal.check?'Check':'Call '+legal.call}</button>
-          <button className="spect-secondary" onClick={()=>act('move',{move:{kind:'fold'}})}>Fold</button>
-          {legal.raise && <form className="holdem-wager" onSubmit={e=>{e.preventDefault();void act('move',{move:{kind:'raise',to:Number(amount)}})}}>
-            <label>Raise to<input type="number" value={amount} min={legal.raise.min} max={legal.raise.max} required onChange={e=>setAmount(e.target.value)}/></label>
-            <button className="spect-primary">Raise</button><button type="button" className="spect-secondary" onClick={()=>act('move',{move:{kind:'raise',to:legal.raise!.max}})}>Max · {legal.raise.max}</button></form>}</>}
+        {legal && hand && <PokerDecision hand={hand} seat={room.seat} amount={amount} setAmount={setAmount} move={(kind,to)=>void act('move',{move:{kind,to}})}/>}
         {room.state && 'turn' in room.state && active && <p role="status">{room.state.turn===room.seat?'Your turn':'Turn · '+(room.seats[room.state.turn!]?.name??'')}</p>}
         {own?.leaving && room.game==='mahjong' && <p>Finish your turns. Your seat will be released after this hand.</p>}
         {owner && hand?.result && <>{reset ? <><p>Reset all stacks and blinds for a new match?</p><button className="spect-primary" onClick={()=>{setReset(false);void act('newMatch')}}>Reset match</button><button className="spect-secondary" onClick={()=>setReset(false)}>Cancel</button></>:<button className="spect-secondary" onClick={()=>setReset(true)}>New match…</button>}</>}

@@ -150,7 +150,7 @@ function project(room, id) {
         total:hand.result.total,pots:hand.result.pots,scores:{}} : null,
       street:hand.street, board:hand.board.slice(0,communityCount[hand.street]),
       ownCards:dealt ? hand.cards[seat] : [], pot:livePot(hand), turn:hand.turn,
-      folded:hand.folded, bets:hand.bets, button:hand.button, bigBlind:hand.bigBlind,
+      folded:hand.folded, bets:hand.bets, button:hand.button, bigBlind:hand.bigBlind, smallSeat:hand.smallSeat, bigSeat:hand.bigSeat,
       winners:hand.result ? hand.result.winners.map(i=>room.dealtNames[i]) : [],
       legal:dealt ? legalHoldem(hand,seat) : null } }
 }

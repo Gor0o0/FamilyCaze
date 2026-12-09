@@ -28,3 +28,8 @@ the same seat, private hand and remaining time; opening another browser is a
 new participant, not a way to reclaim that identity. On timeout, Poker checks
 if legal or folds, Blackjack stands, and Mahjong passes claims or discards a
 tile (the latest draw when present). A timeout does not remove a seat.
+
+## Reading an online poker hand
+The felt shows the current street, the exposed shared cards, the bank, and the most recent table event. D/SB/BB mark the dealer, small blind and big blind; chip badges show each seat's contribution on the current street. A player sees only their own hole cards. The controls explain the action available now and distinguish chips to call from the total for a raise and from the extra chips a raise will add. The slider follows server limits for the room's poker variant. Motion reveals only cards already sent by the server, does not delay a move, and respects reduced-motion preference.
+
+Reference: [PokerStars Hold’em hand sequence](https://www.pokerstars.com/poker/learn/lesson/texas-holdem-rules/) and [Poker TDA heads-up position](https://www.pokertda.com/view-poker-tda-rules/). Reproduce the online UI playthrough with `node scripts/poker-rhythm-ui.mjs` after building.

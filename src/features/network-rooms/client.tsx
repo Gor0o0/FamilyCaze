@@ -10,7 +10,7 @@ type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;
 export type RoomView=RoomRow & {
   state:GameState|null;owner:string;inviteKey?:string;serial:number;revision:number;turnDeadline:number|null;serverNow:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
   session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
-  hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
+  hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;smallSeat:number;bigSeat:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
 }
 export type SeatOffer={id:string;name:string;until:number}
 type Directory={serverNow:number;account?:string|null;clockOffset:number;offers:SeatOffer[];invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}

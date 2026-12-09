@@ -54,7 +54,7 @@ for(const rule of ['holdem','omaha']){
         const serialized=JSON.stringify(view)
         for(const card of hidden)assert.ok(!serialized.includes(JSON.stringify(card)))
         assert.equal(view.hand.board.length,[0,3,4,5][view.hand.street])
-        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','ownCards','pot','turn','folded','bets','button','bigBlind','winners','legal'].sort())
+        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','ownCards','pot','turn','folded','bets','button','bigBlind','smallSeat','bigSeat','winners','legal'].sort())
         observations.push({serialized,visible:view.hand.board})
       }
       const actor=host.hand.legal?owner:guest
