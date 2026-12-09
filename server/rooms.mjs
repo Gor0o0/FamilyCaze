@@ -307,7 +307,7 @@ async function jsonBody(req) {
   requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
   return body
 }
-export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false}={}) {
+export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,secureCookies=false}={}) {
   let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
   function persist(){
     if(!store)return
@@ -331,7 +331,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
         try{persist()}
         catch(error){res.removeHeader('Set-Cookie');throw error}
       }
-      res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie'})
+      res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':res.hasHeader('Vary')?'Authorization, Cookie':'Cookie'})
       res.end(JSON.stringify(value))
     }
     try {
@@ -349,7 +349,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
           const secret=randomBytes(32).toString('hex')
           user={id:randomUUID(),name:'Player '+(sessions.size+1), history:new Map(), invites:new Map()}
           sessions.set(secret,user)
-          res.setHeader('Set-Cookie','caze_participant='+secret+'; HttpOnly; SameSite=Strict; Path=/api/game-rooms; Max-Age=2592000')
+          res.setHeader('Set-Cookie','caze_participant='+secret+'; HttpOnly; SameSite=Strict; Path=/api/game-rooms; Max-Age=2592000'+(secureCookies?'; Secure':''))
         }
         return send(200,{id:user.id})
       }

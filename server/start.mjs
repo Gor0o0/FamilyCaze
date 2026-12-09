@@ -1,4 +1,5 @@
 import {createServer} from 'node:http'
+import {createHash,timingSafeEqual} from 'node:crypto'
 import {createReadStream,existsSync} from 'node:fs'
 import {stat} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -8,26 +9,52 @@ import {openRoomStore} from './store.mjs'
 
 const dist=fileURLToPath(new URL('../dist/',import.meta.url))
 if(!existsSync(resolve(dist,'index.html')))throw new Error('Build the client with npm run build first')
+const hosted=process.env.RENDER==='true'
+const host=process.env.CAZE_BIND_HOST??(hosted?'0.0.0.0':'127.0.0.1')
+const alphaPassword=process.env.CAZE_ALPHA_PASSWORD
+if((hosted || alphaPassword!==undefined) && !/^[a-zA-Z0-9_-]{24,128}$/.test(alphaPassword??'')){
+  throw new Error('Set CAZE_ALPHA_PASSWORD to a 24–128 character random URL-safe secret')
+}
+const digest=value=>createHash('sha256').update(value).digest()
+const alphaAuth=alphaPassword?digest('tester:'+alphaPassword):null
 const store=openRoomStore()
-const api=roomMiddleware(store,{background:true})
+const api=roomMiddleware(store,{background:true,secureCookies:hosted})
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.mp3':'audio/mpeg'}
-const server=createServer((req,res)=>api(req,res,async()=>{
-  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return}
-  try{
-    const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
-    const root=resolve(dist)
-    const requested=resolve(root,'.'+path)
-    if(requested!==root && !requested.startsWith(root+sep)){res.writeHead(404).end();return}
-    const file=extname(requested)?requested:resolve(root,'index.html')
-    const info=await stat(file)
-    if(!info.isFile()){res.writeHead(404).end();return}
-    res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream','Content-Length':info.size,'X-Content-Type-Options':'nosniff'})
-    if(req.method==='HEAD'){res.end();return}
-    createReadStream(file).on('error',()=>res.destroy()).pipe(res)
-  }catch{res.writeHead(404).end()}
-}))
-server.listen(Number(process.env.PORT??4173),'127.0.0.1',()=>{
-  console.log('Game Rooms listening at http://127.0.0.1:'+server.address().port)
+const server=createServer((req,res)=>{
+  if((req.method==='GET'||req.method==='HEAD') && req.url==='/healthz'){
+    res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'})
+    res.end(req.method==='HEAD'?undefined:'ok')
+    return
+  }
+  if(alphaAuth){
+    res.setHeader('Cache-Control','private, no-store')
+    res.setHeader('Vary','Authorization')
+    res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Robots-Tag','noindex, nofollow')
+    const match=req.headers.authorization?.match(/^Basic ([a-z0-9+/=]+)$/i)
+    if(!match || !timingSafeEqual(alphaAuth,digest(Buffer.from(match[1],'base64')))){
+      res.writeHead(401,{'WWW-Authenticate':'Basic realm="Caze.exe Closed Alpha", charset="UTF-8"'}).end('Closed Alpha')
+      return
+    }
+  }
+  api(req,res,async()=>{
+    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return}
+    try{
+      const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
+      const root=resolve(dist)
+      const requested=resolve(root,'.'+path)
+      if(requested!==root && !requested.startsWith(root+sep)){res.writeHead(404).end();return}
+      const file=extname(requested)?requested:resolve(root,'index.html')
+      const info=await stat(file)
+      if(!info.isFile()){res.writeHead(404).end();return}
+      res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream','Content-Length':info.size,'X-Content-Type-Options':'nosniff'})
+      if(req.method==='HEAD'){res.end();return}
+      createReadStream(file).on('error',()=>res.destroy()).pipe(res)
+    }catch{res.writeHead(404).end()}
+  })
+})
+server.listen(Number(process.env.PORT??4173),host,()=>{
+  console.log('Game Rooms listening at http://'+host+':'+server.address().port)
 })
 function stop(){api.stop();server.close(()=>{store.close();process.exit(0)})}
 process.once('SIGINT',stop)
