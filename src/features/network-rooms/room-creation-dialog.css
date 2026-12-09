@@ -1,0 +1,14 @@
+.network-room-creation :is(.poker-setup-body,.create-room-fields){min-width:0}
+.network-room-creation .poker-setup-body{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);align-items:start}
+.network-room-creation .create-room-fields{display:grid;gap:8px;align-content:start}
+.network-room-creation .create-room-fields label{display:grid;grid-template-columns:minmax(72px,.8fr) minmax(0,1.2fr);align-items:center;gap:7px;font-size:12px;font-weight:750}
+.network-room-creation .create-room-fields input{width:100%;min-width:0;min-height:30px;border:1px solid #ca89a4;border-radius:4px;padding:2px 6px;background:var(--setup-cream);color:#54223e;font:inherit;font-size:12px}
+.network-room-creation .create-room-fields p{color:#77485f;font-size:11px;line-height:1.3}
+.network-room-creation .room-setup-preview{padding:10px;align-self:stretch}
+.network-room-creation .room-setup-preview p{color:#fff4ec;margin-top:3px}
+.rooms-create-launcher{display:grid;gap:7px;padding:8px}
+.rooms-create-launcher p{margin:0;color:#7a3853;font-size:12px}
+@media (max-width:530px){
+  .network-room-creation .poker-setup-body{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.network-room-creation::backdrop{animation:none}}

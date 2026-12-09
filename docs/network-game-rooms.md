@@ -1,5 +1,5 @@
 # Network Game Rooms
-Start with Node 24, `npm ci`, `npm run build`, then `npm start`. The app and API are served together on localhost (port 4173 by default). Open the same address in two independent browser profiles to play as separate guests. The catalog is empty until someone creates a room. Practice is separate from network rooms, and chips have no monetary value.
+Start with Node 24, `npm ci`, `npm run build`, then `npm start`. The app and API are served together on localhost (port 4173 by default). Open the same address in two independent browser profiles to play as separate guests. The catalog is empty until someone creates a room. Rooms can be public or invite-only. Invite-only rooms are hidden from Public Rooms, and the owner may share the invitation link to grant a browser access. Anyone with the link can use it while the room exists; it does not reserve a seat. Closing the room invalidates the link. Casino game previews only lead to the room list or creation form; they do not open a session by themselves. Roulette and Crash wait for their owner to start each round, including after a result. The owner can close the room for everyone, even during a round (with a confirmation); closing does not start a replacement room. Practice is separate from network rooms, and chips have no monetary value.
 
 The production launcher uses a local SQLite database. Set `ROOM_STATE_DIR` to an explicit writable private directory if you need to back up or isolate the state. Run one server process per database. This local build is not deployed; Internet hosting, account integration and production operational checks are separate. Guest identity belongs to its browser cookie. The games retain the project's current rules and variants.
 
@@ -7,3 +7,11 @@ Verification:
 - `node --test scripts/*.test.mjs`: room lifecycle, actual game outcomes and role boundaries, nine games, Poker Hold’em/Omaha.
 - `node scripts/network-rooms-restart.mjs` after building: restart the production server and recover the same players and an in-progress hand from durable storage.
 - `node scripts/game-rooms-ui.mjs` after building, with Playwright and Chromium available (paths can be provided via `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH`): desktop/mobile, independent host/player/spectator contexts, real game actions, reconnect, ten-session switching, and local practice.
+
+## Playing a session
+
+The session sheet records completed hands or rounds and scores. These are game points or in-room Poker chips, not money or rewards. The room stays open until its owner closes it.
+
+- Poker keeps the existing Hold’em/Omaha hands and carries stacks forward. Blackjack has Hit, Stand and opening Double. Mahjong has discard/draw, win claims, open Pon/Chi, rotating first seat and session scoring; this ruleset does not implement full Riichi scoring, Kan or yaku.
+- Dice allows a single-die reroll; Slots lets players hold up to two reels on a single respin; Mines lets the player bank the current field’s gain; Wheel offers a prediction and a choice to keep the result or spin once more.
+- Roulette supports color, parity, dozens and a specific number. Crash supports manual landing and a target chosen before launch. The server decides the results and updates the ongoing score.

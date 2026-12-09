@@ -68,7 +68,7 @@ function useRoomWatch() {
   return model
 }
 export function useRoomEntry() {
-  const {hostedRooms,liveRooms,updateHost,hostSerial,playable} = useRoomWatch()
+  const {hostedRooms,liveRooms,updateHost,hostSerial,playable,watchTabs,setWatchTabs} = useRoomWatch()
   const navigate = useNavigate()
   const pokerSessions=usePokerSessions()
   const extra=playable.length
@@ -77,6 +77,14 @@ export function useRoomEntry() {
     pokerRooms:pokerSessions.rooms,
     pokerFull:full,
     full,
+    timedPractice:watchTabs,
+    openTimedPractice(id:TimedId){
+      if(!watchTabs.includes(id)){
+        if(full)return
+        setWatchTabs(all=>all.includes(id)?all:[...all,id])
+      }
+      navigate('/rooms/practice/'+id)
+    },
     resumePoker(instance:number) { navigate(pokerSessionPath(instance)) },
     hosted:liveRooms,
     hostSeats(room:HostRoom) {
@@ -104,21 +112,15 @@ export function useRoomEntry() {
 }
 export function WatchRoomPage() {
   const { id } = useParams()
-  const {timed,watchTabs,setWatchTabs,playable}=useRoomWatch()
-  const poker=usePokerSessions()
+  const {timed,watchTabs,setWatchTabs}=useRoomWatch()
   const leave=useNavigate()
-  const closingTimed=useRef<TimedId|null>(null)
   const timedId=id && isTimedRoom(id)?id:null
   const pinned=timedId!==null && watchTabs.includes(timedId)
-  const canPin=playable.length+poker.rooms.length<sessionLimit
-  useEffect(()=>{
-    if(timedId && timedId!==closingTimed.current && canPin && !pinned) setWatchTabs(all=>all.includes(timedId)?all:[...all,timedId])
-  },[timedId,canPin,pinned,setWatchTabs])
-  if(!timedId || (!canPin && !pinned))return <Navigate to="/rooms/practice" replace/>
+  if(!timedId || !pinned)return <Navigate to="/rooms/practice" replace/>
   const room=timedRoomInfo[timedId]
   return <section className="spect-page" data-playable-room={timedId}>
     <header className="spect-titlebar"><h1>{room.game} · Local practice</h1></header><RoomNav game={room.game} role="Тренировка"/>
-    <div className="spect-grid"><div className="spect-room-view"><TimedRoom key={timedId} id={timedId} model={timed} pinned={pinned} onClose={()=>{closingTimed.current=timedId;timed.leave(timedId);leave('/rooms/practice');setWatchTabs(all=>all.filter(t=>t!==timedId))}}/></div></div>
+    <div className="spect-grid"><div className="spect-room-view"><TimedRoom key={timedId} id={timedId} model={timed} pinned={pinned} onClose={()=>{timed.leave(timedId);leave('/rooms/practice');setWatchTabs(all=>all.filter(t=>t!==timedId))}}/></div></div>
   </section>
 }
 
@@ -135,7 +137,7 @@ export function HostedRoomPage() {
   useRoomHistoryVisit(room?.live ?
     {id:room.id,key:room.id==='poker' ? `host:poker:${room.instance}` : `host:${room.instance}`,name:room.name,game:'phase' in room ? hostedTableConfig[room.id].label : solo[room.id].game,role:'Host'} : null)
   if(id==='poker' && !instance && pokerSessions.rooms.length) return <Navigate to={pokerSessionPath(pokerSessions.rooms[0].instance)} replace/>
-  if(!room) return <Navigate to={id==='poker' ? '/rooms?tab=mine' : '/rooms'} replace/>
+  if(!room) return <Navigate to="/rooms/practice" replace/>
   if(pokerRoom) return <HostedTable key={'poker:'+pokerRoom.instance} room={pokerRoom} update={action=>pokerSessions.update(pokerRoom.instance,action)}/>
   return 'phase' in room
     ? <HostedTable key={room.instance} room={room} update={action=>updateHost(room.id,current=>current && 'phase' in current && current.instance===room.instance ? action(current) : current)}/>

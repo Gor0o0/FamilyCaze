@@ -1,0 +1,15 @@
+.reference-page .rooms-create-panel .room-setup-preview,.network-room-creation .room-setup-preview {
+  min-width:0;margin:0;padding:8px 9px;border:1px solid #bd7d97;border-radius:4px;
+  color:#fff1e0;background:
+    linear-gradient(90deg,var(--room-setup-tone) 0%,color-mix(in srgb,var(--room-setup-tone) 92%,transparent) 58%,transparent 100%),
+    var(--room-setup-art) right 40% / cover no-repeat,var(--room-setup-tone);
+  box-shadow:inset 0 0 0 1px #fff3f020;
+}
+.room-setup-preview>div {display:flex;align-items:center;gap:6px}
+.room-setup-preview h3 {margin:0;font-size:clamp(13px,1.1vw,17px)}
+.room-setup-preview strong {display:block;margin:2px 0;font-size:clamp(10px,.8vw,13px);color:#ffe0a6}
+.reference-page .rooms-create-panel .room-setup-preview p,.network-room-creation .room-setup-preview p {max-width:29ch;color:#fff4ec;font-size:clamp(10px,.8vw,13px);line-height:1.2}
+.reference-page .rooms-create-panel .room-host-form {height:auto;max-height:100%;overflow:auto;overscroll-behavior:contain}
+@media (max-height:500px) {
+  .reference-page .rooms-create-panel .room-setup-preview,.network-room-creation .room-setup-preview {padding:4px 7px}
+}

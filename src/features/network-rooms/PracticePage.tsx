@@ -17,7 +17,7 @@ export function PracticePage(){
           else rooms.createHostedRoom(game.id,game.label+' practice')
         }}>{game.label}{game.id==='poker'?' · configurable bots':game.id==='mahjong'?' · 3 bots':''}{hosted?' · Resume':''}</button>
       })}
-      {(['roulette','crash'] as const).map(id=><Link className="spect-secondary" key={id} to={'/rooms/practice/'+id}>{id==='roulette'?'Roulette':'Crash'}</Link>)}
+      {(['roulette','crash'] as const).map(id=><button type="button" className="spect-secondary" key={id} disabled={rooms.full&&!rooms.timedPractice.includes(id)} onClick={()=>rooms.openTimedPractice(id)}>{rooms.timedPractice.includes(id)?'Resume ':'Create '}{id==='roulette'?'Roulette':'Crash'} practice</button>)}
       {rooms.pokerRooms.map(room=><button className="spect-secondary" key={room.instance} onClick={()=>rooms.resumePoker(room.instance)}>Resume {room.name}</button>)}
     </div></section>
     {setup && <PokerRoomSettings open name="Poker practice" initialSetup={{seats:4,bots:[defaultPokerBot(0)]}} onClose={()=>setSetup(false)} onSave={settings=>{setSetup(false);rooms.createHostedRoom('poker','Poker practice',settings)}}/>}

@@ -5,25 +5,24 @@ import './GamePreview.css'
 interface GamePreview {
   title: string
   board: string
-  actions: string[]
   portraits: string[]
   theme: string
 }
 
 const tableGames: Record<string, GamePreview> = {
-  blackjack: { title: 'Blackjack', board: 'Blackjack table', actions: ['Hit', 'Stand', 'Double', 'Split', 'Surrender'], portraits: ['blackjack'], theme: 'felt' },
-  roulette: { title: 'Roulette', board: 'Roulette table', actions: ['Spin', 'Clear table'], portraits: ['roulette'], theme: 'felt' },
-  poker: { title: 'Poker', board: 'Poker table', actions: ['Fold', 'Check', 'Call', 'Raise', 'All in'], portraits: ['poker-left', 'poker-center', 'poker-right'], theme: 'felt' },
-  mahjong: { title: 'Mahjong', board: 'Mahjong tiles', actions: [], portraits: ['mahjong'], theme: 'jade' },
+  blackjack: { title: 'Blackjack', board: 'Blackjack table', portraits: ['blackjack'], theme: 'felt' },
+  roulette: { title: 'Roulette', board: 'Roulette table', portraits: ['roulette'], theme: 'felt' },
+  poker: { title: 'Poker', board: 'Poker table', portraits: ['poker-left', 'poker-center', 'poker-right'], theme: 'felt' },
+  mahjong: { title: 'Mahjong', board: 'Mahjong tiles', portraits: ['mahjong'], theme: 'jade' },
 }
 
 const games: Record<string, GamePreview> = {
   ...tableGames,
-  slots: { title: 'Slots', board: 'Cherry Rush', actions: ['Spin'], portraits: ['slots'], theme: 'cherry' },
-  dice: { title: 'Dice', board: 'Dice table', actions: ['Roll'], portraits: ['dice'], theme: 'wine' },
-  'wheel-of-fortune': { title: 'Wheel of Fortune', board: 'Prize wheel', actions: ['Spin'], portraits: ['wheel-of-fortune'], theme: 'violet' },
-  crash: { title: 'Crash', board: 'Flight display', actions: ['Place bet', 'Cash out'], portraits: ['crash'], theme: 'night' },
-  mines: { title: 'Mines', board: 'Mines field', actions: ['Reveal tile', 'Cash out'], portraits: ['mines'], theme: 'plum' },
+  slots: { title: 'Slots', board: 'Cherry Rush', portraits: ['slots'], theme: 'cherry' },
+  dice: { title: 'Dice', board: 'Dice table', portraits: ['dice'], theme: 'wine' },
+  'wheel-of-fortune': { title: 'Wheel of Fortune', board: 'Prize wheel', portraits: ['wheel-of-fortune'], theme: 'violet' },
+  crash: { title: 'Crash', board: 'Flight display', portraits: ['crash'], theme: 'night' },
+  mines: { title: 'Mines', board: 'Mines field', portraits: ['mines'], theme: 'plum' },
 }
 
 function CardRow({ cards }: { cards: string[] }) {
@@ -122,12 +121,13 @@ export function GamePreviewPage() {
           <img src={'/assets/game-hosts/' + game.portraits[0] + '.webp'} alt=""/>
         </section>}
         <section className="game-controls-panel page-panel" aria-labelledby="game-controls-title">
-          <header className="page-panel-head"><h2 id="game-controls-title">Game Controls</h2></header>
+          <header className="page-panel-head"><h2 id="game-controls-title">Play {game.title}</h2></header>
           <div className="game-controls-body">
-            <p>{slug === 'mahjong' ? 'Visual preview of the tiles. The game format is still open.' : 'Visual preview. Game controls are disabled.'}</p>
-            {!!game.actions.length && <div className="game-control-buttons">{game.actions.map((action, index) =>
-              <button className={'action-button ' + (index === 0 ? 'gold' : 'soft')} key={action} type="button" disabled>{action}</button>
-            )}</div>}
+            <p>This is a preview, not a running room. Create your own room or join one created by another player.</p>
+            <div className="game-control-buttons">
+              <Link className="action-button gold" to={'/rooms?create=1&game='+slug}>Create room</Link>
+              <Link className="action-button soft" to={'/rooms?game='+slug}>Browse rooms</Link>
+            </div>
           </div>
         </section>
       </aside>

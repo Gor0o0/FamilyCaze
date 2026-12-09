@@ -6,3 +6,17 @@
 .network-log{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:.65rem;flex-wrap:wrap;font-size:.8em;color:#ffdeb6}
 .network-board-body label{display:flex;align-items:center;gap:.5rem}
 .network-invite{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}.network-invite input{min-width:0;flex:1;font:inherit}
+
+.seat-offer-note{position:fixed;right:12px;bottom:40px;z-index:61;padding:.55rem .8rem;border:1px solid #884765;border-radius:4px;background:#ffe8f7;color:#652548}
+.seat-offer-rack .invite-toast{animation:invite-appear .26s cubic-bezier(.24,.76,.35,1) both}
+.network-reaction-flights{width:clamp(54px,19%,125px)}
+@media(prefers-reduced-motion:reduce){.seat-offer-rack .invite-toast{animation:none}.network-reaction-flights{display:none}}
+
+.network-game-decisions{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.network-game-decisions button[aria-pressed=true],.network-game-board .spect-reels span[data-held=true]{outline:2px solid #ffc571;outline-offset:-2px}
+.network-match-sheet ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+.network-match-sheet li{display:flex;justify-content:space-between;gap:8px;min-width:0;font-size:12px}
+.network-match-sheet li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.network-mahjong-melds {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:#ffeedb;font-size:10px}
+.network-mahjong-melds>div {display:grid;gap:3px;padding:3px 5px;border:1px solid #c5a176;border-radius:4px;background:#1f463a}

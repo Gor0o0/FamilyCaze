@@ -30,15 +30,15 @@ function melds(counts:number[]):boolean {
   return solved
 }
 
-export function mahjongComplete(tiles:readonly number[]) {
-  if(tiles.length!==14) return false
+export function mahjongComplete(tiles:readonly number[],openMelds=0) {
+  if(!Number.isInteger(openMelds)||openMelds<0||openMelds>4||tiles.length!==14-3*openMelds) return false
   const counts=Array<number>(tileCount).fill(0)
   for(const tile of tiles) {
     if(!Number.isInteger(tile) || tile<0 || tile>=tileCount || ++counts[tile]>4) return false
   }
-  if(counts.filter(n=>n===2).length===7) return true
+  if(!openMelds&&counts.filter(n=>n===2).length===7) return true
   const orphans=[0,8,9,17,18,26,27,28,29,30,31,32,33]
-  if(orphans.every(tile=>counts[tile]>0)) return true
+  if(!openMelds&&orphans.every(tile=>counts[tile]>0)) return true
   for(let i=0;i<tileCount;i++) {
     if(counts[i]<2) continue
     counts[i]-=2
@@ -49,16 +49,16 @@ export function mahjongComplete(tiles:readonly number[]) {
   return false
 }
 // Readiness is evaluated from the player's own 13 tiles, before any bot draw.
-export function mahjongReady(tiles:readonly number[]) {
-  return tiles.length===13 && Array.from({length:tileCount},(_,tile)=>tile)
-    .some(tile=>mahjongComplete([...tiles,tile]))
+export function mahjongReady(tiles:readonly number[],openMelds=0) {
+  return tiles.length===13-3*openMelds && Array.from({length:tileCount},(_,tile)=>tile)
+    .some(tile=>mahjongComplete([...tiles,tile],openMelds))
 }
 
-export function startMahjong(wall:readonly number[]):MahjongHand {
+export function startMahjong(wall:readonly number[],opener=0):MahjongHand {
   if(wall.length<53) throw new RangeError('Mahjong needs four hands and a draw')
   const hands=Array.from({length:4},(_,i)=>sort(wall.slice(i*13,(i+1)*13)))
   return drawTile({hands,wall:wall.slice(52),discards:[[],[],[],[]],turn:0,phase:'discard',winner:null,
-    claimTile:null,drawnTile:null,winBy:null},0)
+    claimTile:null,drawnTile:null,winBy:null},opener)
 }
 function end(hand:MahjongHand,winner:number|null,winBy:MahjongHand['winBy']):MahjongHand {
   return {...hand,phase:'done',winner,winBy}
@@ -74,8 +74,8 @@ export function toss(hand:MahjongHand,seat:number,index:number):MahjongHand {
   return {...hand,drawnTile:null,claimTile:tile,hands:hand.hands.map((tiles,i)=>i===seat?tiles.filter((_,at)=>at!==index):tiles),
     discards:hand.discards.map((tiles,i)=>i===seat?[...tiles,tile]:tiles)}
 }
-export function canClaim(hand:MahjongHand,seat:number,tile:number){
-  return !hand.discards[seat].includes(tile) && mahjongComplete([...hand.hands[seat],tile])
+export function canClaim(hand:MahjongHand,seat:number,tile:number,openMelds=0){
+  return !hand.discards[seat].includes(tile) && mahjongComplete([...hand.hands[seat],tile],openMelds)
 }
 function botDiscard(tiles:readonly number[]) {
   const score=(n:number)=>tiles.reduce((v,t)=>{

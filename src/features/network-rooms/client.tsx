@@ -5,14 +5,15 @@ import type {HoldemHand,legalHoldem} from '../spectator-alpha/holdem'
 
 import type {Game,GameState} from './games'
 
-export type RoomRow={id:string; name:string; game:Game; rule:PokerRule|null; capacity:number; players:number; phase:'lobby'|'round'|'result'; joined:boolean; host:string; yourTurn:boolean}
+export type RoomRow={id:string; name:string; game:Game; rule:PokerRule|null; visibility:'public'|'private'; capacity:number; players:number; phase:'lobby'|'round'|'result'; joined:boolean; host:string; yourTurn:boolean}
 type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;chips:number}
 export type RoomView=RoomRow & {
-  state:GameState|null;owner:string;serial:number;revision:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
-  watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
+  state:GameState|null;owner:string;inviteKey?:string;serial:number;revision:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
+  session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
   hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
 }
-type Directory={invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}
+export type SeatOffer={id:string;name:string;until:number}
+type Directory={serverNow:number;clockOffset:number;offers:SeatOffer[];invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}
 const base='/api/game-rooms'
 class ApiError extends Error {
   status:number
@@ -50,8 +51,8 @@ export function NetworkProvider({children}:{children:ReactNode}){
   const refresh=useCallback(async()=>{
     const current=++ticket.current
     try {
-      const result=await roomApi<Directory>('')
-      if(ticket.current===current){setDirectory(result);setError('')}
+      const result=await roomApi<Omit<Directory,'clockOffset'>>('')
+      if(ticket.current===current){setDirectory({...result,clockOffset:result.serverNow-Date.now()});setError('')}
     } catch(e){if(ticket.current===current)setError(errorText(e))}
   },[])
   useEffect(()=>{

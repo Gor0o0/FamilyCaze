@@ -1,4 +1,4 @@
-import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,tableTurn,settleDepartures,clockRoster} from './games.mjs'
+import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,startTimedRound,tableTurn,settleDepartures,clockRoster,sessionProgress,recordCompletedGame} from './games.mjs'
 import { randomBytes, randomUUID, randomInt } from 'node:crypto'
 import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor } from '../src/features/spectator-alpha/holdem.ts'
 import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournal.ts'
@@ -15,10 +15,11 @@ const running = room => room.game==='poker' ? Boolean(room.hand && !room.hand.re
 const occupied = room => room.seats.filter(Boolean)
 const reactions = ['♥', '👏', '✨', '👍']
 const membership = (room, id) => room.members.has(id)
+const canView = (room,user) => room.visibility!=='private'||membership(room,user.id)||user.invites.has(room.id)
 const canSeat = room => !running(room) && room.seats.includes(null)
 function phase(room) {
   if(timed.includes(room.game))return clockRoster(room).phase
-  if(room.game==='mines' && room.state.opened.length && room.state.hit===null && room.state.opened.length<22)return 'round'
+  if(solos.includes(room.game) && (room.state.pending || room.game==='mines' && !room.state.banked && room.state.opened.length && room.state.hit===null && room.state.opened.length<22))return 'round'
   if(solos.includes(room.game))return room.state.round?'result':'lobby'
   return running(room)?'round':room.hand||room.state?.done?'result':'lobby'
 }
@@ -53,7 +54,9 @@ function remove(room, id) {
 }
 function settle(room) {
   if(room.game!=='poker'){
+    recordCompletedGame(room)
     settleDepartures(room,remove,requireThat)
+    recordCompletedGame(room)
     updateOffer(room)
     return
   }
@@ -68,7 +71,7 @@ function settle(room) {
   }
 }
 function summary(room, id) {
-  return { id: room.id, name: room.name, game:room.game, rule: room.rule, capacity: room.seats.length,
+  return { id: room.id, name: room.name, game:room.game, rule: room.rule, visibility:room.visibility??'public', capacity: room.seats.length,
     players: timed.includes(room.game)?clockRoster(room).playing.length:occupied(room).length, phase: phase(room), joined: membership(room,id),
     host: room.members.get(room.owner)?.name, yourTurn: running(room) && room.seats[room.game==='poker'?room.hand.turn:tableTurn(room)] === id }
 }
@@ -78,9 +81,11 @@ function project(room, id) {
   const playing=timed.includes(room.game)?clockRoster(room).playing:room.seats
   const dealt=hand && room.dealt[seat] === id
   return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
+    ...(room.owner===id&&room.inviteKey?{inviteKey:room.inviteKey}:{}),
     role: !membership(room,id) ? 'visitor' : id === room.owner ? 'owner' : playing.includes(id) ? 'player' : 'spectator',
     seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:room.ready.has(who),
       leaving:room.leaving.has(who), chips:running(room) && hand ? hand.stacks[i] : room.stacks[i]} : null),
+    session:sessionProgress(room),
     watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.messages,
     queued:room.queue.indexOf(id)+1, offered:room.offer?.id === id ? room.offer.until : null,
     canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer &&
@@ -97,13 +102,14 @@ function project(room, id) {
       legal:dealt ? legalHoldem(hand,seat) : null } }
 }
 function createRoom(body, user) {
-  const {name,game}=body
+  const {name,game,visibility='public'}=body
   requireThat(supported.includes(game),'Unknown game',400)
+  requireThat(visibility==='public'||visibility==='private','Unknown room visibility',400)
   const capacity=game==='mahjong'?4:solos.includes(game)||timed.includes(game)?1:body.capacity
   const rule=game==='poker'?body.rule:null
   requireThat(typeof name==='string' && name.trim().length>=2 && name.trim().length<=32,'Choose a 2–32 character room name',400)
   requireThat((game!=='poker'||['holdem','omaha'].includes(rule)) && Number.isInteger(capacity) && capacity>=(game==='poker'?2:1) && capacity<=6,'Invalid table settings',400)
-  const room={game,state:initGame(game),id:randomUUID(),name:name.trim(),owner:user.id,rule,seats:Array(capacity).fill(null),
+  const room={game,state:initGame(game),id:randomUUID(),name:name.trim(),owner:user.id,rule,visibility,inviteKey:visibility==='private'?randomBytes(24).toString('base64url'):null,seats:Array(capacity).fill(null),
     stacks:Array(capacity).fill(0),members:new Map([[user.id,profile(user,body)]]),ready:new Set(),
     leaving:new Set(),releasing:new Set(),seen:new Map(),queue:[],offer:null,hand:null,serial:0,revision:0,dealer:-1,reactions:[],messages:[]}
   sit(room,user.id)
@@ -131,6 +137,10 @@ function mutate(room,user,body) {
       requireThat(seat>=0 && id!==room.owner && !running(room),'Cannot change readiness')
       if (body.value === true) room.ready.add(id)
       else room.ready.delete(id)
+      break
+    case 'startTimed':
+      requireThat(id===room.owner && timed.includes(room.game),'Only the owner can start this round',403)
+      startTimedRound(room,requireThat)
       break
     case 'start':
       requireThat(id===room.owner,'Only the owner can deal',403)
@@ -173,6 +183,10 @@ function mutate(room,user,body) {
       if(room.offer?.id===id) room.offer=null
       updateOffer(room)
       break
+    case 'acceptOffer':
+      requireThat(room.offer?.id===id && room.offer.until===body.until,'This seat offer expired')
+      sit(room,id)
+      break
     case 'sit':
       requireThat(seat<0 && (!room.queue.length || room.offer?.id===id),'Wait for a seat offer')
       sit(room,id)
@@ -208,7 +222,7 @@ function mutate(room,user,body) {
       else { remove(room,id); updateOffer(room) }
       break
     case 'close':
-      requireThat(id===room.owner && !running(room),'Only the owner can close between hands')
+      requireThat(id===room.owner,'Only the owner can close this session',403)
       room.closed=true
       break
     default: throw new RoomError('Unknown room action',400)
@@ -268,7 +282,16 @@ export function roomMiddleware(store) {
         if(user.history.size>100) user.history.delete(user.history.keys().next().value)
       }
       if(path==='/api/game-rooms') {
-        if(!post) return send(200,{invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
+        if(!post) {
+          const offers=[]
+          for(const room of rooms.values()) {
+            if(!room.queue.includes(user.id)) continue
+            updateOffer(room)
+            if(room.offer?.id===user.id) offers.push({id:room.id,name:room.name,until:room.offer.until})
+          }
+          offers.sort((a,b)=>a.until-b.until)
+          return send(200,{serverNow:Date.now(),offers,invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].filter(r=>canView(r,user)).map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
+        }
         const body=await jsonBody(req)
         limit()
         const room=createRoom(body,user)
@@ -280,15 +303,18 @@ export function roomMiddleware(store) {
       if(post) {
         const body=await jsonBody(req)
         requireThat(!room.closed,'Room is closed',404)
-        if(['join','watch'].includes(body.action) && !membership(room,user.id)) limit()
         if(body.action==='previewInvite') {
+          requireThat(canView(room,user)||(typeof room.inviteKey==='string' && body.inviteKey===room.inviteKey),'Room is closed or does not exist',404)
           user.invites.set(room.id,{id:room.id,name:room.name,game:room.game,rule:room.rule})
           return send(200,project(room,user.id))
         }
+        requireThat(canView(room,user),'Room is closed or does not exist',404)
+        if(['join','watch'].includes(body.action) && !membership(room,user.id)) limit()
         mutate(room,user,body)
-        if(['join','watch'].includes(body.action)) record(room)
+        if(['join','watch','sit','acceptOffer'].includes(body.action)) record(room)
         if(room.closed) {rooms.delete(room.id);return send(200,{closed:true})}
       }
+      requireThat(canView(room,user),'Room is closed or does not exist',404)
       if(membership(room,user.id))room.seen.set(user.id,Date.now())
       return send(200,project(room,user.id))
     } catch(error) {

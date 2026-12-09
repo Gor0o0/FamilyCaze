@@ -14,6 +14,8 @@ import { navItems } from '../data'
 import { GamePreviewPage } from './GamePreview'
 import {gameLabels,isTimed,type Game} from '../features/network-rooms/games'
 import {useRoomEntry} from '../features/spectator-alpha/SpectatorAlpha'
+import {RoomSetupDetails} from '../features/network-rooms/RoomSetupDetails'
+import {RoomCreationDialog} from '../features/network-rooms/RoomCreationDialog'
 import {pokerRules} from '../features/spectator-alpha/pokerRoom'
 import {roomApi,roomPath,useNetworkRooms,errorText,type RoomView} from '../features/network-rooms/client'
 type IconType = typeof Star
@@ -141,13 +143,13 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
   const [favorites, setFavorites] = useState(['Slots', 'Roulette', 'Mines'])
   const [active, setActive] = useState('Slots')
   const [promoIndex, setPromoIndex] = useState(0)
-  const [bet, setBet] = useState(100)
+
   const navigate = useNavigate()
   const promo = casinoPromoSlides[promoIndex]
   const previousPromo = casinoPromoSlides[(promoIndex + casinoPromoSlides.length - 1) % casinoPromoSlides.length]
   const nextPromo = casinoPromoSlides[(promoIndex + 1) % casinoPromoSlides.length]
   const changePromo = (direction: number) => setPromoIndex(index => (index + direction + casinoPromoSlides.length) % casinoPromoSlides.length)
-  const playPath = '/games/' + active.toLowerCase().replaceAll(' ', '-')
+  const playPath = '/rooms?create=1&game=' + active.toLowerCase().replaceAll(' ', '-')
   const shown = useMemo(() => games.filter((game, index) => (category === 'All Games' || (category === 'Favorites ♡' ? favorites.includes(game) : category === ['Slots','Cards','Table','Cards','Quick','Quick','Quick','Quick','Table'][index])) && game.toLowerCase().includes(search.toLowerCase())), [category, search, favorites])
   const toggle = (game: string) => setFavorites(items => items.includes(game) ? items.filter(item => item !== game) : [...items, game])
   function showCatalog(nextCategory: string) {
@@ -185,7 +187,7 @@ function CasinoPage({ openCatalog }: { openCatalog: () => void }) {
     </div>
     <aside className="casino-rail-reference">
       <Panel title={<>Your Favorites <Heart size={15}/></>} className="casino-favorites" action={<button className="panel-link" onClick={() => showCatalog('Favorites ♡')}>Manage</button>}><div className="favorite-shortcut-grid">{favorites.slice(0,3).map((game,index)=><button aria-label={`Select ${game} for Quick Play`} aria-pressed={active === game} onClick={() => setActive(game)} key={game}><Placeholder label={`${game} thumbnail placeholder`} className={`tint-${index}`}/></button>)}<button className="add-favorite" aria-label="Browse all games" onClick={() => showCatalog('All Games')}><Plus size={27}/></button></div></Panel>
-      <Panel title="Quick Play" className="quick-play-panel"><div className="quick-play-layout"><Placeholder className="quick-game-placeholder" label={`${active} image placeholder`}/><div className="quick-play-controls"><b>Bet:</b><div className="bet-control"><button aria-label="Decrease preview amount" onClick={() => setBet(Math.max(10,bet-50))}>−</button><strong><Coins size={16}/>{bet}</strong><button aria-label="Increase preview amount" onClick={() => setBet(bet+50)}>+</button></div><Action onClick={() => navigate(playPath)}>Play {active} <ChevronRight size={16}/></Action></div></div></Panel>
+      <Panel title="Quick Play" className="quick-play-panel"><div className="quick-play-layout"><Placeholder className="quick-game-placeholder" label={`${active} image placeholder`}/><div className="quick-play-controls"><Action onClick={() => navigate(playPath)}>Create {active} room <ChevronRight size={16}/></Action></div></div></Panel>
       <Panel title="Top Winners (This Week)" className="winners-panel"><ol aria-label="Weekly winners">{[['LuckyKing777','9,480,000'],['CherryFox','6,200,000'],['CasinoBot_04','4,880,000'],['WinMaster.exe','3,900,000'],['StarPlayer','3,420,000']].map(([name,value],index)=><li key={name}><span>{index < 3 ? <Crown size={17}/> : index+1}</span><b>{name}</b><strong><Coins size={16}/>{value}</strong></li>)}</ol><Link to="/leaderboard">View Full Leaderboard <ChevronRight size={14}/></Link></Panel>
     </aside>
       <div className="casino-promo-row">{[['Daily Wheel','/tasks'],['Daily Tasks','/tasks'],['Events','/events']].map(([title, route], index) => <PlaceholderBanner key={title} className={`casino-promo-tile promo-${index}`} button={title} onClick={() => location.href = route}/>)}</div>
@@ -447,29 +449,44 @@ function SettingsPage() {
 }
 
 function RoomsPage() {
-  const [params]=useSearchParams()
+  const [params,setParams]=useSearchParams()
   const initialTab=params.get('tab')==='mine'?'My Rooms':params.get('tab')==='invites'?'Invites':'Public Rooms'
   const [tab,setTab]=useState(initialTab)
   useEffect(()=>setTab(initialTab),[initialTab])
   const [search,setSearch]=useState('')
-  const [name,setName]=useState('Poker table')
-  const [game,setGame]=useState<Game>('poker')
-  const [filter,setFilter]=useState('all')
+  const requestedGame=params.get('game')
+  const validGame=requestedGame && Object.hasOwn(gameLabels,requestedGame)?requestedGame as Game:null
+  const openingCreate=params.get('create')==='1'
+  const [showCreate,setShowCreate]=useState(openingCreate)
+  const [name,setName]=useState((validGame?gameLabels[validGame]:'Poker')+' table')
+  const [game,setGame]=useState<Game>(validGame??'poker')
+  const [filter,setFilter]=useState<string>(validGame??'all')
+  useEffect(()=>{
+    if(!validGame)return
+    setGame(validGame);setName(gameLabels[validGame]+' table');setFilter(validGame)
+  },[validGame,openingCreate])
+  useEffect(()=>{if(openingCreate)setShowCreate(true)},[openingCreate,validGame])
   const [rule,setRule]=useState('holdem')
-  const [capacity,setCapacity]=useState(4)
+  const [visibility,setVisibility]=useState<'public'|'private'>('public')
+  const [seats,setSeats]=useState({poker:4,blackjack:4})
+  const capacity=game==='poker'||game==='blackjack'?seats[game]:game==='mahjong'?4:1
   const [failure,setFailure]=useState('')
   const [busy,setBusy]=useState(false)
   const navigate=useNavigate()
   const {directory,error,refresh}=useNetworkRooms()
   const {character}=useEquippedCharacter()
   const full=useRoomEntry().full
-  const rows=tab==='History'?directory?.history:tab==='Invites'?directory?.invites:directory?.rooms.filter(r=>tab!=='My Rooms'||r.joined)
+  function openCreate(){setFailure('');setShowCreate(true)}
+  function closeCreate(){
+    setFailure('');setShowCreate(false)
+    if(openingCreate){
+      const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true})
+    }
+  }
+  const rows=tab==='History'?directory?.history:tab==='Invites'?directory?.invites:directory?.rooms.filter(r=>tab==='My Rooms'?r.joined:r.visibility==='public')
   const visible=(rows??[]).filter(r=>(filter==='all'||r.game===filter) && (r.name+' '+gameLabels[r.game]+' '+(r.rule??'')).toLowerCase().includes(search.toLowerCase()))
   return <div className="reference-page rooms-reference-page"><div className="rooms-layout-reference"><div className="rooms-main-reference">
-    <div className="rooms-hero rooms-cover"><img src="/assets/gamepad-rooms.png" alt=""/><div><h2>Game Rooms</h2><p>Play together or watch a table.</p></div><Action onClick={()=>{
-      document.querySelector<HTMLButtonElement>('[data-compact-route="rooms"] .compact-sections button:nth-child(2)')?.click()
-      requestAnimationFrame(()=>document.getElementById('room-create-name')?.focus())
-    }}>Create Room <ChevronRight size={16}/></Action></div>
+    <div className="rooms-hero rooms-cover"><img src="/assets/gamepad-rooms.png" alt=""/><div><h2>Game Rooms</h2><p>Play together or watch a table.</p></div><Action onClick={openCreate}>Create Room <ChevronRight size={16}/></Action></div>
     <Tabs items={['Public Rooms','My Rooms','Invites','History']} value={tab} onChange={setTab}/>
     <div className="rooms-toolbar"><label className="search-control"><Search size={17}/><input aria-label="Search rooms" placeholder="Search room…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <select aria-label="Filter by game" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All games</option>{Object.entries(gameLabels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
@@ -479,25 +496,34 @@ function RoomsPage() {
         const live=directory?.rooms.find(r=>r.id===row.id)
         return <article key={row.id} className="room-list-row"><img className="room-game-art" src={'/assets/desktop-art/'+(row.game==='wheel-of-fortune'?'wheel':row.game)+'.jpg'} alt=""/>
           <div><b>{row.name}</b><small>{live?.host} · {gameLabels[row.game]} {row.rule && pokerRules[row.rule].short}</small></div>
-          <span><Users size={15}/>{live?isTimed(live.game)?live.players+' playing':live.players+' / '+live.capacity:'—'}</span><span className="room-public-pill">{live?.phase??'Closed'}</span>
+          <span><Users size={15}/>{live?isTimed(live.game)?live.players+' playing':live.players+' / '+live.capacity:'—'}</span><span className="room-public-pill">{live?(live.visibility==='private'?'Invite only · ':'')+live.phase:'Closed'}</span>
           <div className="room-entry-action">{live && <Link className="action-button gold" to={roomPath(row.id)}>{live.joined?'Open':'Visit'}</Link>}</div></article>
       })}
-      {!error&&!visible.length && <p className="collection-empty" role="status">{!directory?'Connecting…':tab==='Invites'?'No invitation links opened yet.':tab==='History'?'No visits yet.':'No matching rooms.'}</p>}
+      {!error&&!visible.length && <p className="collection-empty" role="status">{!directory?'Connecting…':tab==='Invites'?'No invitation links opened yet.':tab==='History'?'No visits yet.':!rows?.length?'No rooms yet. Create a room to start.':'No matching rooms.'}</p>}
     </div></Panel></div><aside className="rooms-rail-reference"><Panel title="Create Room" className="rooms-create-panel">
-      <form className="room-host-form" aria-label="Create game room" onSubmit={async e=>{
+      <div className="rooms-create-launcher"><p>Choose a game and set up your room.</p><Action onClick={openCreate}>Open room setup <ChevronRight size={16}/></Action></div>
+    </Panel><Panel title="Practice" className="rooms-info-panel"><Link className="action-button soft" to="/rooms/practice">Local practice</Link></Panel></aside></div>
+    {showCreate && <RoomCreationDialog game={game} busy={busy} disabled={busy||full||!directory||name.trim().length<2} onClose={closeCreate} onSubmit={async e=>{
         e.preventDefault()
-        if(busy || full)return
+        if(busy || full || !directory || name.trim().length<2)return
         setBusy(true);setFailure('')
-        try{const r=await roomApi<RoomView>('',{name,rule,capacity,game,character:character.id});await refresh();navigate(roomPath(r.id))}
+        try{const r=await roomApi<RoomView>('',{name,rule,capacity,game,visibility,character:character.id});await refresh();navigate(roomPath(r.id))}
         catch(err){setFailure(errorText(err))}finally{setBusy(false)}
       }}>
-        <label>Room name<input id="room-create-name" required minLength={2} maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
+        <RoomSetupDetails game={game}/>
+        <section className="poker-setup-seats create-room-fields" aria-label="Room options">
+        <label>Room name<input id="room-create-name" autoFocus required minLength={2} maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
         <label>Game<select aria-label="Room game" value={game} onChange={e=>{const next=e.target.value as Game;setGame(next);if(name===gameLabels[game]+' table')setName(gameLabels[next]+' table')}}>{Object.entries(gameLabels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+        <label>Visibility<select aria-label="Room visibility" value={visibility} onChange={e=>setVisibility(e.target.value==='private'?'private':'public')}>
+          <option value="public">Public</option><option value="private">Invite only</option>
+        </select></label>
+        {visibility==='private' && <p>Hidden from Public Rooms. Share the invitation link with people you want to let in.</p>}
         {game==='poker' && <label>Poker rules<select aria-label="Poker rules" value={rule} onChange={e=>setRule(e.target.value)}>{Object.entries(pokerRules).map(([id,r])=><option key={id} value={id}>{r.short}</option>)}</select></label>}
-        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setCapacity(Number(e.target.value))}>{[2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></label>}
-        <Action type="submit" disabled={busy||full||!directory||name.trim().length<2}>Create table <Plus size={15}/></Action>
-        {full && <p>Ten active sessions. Close one to create a table.</p>}{failure && <p role="alert">{failure}</p>}
-      </form></Panel><Panel title="Practice" className="rooms-info-panel"><Link className="action-button soft" to="/rooms/practice">Local practice</Link></Panel></aside></div></div>
+        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:[1,2,3,4,5,6]).map(n=><option key={n}>{n}</option>)}</select></label>}
+        {full && <p>Ten active sessions. Close one to create a table.</p>}{error && <p role="alert">{error}</p>}{failure && <p role="alert">{failure}</p>}
+        </section>
+      </RoomCreationDialog>}
+    </div>
 }
 
 function ReferencePage({ openCatalog, openDetails }: { openCatalog: () => void; openDetails: () => void }) {

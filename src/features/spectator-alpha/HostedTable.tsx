@@ -201,7 +201,7 @@ export function HostedTable({room, update}: {
     setResetPrompt(false)
     update(r=>r.id==='poker' && r.live && (matchOver(r) || (r.phase==='waiting' && !!r.pokerLedger)) ? {...r,phase:'waiting',poker:undefined,pokerLedger:undefined,ready:0,hand:0} : r)
   }
-  function close(){update(r => r.live && r.phase==='waiting' ? {...r,live:false,leaving:false} : r)}
+  function close(){update(r => r.live && r.phase!=='round' ? {...r,live:false,leaving:false} : r)}
 
   const ownCards=classicPoker ? <div className="poker-private" data-rule={poker.rule}>
     <span className="spect-stage-label">ТВОИ КАРТЫ</span><CommunityCardsForHand cards={poker.cards[0].map(displayPokerCard)}/>
@@ -254,7 +254,7 @@ export function HostedTable({room, update}: {
           <h2 id="host-table-stage" className="spect-tag spect-poker-phase" ref={stageHeading} tabIndex={-1}><game.Icon size={14}/>{title}</h2>
           <span className="spect-tag">{isBlackjack || isMahjong ? <><game.Icon size={14}/> {seatingPreview?'Макет · 5 мест':'Тренировка'}</> : <><Users size={14}/>{room.live ? occupied : 0} / {capacity} мест</>}</span>
         </div>
-        {phase==='closed' ? <div className="spect-finish"><game.Icon size={30}/><small>Демокомната больше не активна.</small><Link className="spect-secondary" to="/rooms">Вернуться к комнатам</Link></div> :
+        {phase==='closed' ? <div className="spect-finish"><game.Icon size={30}/><small>Локальная тренировка завершена.</small><Link className="spect-secondary" to="/rooms/practice">К тренировкам</Link></div> :
           isMahjong ? <MahjongFelt hand={room.mahjong} onDiscard={index=>mahjongAction(hand=>mahjongDiscard(hand,index))}/> :
           isBlackjack ? <BlackjackFelt preview={seatingPreview} hand={room.blackjack} portrait={character.portrait} name={character.name}/> :
           phase==='result' && poker?.result ? <PokerResult animate={priorPhase.current==='round'} underlay={tabletop} poker={{...poker,result:poker.result}} cards={visibleCards} players={players.map((p,i)=>({name:i===0 ? character.name : p.name,portrait:i===0 ? character.portrait : p.portrait,banner:victoryBanner(i===0 ? character.id : p.avatar)}))}/> :
@@ -294,6 +294,7 @@ export function HostedTable({room, update}: {
             room.id==='poker' ? 'Фишки переходят в следующую раздачу. Дилер меняется по кругу.' :
             'Перед следующим раундом гости снова отмечают готовность.'}</p>
           <button type="button" className="spect-primary" onClick={ended?restartMatch:returnToLobby}><ArrowLeft size={15}/> {ended?'Новая партия':'Вернуться в лобби'}</button>
+          <button type="button" className="spect-reset" onClick={close}><LogOut size={14}/> Закрыть стол</button>
         </div></section>
         {poker?.result && <section className="spect-panel"><h2>Распределение банка</h2><div className="spect-panel-body">
           <div className="holdem-payouts" aria-label="Распределение банка">
