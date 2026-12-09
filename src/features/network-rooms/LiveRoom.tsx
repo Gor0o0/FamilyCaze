@@ -44,7 +44,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const [reset,setReset]=useState(false)
   const [confirmClose,setConfirmClose]=useState(false)
   const {lines}=usePokerExpressions(character)
-  const reachedRiver=room?.phase==='round' && room.hand?.street===3 && room.seat>=0 && !room.hand.folded.includes(room.seat)
+  const reachedRiver=room?.phase==='round' && room.pokerTempo!=='runout' && room.pokerTempo!=='settling' && room.hand?.street===3 && room.seat>=0 && !room.hand.folded.includes(room.seat)
   const special=useGameSpecial(id+':'+room?.serial,reachedRiver?riverCue(character):null,pokerSpecialArt(character),!!reachedRiver)
   const played=useRef(0)
   useEffect(()=>{if(room?.phase==='round')played.current=room.serial},[room?.phase,room?.serial])
@@ -108,6 +108,11 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const own=room.seats[room.seat],active=table && room.phase==='round'
   const invite=room.visibility==='public'||owner&&room.inviteKey?new URL('/rooms/invite/'+id+(room.inviteKey?'/'+room.inviteKey:''),location.origin).href:null
   const positions=symmetricSeats[room.capacity]??[]
+  const botTurn=active && hand?.turn!=null ? room.seats[hand.turn]?.botLevel : undefined
+  const botAuto=room.pokerTempo==='autoplay' || room.pokerTempo==='paused'
+  const outOfChips=room.game==='poker' && own?.chips===0 && (room.phase==='result' || !hand?.ownCards.length)
+  const funded=room.game==='poker' && room.phase==='result'?room.seats.filter(s=>s && s.chips>0):[]
+  const botMoveLabels={fold:'Пас',check:'Чек',call:'Колл',bet:'Ставка',raise:'Рейз'} as const
   const dealtPlayers=hand?.players.map(player=>{
     const c=playableCharacters.find(c=>c.id===player?.character)??pokerBotCharacters.find(c=>c.id===player?.character)??playableCharacters[0]
     return {name:player?.name??'Open seat',portrait:c.portrait,banner:'/assets/poker-victory/'+(c.id==='goro-rey'?'velvetrose':c.id)+'.webp'}
@@ -119,6 +124,8 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           </>}</div>
           {room.seats.map((player,i)=>{
             const mine=i===room.seat, turn=hand?.turn===i
+            const botMove=player?.botLevel&&hand?.journal.slice().reverse().find(event=>'seat'in event && event.seat===i)
+            const cards=mine?hand?.ownCards:hand?.shownCards[i]
             const position=positions[(i-Math.max(0,room.seat)+room.capacity)%room.capacity]
             return <div key={i} className={'spect-seat spect-seat-'+position+(mine?' spect-own-character':'')} data-turn={turn} data-vacant={!player} data-folded={hand?.folded.includes(i)}>
               <span className="poker-seat-portrait">{player?<img className="spect-avatar" src={(playableCharacters.find(c=>c.id===player.character)??pokerBotCharacters.find(c=>c.id===player.character))?.portrait} alt=""/>:<Star size={15}/>}</span>
@@ -131,8 +138,10 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
                 </span>}
               </div>
               {player && room.messages.at(-1)?.sender===player.id && Date.now()-room.messages.at(-1)!.at<3200 && <div className="poker-bubble">{room.messages.at(-1)!.text}</div>}
-              {turn && <small className="poker-seat-turn">{mine?'Твой ход':'Ходит'}</small>}
-              {mine && !!hand?.ownCards.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">Твои карты</span><div className="spect-cards poker-pocket-deal" aria-label="Your private cards" key={room.serial}>{hand.ownCards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}
+              {turn && <small className="poker-seat-turn">{mine?'Твой ход':player?.botLevel?'Думает…':'Ходит'}</small>}
+              {player?.botLevel && active && botMove && 'seat' in botMove &&
+                <small className="poker-bot-last" key={botMove.id}>{botMoveLabels[botMove.kind]}{botMove.amount?' '+botMove.amount+' ф.':''}</small>}
+              {!!cards?.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">{mine?'Твои карты':'Открытые карты'}</span><div className="spect-cards poker-pocket-deal" aria-label={mine?'Your private cards':'Открытые карты: '+player?.name} key={room.serial}>{cards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}
             </div>
           })}
         </div>
@@ -152,12 +161,15 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
       <aside className="spect-side"><section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2><fieldset className="spect-panel-body" disabled={controlsPaused} style={{border:0,margin:0}}>
         {room.phase==='result' && hand && <><p role="status">Winner · {hand.winners.join(', ')}</p>{hand.result?.reason==='last-player' && <p>Остальные игроки сбросили карты. Последний игрок забрал банк без вскрытия.</p>}</>}
         {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{table && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10} onClick={()=>act('watch')}>Watch room</button></>}
-        {owner && table && !active && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':'Deal hand'}</button>}
+        {funded.length===1 && <p>Победитель всей партии: {funded[0]?.name}.</p>}
+        {outOfChips && <p>{funded.length===1?'У тебя закончились фишки. Партия завершена.':'У тебя закончились фишки. Можно остаться и смотреть, как доиграют остальные.'}</p>}
+        {owner && botAuto && !active && <button className="spect-secondary" onClick={()=>act('pauseBots',{value:room.pokerTempo==='autoplay'})}>{room.pokerTempo==='paused'?'Продолжить игру ботов':'Пауза между раздачами'}</button>}
+        {owner && table && !active && !botAuto && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':'Deal hand'}</button>}
         {table && room.role==='player' && !active && <button className="spect-primary" aria-pressed={own?.ready} onClick={()=>act('ready',{value:!own?.ready})}>{own?.ready?'Cancel ready':'Ready'}</button>}
         {spectator && table && <><p>{room.offered?'Seat offered · '+Math.max(0,Math.ceil((room.offered-Date.now())/1000))+' s':room.queued?'Queue #'+room.queued:'Spectator'}</p>
           {(room.offered || room.canSit) && <button className="spect-primary" onClick={()=>act('sit')}>Take seat</button>}
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
-        {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
+        {active && room.game==='poker' && <p role="status">{room.pokerTempo==='runout'?'Ставки завершены. Открываем карты.':room.pokerTempo==='settling'?'Ставки завершены. Подводим итог.':own?.leaving?'Leaving after this hand':legal?'Your turn':botTurn?(room.seats[hand!.turn!]?.name??'Бот')+' думает…':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
         {active && !offline && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
         {legal && hand && <PokerDecision hand={hand} seat={room.seat} stack={own?.chips??0} potLimit={room.rule==='omaha'} amount={amount} setAmount={setAmount} move={(kind,to)=>void act('move',{move:{kind,to}})}/>}
         {room.state && 'turn' in room.state && active && <p role="status">{room.state.turn===room.seat?'Your turn':'Turn · '+(room.seats[room.state.turn!]?.name??'')}</p>}

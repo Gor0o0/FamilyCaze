@@ -43,12 +43,26 @@ try{
   assert.equal(r.seats[1].botLevel,'expert')
   await button(page,'Deal hand').click()
   await page.getByLabel('Your private cards').waitFor()
-  for(let i=0;i<24;i++){
-    r=await (await page.request.get(path())).json()
-    if(r.phase==='result')break
-    assert.ok(r.hand.legal)
-    await page.getByRole('button',{name:/^(Check|Call \d+)$/}).click()
+  let sawBot=false
+  for(let i=0;i<35;i++){
+    const prompt=page.getByRole('button',{name:/^(Check|Call \d+)$/}).and(page.locator(':enabled'))
+    const done=page.getByText('1 completed hand',{exact:true})
+    if(await page.getByText(/думает…/).count())sawBot=true
+    await prompt.or(done).first().waitFor({timeout:26000})
+    if(await done.isVisible())break
+    const [reply]=await Promise.all([
+      page.waitForResponse(res=>res.url()===path() && res.request().method()==='POST' && res.request().postDataJSON().action==='move'),
+      prompt.click({timeout:26000}),
+    ])
+    assert.equal(reply.status(),200)
+    const update=await reply.json()
+    if(update.hand?.turn!=null && update.seats[update.hand.turn]?.botLevel){
+      await page.getByRole('status').filter({hasText:/думает…/}).waitFor()
+      sawBot=true
+    }
   }
+  r=await (await page.request.get(path())).json()
+  assert.ok(sawBot,'at least one visible bot decision beat')
   assert.equal(r.phase,'result')
   assert.equal(r.session.completed,1)
   await page.reload()

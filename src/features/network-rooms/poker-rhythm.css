@@ -28,3 +28,5 @@
 }
 @media(max-width:375px){.poker-seat-badges{gap:1px}.poker-rhythm-track li{padding:1px 3px}}
 @media(prefers-reduced-motion:reduce){.poker-rhythm-cards>span,.poker-pocket-deal>span,.poker-pot-signal,.poker-recent-action,.poker-seat-bet{animation:none}}
+
+.poker-bot-last{display:block;color:#ffdfae;font-size:10px;font-weight:700;line-height:1.2}

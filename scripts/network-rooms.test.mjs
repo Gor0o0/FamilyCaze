@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {roomMiddleware} from '../server/rooms.mjs'
+import {startHoldem,playHoldem} from '../src/features/spectator-alpha/holdem.ts'
 
 async function service(t, options, store){
   const api=roomMiddleware(store,options)
@@ -465,4 +466,97 @@ test('accepted all-in exposes only tabled hands after the remaining player acts'
   assert.deepEqual(after.hand.shownCards,[start.hand.ownCards,guestCards,[]])
   assert.equal(after.hand.result.scores[2],undefined)
   foldedCards.forEach(card=>assert.ok(!JSON.stringify(after).includes(JSON.stringify(card))))
+})
+
+test('paced poker exposes one bot action per beat and never advances the human turn',async t=>{
+  let time=100_000
+  const memory={rooms:new Map(),sessions:new Map()}
+  const people=await service(t,{now:()=>time,pokerPacing:true},{load:()=>memory,save(){}})
+  const host=await people()
+  const bots=Array.from({length:3},()=>({character:'velvet',level:'regular'}))
+  const c=await host.request('',{game:'poker',name:'Paced table',rule:'holdem',capacity:4,bots},201)
+  const path='/'+c.id
+  const hand=await host.request(path,{action:'start',revision:c.revision})
+  assert.equal(hand.hand.turn,3)
+  assert.equal(hand.turnDeadline,null)
+  await host.request(path) // arm
+  assert.equal(memory.rooms.get(c.id).hand.moves.length,0)
+  time+=600
+  assert.equal((await host.request(path)).hand.turn,3)
+  time+=2500
+  const human=await host.request(path)
+  assert.equal(human.hand.turn,0)
+  assert.equal(memory.rooms.get(c.id).hand.moves.length,1)
+  assert.equal(human.turnDeadline,time+45000)
+  const raised=await host.request(path,{action:'move',revision:human.revision,move:{kind:'raise',to:human.hand.legal.raise.max}})
+  assert.equal(raised.phase,'round')
+  assert.equal(raised.hand.turn,1)
+  assert.equal(memory.rooms.get(c.id).hand.moves.length,2)
+  await host.request(path) // arm the first bot's response
+  time+=3000
+  await host.request(path)
+  assert.equal(memory.rooms.get(c.id).hand.moves.length,3)
+  assert.equal((await host.request(path)).hand.turn,2)
+  assert.equal(memory.rooms.get(c.id).hand.moves.length,3)
+})
+
+test('paced all-in reveals each street and an eliminated owner can watch bots keep dealing',async t=>{
+  let time=200_000
+  const memory={rooms:new Map(),sessions:new Map()}
+  const people=await service(t,{now:()=>time,pokerPacing:true},{load:()=>memory,save(){}})
+  const [host,viewer]=await Promise.all([people(),people()])
+  const bots=Array.from({length:2},()=>({character:'velvet',level:'regular'}))
+  const c=await host.request('',{game:'poker',name:'Paced live finale',rule:'holdem',capacity:3,bots},201)
+  const path='/'+c.id
+  await viewer.request(path,{action:'watch'})
+  const start=await host.request(path)
+  await host.request(path,{action:'start',revision:start.revision})
+  const room=memory.rooms.get(c.id)
+  // Seed a legal three-way all-in where the bots split both pots and the host busts.
+  const cards='A♠ A♦ 2♥ A♥ A♣ 7♣ 4♣ 3♦ 5♠ 9♣ 6♥ J♦ Q♥ K♥'.split(' ')
+  let locked=startHoldem([10,300,300],0,cards,10)
+  locked=playHoldem(locked,0,{kind:'call'})
+  locked=playHoldem(locked,1,{kind:'raise',to:300})
+  locked=playHoldem(locked,2,{kind:'call'})
+  assert.deepEqual(locked.stacks,[0,305,305])
+  room.hand=locked
+  room.pokerReveal={street:0,at:time+1100}
+  const sizes=[0]
+  let view=await viewer.request(path)
+  for(const size of [3,4,5]){
+    assert.equal(view.phase,'round')
+    assert.equal(view.hand.result,null)
+    assert.equal(view.session.completed,0)
+    assert.deepEqual(view.hand.shownCards,locked.cards)
+    time+=1200
+    view=await viewer.request(path)
+    sizes.push(view.hand.board.length)
+    assert.equal(view.hand.board.length,size)
+  }
+  assert.deepEqual(sizes,[0,3,4,5])
+  time+=1200
+  const complete=await host.request(path)
+  assert.equal(complete.hand.result.reason,'showdown')
+  assert.equal(complete.pokerTempo,'autoplay')
+  assert.equal(complete.seats[0].chips,0)
+  assert.equal(complete.canStart,false)
+  await host.request(path,{action:'pauseBots',value:true})
+  time+=10000
+  assert.equal((await viewer.request(path)).serial,1)
+  await host.request(path,{action:'pauseBots',value:false})
+  await viewer.request(path) // arm auto-deal
+  time+=6600
+  const playing=await host.request(path)
+  assert.equal(playing.serial,2)
+  assert.equal(playing.phase,'round')
+  assert.deepEqual(playing.hand.ownCards,[])
+  assert.equal(playing.hand.legal,null)
+  assert.equal(playing.turnDeadline,null)
+  await viewer.request(path) // arm one bot decision
+  time+=3000
+  await viewer.request(path)
+  assert.equal(room.hand.moves.length,1)
+  await host.request(path,{action:'close'})
+  time+=10000
+  await viewer.request(path,undefined,404)
 })

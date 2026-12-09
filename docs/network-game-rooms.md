@@ -41,3 +41,7 @@ The alpha uses No-Limit Texas Hold’em and four-card Pot-Limit Omaha High. Omah
 Once betting is finished and at least two hands remain, the server runs out any remaining board and tables only the surviving hands. For non-all-in showdowns the app automatically tables all surviving hands (no separate muck choice). An uncontested pot does not reveal either hand. A spectator never receives cards folded or still concealed. If every opponent folds, the last player wins the hand without playing out the board. A bot estimates large calls using only its cards, public cards and chips, not the actual hidden cards.
 
 References: [Poker TDA, §§ 17–21, 34, 45, 49, 56, 60](https://www.pokertda.com/view-poker-tda-rules/) and [PokerStars Pot-Limit Omaha](https://www.pokerstars.com/poker/learn/lesson/plo-rules/).
+
+### Live poker tables with bots
+
+In online Hold’em and Omaha, each bot takes one visible turn. The server waits about 0.9–1.7 seconds before its action, and a larger call adds 0.45 seconds. With no more betting, an all-in runout opens the flop, turn and river on separate beats before the verdict. The server tracks the timing and protects folded cards; observers see the same sequence without affecting play. When the host has no chips left and at least two funded bots remain without other funded human players, the bots deal the next hand after a result pause. The host can pause between hands, restart a finished hand's match or close the room. Normal human turn deadlines do not run during a bot's decision or locked runout.

@@ -13,7 +13,7 @@ function requireThat(condition, message, status) {
   if (!condition) throw new RoomError(message, status)
 }
 const random = () => randomInt(2 ** 32) / 2 ** 32
-const running = room => room.game==='poker' ? Boolean(room.hand && !room.hand.result) : shared.includes(room.game) && !!room.state && !room.state.done
+const running = room => room.game==='poker' ? Boolean(room.hand && (!room.hand.result || room.pokerReveal)) : shared.includes(room.game) && !!room.state && !room.state.done
 const occupied = room => room.seats.filter(Boolean)
 const reactions = ['♥', '👏', '✨', '👍']
 const membership = (room, id) => room.members.has(id)
@@ -54,7 +54,7 @@ function remove(room, id) {
   room.queue = room.queue.filter(item => item !== id)
   if (room.offer?.id === id) room.offer = null
 }
-function settle(room) {
+function settle(room, at=Date.now()) {
   if(room.game!=='poker'){
     recordCompletedGame(room)
     settleDepartures(room,remove,requireThat)
@@ -72,20 +72,91 @@ function settle(room) {
     updateOffer(room)
     return
   }
-  while(running(room)){
+  // Legacy/test callers can still use synchronous play; live bot tables use the server clock.
+  while(!room.hand?.result && running(room)){
     const seat=room.hand.turn,id=room.seats[seat],bot=room.members.get(id)?.botLevel
+    if(room.pokerPaced && bot && !room.leaving.has(id))break
     if(!bot&&!room.leaving.has(id))break
-    const action=bot?holdemBotAction(room.hand,seat,bot,random):{kind:'fold'}
-    const next=playHoldem(room.hand,seat,action)
-    if(next===room.hand)throw new Error('Invalid automated poker action')
-    room.hand=next
+    playPokerBot(room,seat,bot)
   }
-  if (room.hand?.result) {
-    room.stacks = [...room.hand.stacks]
-    for (const id of [...room.leaving]) remove(room, id)
-    room.ready.clear()
-    updateOffer(room)
+  if(room.hand?.result){
+    if(room.pokerPaced){
+      room.pokerReveal??={street:room.hand.moves.at(-1)?.street??0,at:at+1100}
+    }else finalizePoker(room)
   }
+}
+function playPokerBot(room,seat,bot){
+  const next=playHoldem(room.hand,seat,bot?holdemBotAction(room.hand,seat,bot,random):{kind:'fold'})
+  if(next===room.hand)throw new Error('Invalid automated poker action')
+  room.hand=next
+}
+function finalizePoker(room){
+  room.stacks=[...room.hand.stacks]
+  for(const id of [...room.leaving])remove(room,id)
+  room.ready.clear()
+  updateOffer(room)
+}
+const fundedPokerSeats=room=>room.seats.flatMap((id,seat)=>id&&room.stacks[seat]>0?[seat]:[])
+function botFinale(room){
+  const owner=room.seats.indexOf(room.owner)
+  const funded=fundedPokerSeats(room)
+  return room.game==='poker' && room.pokerPaced && owner>=0 && room.stacks[owner]===0 &&
+    funded.length>=2 && funded.every(i=>room.members.get(room.seats[i])?.botLevel)
+}
+function dealPoker(room,at,pace){
+  room.dealer=nextDealer(room.stacks,room.dealer,room.hand?.bigSeat)
+  room.serial++
+  room.pokerClock=null
+  room.pokerReveal=null
+  room.pokerPaced=pace && fundedPokerSeats(room).some(i=>room.members.get(room.seats[i])?.botLevel)
+  room.dealt=[...room.seats]
+  room.dealtProfiles=room.dealt.map(who=>room.members.get(who)??null)
+  room.dealtNames=room.dealtProfiles.map(p=>p?.name)
+  room.hand=startHoldem(room.stacks,room.dealer,shufflePokerDeck(random),blindsFor(room.serial),room.rule)
+  settle(room,at)
+}
+function advancePoker(room,at,turnMs){
+  if(room.closed || room.game!=='poker' || !room.pokerPaced || !room.hand)return false
+  let advanced=false
+  if(room.pokerReveal){
+    if(at<room.pokerReveal.at)return false
+    if(room.pokerReveal.street<room.hand.street){
+      room.pokerReveal.street++
+      room.pokerReveal.at=at+1150
+    }else{
+      room.pokerReveal=null
+      finalizePoker(room)
+    }
+    advanced=true
+  }else if(!room.hand.result){
+    const seat=room.hand.turn,id=room.seats[seat],bot=room.members.get(id)?.botLevel
+    if(!bot)return false
+    const key='turn:'+room.serial+':'+room.hand.moves.length+':'+seat
+    if(room.pokerClock?.key!==key){
+      const large=legalHoldem(room.hand,seat)?.call>=room.hand.bigBlind*2
+      room.pokerClock={key,at:at+randomInt(900,1701)+(large?450:0)}
+      return true
+    }
+    if(at<room.pokerClock.at)return false
+    room.pokerClock=null
+    playPokerBot(room,seat,bot)
+    settle(room,at)
+    advanced=true
+  }else if(botFinale(room) && !room.pokerPaused && !room.offer){
+    const key='deal:'+room.serial
+    if(room.pokerClock?.key!==key){
+      room.pokerClock={key,at:at+6500}
+      return true
+    }
+    if(at<room.pokerClock.at)return false
+    dealPoker(room,at,true)
+    advanced=true
+  }
+  if(advanced){
+    room.revision++
+    resetTurnDeadline(room,at,turnMs)
+  }
+  return advanced
 }
 const humanTurn = room => {
   if(room.closed || !running(room))return null
@@ -117,7 +188,7 @@ function expireTurn(room, now, turnMs){
     }
     otherPlay(room,id,{...move,revision:room.revision},random,requireThat)
   }
-  settle(room)
+  settle(room,now)
   room.revision++
   resetTurnDeadline(room,now,turnMs)
   return true
@@ -132,28 +203,33 @@ function project(room, id) {
   const seat=room.seats.indexOf(id), hand=room.hand
   const playing=timed.includes(room.game)?clockRoster(room).playing:room.seats
   const dealt=hand && room.dealt[seat] === id
+  const reveal=room.pokerReveal
+  const visibleStreet=reveal?.street??hand?.street
+  const result=reveal?null:hand?.result
+  const tabled=hand?.result?.reason==='showdown' ? hand.result.scores : null
+  const roomScores=reveal?{...room,hand:{...hand,result:null,stacks:hand.opening.map((chips,i)=>chips-hand.paid[i])}}:room
   return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
     turnDeadline:room.turnDeadline??null,
     ...(room.owner===id&&room.inviteKey?{inviteKey:room.inviteKey}:{}),
+    ...(room.game==='poker'?{pokerTempo:reveal?(tabled?'runout':'settling'):botFinale(room)?(room.pokerPaused?'paused':'autoplay'):null}:{}),
     role: !membership(room,id) ? 'visitor' : id === room.owner ? 'owner' : playing.includes(id) ? 'player' : 'spectator',
     seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:!!room.members.get(who)?.botLevel||room.ready.has(who),
-      leaving:room.leaving.has(who), chips:running(room) && hand ? hand.stacks[i] : room.stacks[i]} : null),
-    session:sessionProgress(room),
+      leaving:room.leaving.has(who), chips:running(room) && hand ? roomScores.hand.stacks[i] : room.stacks[i]} : null),
+    session:sessionProgress(roomScores),
     watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.messages,
     queued:room.queue.indexOf(id)+1, offered:room.offer?.id === id ? room.offer.until : null,
-    canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer &&
+    canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer && !(botFinale(room)&&!room.pokerPaused) &&
       (room.game==='mahjong' ? occupied(room).length===4 : room.game==='blackjack' ? occupied(room).length>=1 : room.seats.filter((who,i)=>who && room.stacks[i]>0).length >= 2) &&
       room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || !!room.members.get(who)?.botLevel || room.ready.has(who)),
     state:room.state?{kind:room.game,...otherView(room,id)}:null,
-    hand: !hand ? null : { journal:recentPokerEvents(hand), players:room.dealtProfiles,
-      result:hand.result ? {reason:hand.result.reason,winners:hand.result.winners,won:hand.result.won,returned:hand.result.returned,
-        total:hand.result.total,pots:hand.result.pots,scores:hand.result.scores} : null,
+    hand: !hand ? null : { journal:recentPokerEvents(reveal?{...hand,street:visibleStreet}:hand), players:room.dealtProfiles,
+      result:result??null,
       // Only tabled hands are public. Folded cards never enter the room feed.
-      shownCards:hand.cards.map((cards,seat)=>hand.result?.reason==='showdown' && Object.hasOwn(hand.result.scores,seat) ? cards : []),
-      street:hand.street, board:hand.board.slice(0,communityCount[hand.street]),
+      shownCards:hand.cards.map((cards,seat)=>tabled && Object.hasOwn(tabled,seat) ? cards : []),
+      street:visibleStreet, board:hand.board.slice(0,communityCount[visibleStreet]),
       ownCards:dealt ? hand.cards[seat] : [], pot:livePot(hand), turn:hand.turn,
       folded:hand.folded, bets:hand.bets, button:hand.button, bigBlind:hand.bigBlind, smallSeat:hand.smallSeat, bigSeat:hand.bigSeat,
-      winners:hand.result ? hand.result.winners.map(i=>room.dealtNames[i]) : [],
+      winners:result ? result.winners.map(i=>room.dealtNames[i]) : [],
       legal:dealt ? legalHoldem(hand,seat) : null } }
 }
 function createRoom(body, user) {
@@ -187,7 +263,7 @@ function profile(user,body) {
   const character=['goro-rey','velvet','milo'].includes(body.character)?body.character:'goro-rey'
   return {name:user.name,character}
 }
-function mutate(room,user,body) {
+function mutate(room,user,body,at,pokerPacing) {
   const id=user.id, seat=room.seats.indexOf(id)
   updateOffer(room)
   if (body.action==='join' || body.action==='watch') {
@@ -215,13 +291,7 @@ function mutate(room,user,body) {
       requireThat(body.revision===room.revision && project(room,id).canStart,'Wait for ready players and resolve seat offers')
       requireThat(room.game==='poker' || shared.includes(room.game),'This game has no deal action')
       if(room.game!=='poker'){startTable(room,random);settle(room);break}
-      room.dealer=nextDealer(room.stacks,room.dealer,room.hand?.bigSeat)
-      room.serial++
-      room.dealt=[...room.seats]
-      room.dealtProfiles=room.dealt.map(who=>room.members.get(who)??null)
-      room.dealtNames=room.dealtProfiles.map(p=>p?.name)
-      room.hand=startHoldem(room.stacks,room.dealer,shufflePokerDeck(random),blindsFor(room.serial),room.rule)
-      settle(room)
+      dealPoker(room,at,pokerPacing)
       break
     case 'move': {
       requireThat(room.game==='poker' && seat>=0 && running(room) && room.hand.turn===seat && !room.leaving.has(id),'It is not your turn',403)
@@ -231,7 +301,7 @@ function mutate(room,user,body) {
       const next=playHoldem(room.hand,seat,move)
       requireThat(next!==room.hand,'Illegal move')
       room.hand=next
-      settle(room)
+      settle(room,at)
       break
     }
     case 'play':
@@ -259,9 +329,17 @@ function mutate(room,user,body) {
       requireThat(seat<0 && (!room.queue.length || room.offer?.id===id),'Wait for a seat offer')
       sit(room,id)
       break
+    case 'pauseBots':
+      requireThat(id===room.owner && botFinale(room) && !running(room) && room.hand?.result,'Bots can pause between hands')
+      room.pokerPaused=body.value===true
+      room.pokerClock=null
+      break
     case 'newMatch':
       requireThat(room.game==='poker' && id===room.owner && room.hand?.result && !running(room),'Finish the hand first')
       room.hand=null
+      room.pokerReveal=null
+      room.pokerClock=null
+      room.pokerPaused=false
       room.serial=0
       room.dealer=-1
       room.ready.clear()
@@ -280,13 +358,13 @@ function mutate(room,user,body) {
     case 'release':
       requireThat(seat>=0 && id!==room.owner,'Only a guest player can release their seat')
       room.releasing.add(id)
-      if(running(room)){room.leaving.add(id);settle(room)}
+      if(running(room)){room.leaving.add(id);settle(room,at)}
       else{remove(room,id);updateOffer(room)}
       break
     case 'leave':
       room.releasing.delete(id)
       requireThat(id!==room.owner,'Use Close room to end your table')
-      if (seat>=0 && running(room)) { room.leaving.add(id); settle(room) }
+      if (seat>=0 && running(room)) { room.leaving.add(id); settle(room,at) }
       else { remove(room,id); updateOffer(room) }
       break
     case 'close':
@@ -309,7 +387,7 @@ async function jsonBody(req) {
   requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
   return body
 }
-export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,secureCookies=false,accountIdentity}={}) {
+export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,pokerPacing=background,secureCookies=false,accountIdentity}={}) {
   let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
   function persist(){
     if(!store)return
@@ -319,7 +397,10 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
   function tick(){
     const at=now()
     let changed=false
-    for(const room of rooms.values())if(expireTurn(room,at,turnMs))changed=true
+    for(const room of rooms.values()){
+      const advanced=advancePoker(room,at,turnMs)
+      if(advanced || expireTurn(room,at,turnMs))changed=true
+    }
     if(changed)persist()
   }
   const clock=background?setInterval(()=>{
@@ -392,7 +473,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
         requireThat(canView(room,user),'Room is closed or does not exist',404)
         if(['join','watch'].includes(body.action) && !membership(room,user.id)) limit()
         const before=humanTurn(room)
-        mutate(room,user,body)
+        mutate(room,user,body,now(),pokerPacing)
         if(before!==humanTurn(room)||['start','move','play','newMatch'].includes(body.action))
           resetTurnDeadline(room,now(),turnMs)
         if(['join','watch','sit','acceptOffer'].includes(body.action)) record(room)

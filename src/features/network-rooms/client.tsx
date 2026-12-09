@@ -8,7 +8,7 @@ import type {Game,GameState} from './games'
 export type RoomRow={id:string; name:string; game:Game; rule:PokerRule|null; visibility:'public'|'private'; capacity:number; players:number; phase:'lobby'|'round'|'result'; joined:boolean; host:string; yourTurn:boolean}
 type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;chips:number;botLevel?:PokerBotLevel}
 export type RoomView=RoomRow & {
-  state:GameState|null;owner:string;inviteKey?:string;serial:number;revision:number;turnDeadline:number|null;serverNow:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
+  state:GameState|null;pokerTempo?:'runout'|'settling'|'autoplay'|'paused'|null;owner:string;inviteKey?:string;serial:number;revision:number;turnDeadline:number|null;serverNow:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
   session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
   hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];shownCards:string[][];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;smallSeat:number;bigSeat:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
 }
