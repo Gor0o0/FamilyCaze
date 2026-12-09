@@ -229,7 +229,7 @@ function FriendsPage() {
 }
 
 const mailItems = [
-  ['Daily Reward','Your daily reward is ready!','Today','Rewards'],['Event: Winter Festival','A new limited-time event has begun!','Today','System'],['Battle Pass Progress',"You've completed a new task!",'Yesterday','Rewards'],['Premium Rewards','Your Premium bonus has been delivered!','Nov 24','Rewards'],['Game Update v0.9.2','Patch notes and improvements.','Nov 23','System'],['Friend Request','StarPlayer wants to add you as a friend!','Nov 22','Invites'],['Compensation','Thank you for your patience!','Nov 21','System'],
+  ['Daily Reward','Your daily reward is ready!','Today','Rewards'],['Event: Winter Festival','A new limited-time event has begun!','Today','System'],['Room Invitation','VelvetRose invited you to a room!','Yesterday','Invites'],['Battle Pass Progress',"You've completed a new task!",'Yesterday','Rewards'],['Premium Rewards','Your Premium bonus has been delivered!','Nov 24','Rewards'],['Game Update v0.9.2','Patch notes and improvements.','Nov 23','System'],['Friend Request','StarPlayer wants to add you as a friend!','Nov 22','Invites'],['Compensation','Thank you for your patience!','Nov 21','System'],
 ]
 
 function MailboxPage({ openDetails }: { openDetails: () => void }) {
