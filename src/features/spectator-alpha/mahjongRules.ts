@@ -63,18 +63,18 @@ export function startMahjong(wall:readonly number[]):MahjongHand {
 function end(hand:MahjongHand,winner:number|null,winBy:MahjongHand['winBy']):MahjongHand {
   return {...hand,phase:'done',winner,winBy}
 }
-function drawTile(hand:MahjongHand,turn:number):MahjongHand {
+export function drawTile(hand:MahjongHand,turn:number):MahjongHand {
   const [tile,...wall]=hand.wall
   if(tile===undefined) return end(hand,null,null)
   return {...hand,turn,wall,hands:hand.hands.map((cards,i)=>i===turn?sort([...cards,tile]):cards),
     phase:'discard',drawnTile:tile,claimTile:null}
 }
-function toss(hand:MahjongHand,seat:number,index:number):MahjongHand {
+export function toss(hand:MahjongHand,seat:number,index:number):MahjongHand {
   const tile=hand.hands[seat][index]
   return {...hand,drawnTile:null,claimTile:tile,hands:hand.hands.map((tiles,i)=>i===seat?tiles.filter((_,at)=>at!==index):tiles),
     discards:hand.discards.map((tiles,i)=>i===seat?[...tiles,tile]:tiles)}
 }
-function canClaim(hand:MahjongHand,seat:number,tile:number){
+export function canClaim(hand:MahjongHand,seat:number,tile:number){
   return !hand.discards[seat].includes(tile) && mahjongComplete([...hand.hands[seat],tile])
 }
 function botDiscard(tiles:readonly number[]) {

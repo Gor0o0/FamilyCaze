@@ -5,7 +5,7 @@ import type { HoldemHand } from './holdem'
 import './poker-results.css'
 
 type Player = {name:string; portrait:string; banner:string}
-type FinishedPoker = HoldemHand & {result:NonNullable<HoldemHand['result']>}
+type FinishedPoker = Pick<HoldemHand,'cards'> & {result:NonNullable<HoldemHand['result']>}
 
 const face = (n:number) => ({11:'J',12:'Q',13:'K',14:'A'}[n] ?? String(n))
 function handDetail([category,a,b,c,d,e]:number[], includeKickers=false) {
@@ -29,8 +29,8 @@ function ResultCards({cards,label}:{cards:string[];label:string}) {
   })}</div>
 }
 
-export function PokerResult({poker,cards,players,animate,underlay}:{
-  poker:FinishedPoker;cards:string[];players:Player[];animate:boolean;underlay:ReactNode
+export function PokerResult({poker,cards,players,animate,underlay,privateHands=false}:{
+  poker:FinishedPoker;cards:string[];players:Player[];animate:boolean;underlay:ReactNode;privateHands?:boolean
 }) {
   const [beat,setBeat] = useState<'prelude'|'reveal'|'settled'>(()=>
     animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'prelude' : 'settled')
@@ -82,15 +82,15 @@ export function PokerResult({poker,cards,players,animate,underlay}:{
         <div className="poker-result-top">
           <div className="poker-result-combination">
             <small>{tied ? 'Равные комбинации' : 'Победная комбинация'}</small>
-            <strong>{showdown ? handNames[result.scores[first][0]] : 'Без вскрытия'}</strong>
-            <span>{showdown ? handDetail(result.scores[first],true) : 'Остался один игрок'}</span>
+            <strong>{showdown && privateHands ? 'Вскрытие' : showdown ? handNames[result.scores[first][0]] : 'Без вскрытия'}</strong>
+            <span>{showdown && privateHands ? result.total+' ф.' : showdown ? handDetail(result.scores[first],true) : 'Остался один игрок'}</span>
           </div>
       <section className="poker-result-board" aria-labelledby="poker-result-board-title">
         <h4 id="poker-result-board-title"><Spade size={15}/> Общие карты</h4>
         {cards.length>0 ? <ResultCards cards={cards} label="Общие карты"/> : <small>Не успели открыться</small>}
       </section>
     </div>
-    {showdown ? <section className="poker-result-showdown" aria-labelledby="poker-result-showdown-title">
+    {privateHands && showdown ? <section className="poker-result-showdown"><h4>Распределение банка</h4>{result.won.map((amount,i)=>amount>0 && <p key={i}>{players[i].name} +{amount}</p>)}</section> : showdown ? <section className="poker-result-showdown" aria-labelledby="poker-result-showdown-title">
       <h4 id="poker-result-showdown-title"><Club size={15}/> Вскрытие</h4>
       <ul aria-label="Вскрытые руки">
         {openSeats.map(i=>{

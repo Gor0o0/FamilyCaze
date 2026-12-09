@@ -1,4 +1,3 @@
-.character-profile-pic { display: block; object-fit: cover; object-position: center; }
 .reference-page.character-inventory .inventory-main-reference {
   grid-template-rows: minmax(32px,17%) auto minmax(0,1fr);
 }

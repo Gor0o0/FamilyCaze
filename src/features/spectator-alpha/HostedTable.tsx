@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Coins, Gem, LogOut, Play, Plus, Settings, Spade, Star, Users } from 'lucide-react'
+import { ArrowLeft, Check, Coins, Gem, LogOut, Play, Settings, Spade, Star, Users } from 'lucide-react'
 import { useEquippedCharacter } from '../characters/EquippedCharacter'
 import { RoomNav } from './RoomNav'
 import { PokerLines, pokerSpecialArt, riverCue, usePokerExpressions } from './PokerExpressions'
@@ -59,13 +59,13 @@ function tablePlayers(room:TableHost, guestSeats:number){
 
 const pokerSeatPositions:Record<number,number[]> = {2:[0,1],3:[0,1,4],4:[0,1,2,5],5:[0,1,4,2,5],6:[0,1,2,3,4,5]}
 
-const symmetricSeats:Record<number,number[]>={2:[0,3],3:[0,2,4],4:[0,2,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]}
+export const symmetricSeats:Record<number,number[]>={2:[0,3],3:[0,2,4],4:[0,2,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]}
 
 export function isHostedTable(id:string): id is TableHost['id'] {
   return Object.prototype.hasOwnProperty.call(hostedTableConfig,id)
 }
 
-function CommunityCards({cards,showSlots=false}: {cards:string[];showSlots?:boolean}) {
+export function CommunityCards({cards,showSlots=false}: {cards:string[];showSlots?:boolean}) {
   return <div className="spect-cards" aria-label="Общие карты">
     {cards.map(card=><span key={card} data-red={/[♥♦]/.test(card)}>{displayPokerCard(card)}</span>)}
     {showSlots && Array.from({length:5-cards.length},(_,i)=><i key={i} className="poker-card-slot" aria-hidden="true"/>)}
@@ -91,7 +91,7 @@ export function HostedTable({room, update}: {
 }) {
   const {character} = useEquippedCharacter()
   const [query]=useSearchParams()
-  const seatingPreview=room.id==='blackjack' && query.get('layout')==='seats'
+  const seatingPreview=false
   const [editing,setEditing] = useState(false)
   const [resetPrompt,setResetPrompt] = useState(false)
   const phase = room.live ? room.phase : 'closed'
@@ -148,8 +148,6 @@ export function HostedTable({room, update}: {
     ? 'Ждём хотя бы одного игрока.'
     : canStart(room) ? 'Все за столом готовы. Можно начинать.' : 'Гости за столом. Дождись их готовности.'
 
-  function addGuest(){update(r => r.live && r.phase==='waiting' && !r.pokerLedger && r.guests+botCount(r)+1<tableCapacity(r) ? {...r,guests:r.guests+1} : r)}
-  function ready(){update(r => r.live && r.phase==='waiting' ? {...r,ready:r.guests} : r)}
   function start(){
     reset()
     setResetPrompt(false)
@@ -199,11 +197,6 @@ export function HostedTable({room, update}: {
       : r)
     setEditing(false)
   }
-  function leave(){update(r => {
-    if (!r.live || !r.guests || r.leaving || (r.id==='poker' && (r.phase!=='waiting' || r.pokerLedger))) return r
-    if (r.phase==='round') return {...r,leaving:true}
-    return r.phase==='waiting' ? {...r,guests:r.guests-1,ready:Math.min(r.ready,r.guests-1)} : r
-  })}
   function restartMatch(){
     setResetPrompt(false)
     update(r=>r.id==='poker' && r.live && (matchOver(r) || (r.phase==='waiting' && !!r.pokerLedger)) ? {...r,phase:'waiting',poker:undefined,pokerLedger:undefined,ready:0,hand:0} : r)
@@ -232,7 +225,7 @@ export function HostedTable({room, update}: {
               const position = room.id==='poker' ? positions[i] : i
               const current=classicPoker ? poker.turn===i : inRound&&i===0
               const portrait=<span className="poker-seat-portrait">{seated ? <img className="spect-avatar" alt={ownCharacter ? character.name + ' at your seat' : ''} src={ownCharacter ? character.portrait : p.portrait}/> : <Star size={15}/>}</span>
-              const name=ownCharacter ? (symmetricTable?character.name:`Ты · ${character.name}`) : seated ? (symmetricTable?p.name.split(' · ')[0]:p.name) : 'Свободно'
+              const name=ownCharacter ? (symmetricTable?character.name:`Ты · ${character.name}`) : seated ? (symmetricTable?p.name:p.name) : 'Свободно'
               const stack=chips!==undefined && <small className="holdem-seat-chips">{isOut?'Выбыл':chips===0 && classicPoker?'Олл-ин':`${chips} ф.`}
                   {classicPoker && poker.button===i && <em title="Дилер">D</em>}
                   {classicPoker && poker.bets[i]>0 && <em title="В банке на этой улице">{poker.bets[i]}</em>}
@@ -253,7 +246,7 @@ export function HostedTable({room, update}: {
   )
 
   return <section className="spect-page" data-hosted-poker={room.id==='poker' ? room.instance : undefined} data-playable-room={room.live && room.id!=='poker' ? room.id:undefined} aria-labelledby="spect-title">
-    <header className="spect-titlebar"><div><game.Icon size={22}/><div><h1 id="spect-title">{room.name}</h1><p>{game.label}{rules && ' · '+rules.short} · Твоя локальная комната</p></div></div><b>ХОЗЯИН</b></header>
+    <header className="spect-titlebar"><div><game.Icon size={22}/><div><h1 id="spect-title">{room.name}</h1><p>{game.label}{rules && ' · '+rules.short} · Локальная тренировка</p></div></div><b>ХОЗЯИН</b></header>
     <RoomNav game={game.label} role="Хозяин" rule={rules}/>
     <div className="spect-grid"><div className="spect-room-view">
       <section className={`spect-stage spect-poker spect-table-${room.id}${classicPoker ? ' poker-classic'+(focusTable?' poker-focus-table':'')+(symmetricTable?' poker-symmetric-table':'') : isBlackjack ? ' bj-practice' : ''}`} aria-labelledby="host-table-stage" data-poker-seats={room.id==='poker' ? capacity : undefined}>
@@ -286,11 +279,7 @@ export function HostedTable({room, update}: {
             </>}
             <button className="spect-primary" type="button" disabled={!canStart(room)} onClick={start}><Play size={15}/> {room.hand ? 'Следующий раунд' : room.id==='poker' ? 'Начать партию' : 'Начать раунд'}</button>
           </div></section>
-          <section className="spect-panel"><h2>Пульт демо</h2><div className="spect-panel-body spect-tools">
-            <button type="button" className="spect-secondary" disabled={occupied>=capacity || !!room.pokerLedger} onClick={addGuest}><Plus size={14}/> Добавить демоигрока</button>
-            <button type="button" className="spect-secondary" disabled={room.ready>=room.guests || !!room.pokerLedger} onClick={ready}><Check size={14}/> Отметить гостей готовыми</button>
-            <button type="button" className="spect-secondary" disabled={!room.guests || !!room.pokerLedger} onClick={leave}>Демоигрок выходит</button>
-            {room.pokerLedger && <button type="button" className="spect-secondary" onClick={()=>setResetPrompt(true)}>Начать новую партию…</button>}
+          <section className="spect-panel"><h2>Локальная тренировка</h2><div className="spect-panel-body spect-tools">{room.pokerLedger && <button type="button" className="spect-secondary" onClick={()=>setResetPrompt(true)}>Начать новую партию…</button>}
             <button type="button" className="spect-reset" onClick={close}><LogOut size={14}/> Закрыть стол</button>
           </div></section>
           {resetPrompt && room.pokerLedger && <section className="spect-panel"><h2>Начать заново?</h2><div className="spect-panel-body">
@@ -318,6 +307,6 @@ export function HostedTable({room, update}: {
     </div></div>
     {editing && room.id==='poker' && phase==='waiting' && <PokerRoomSettings open editing name={room.name} initialSetup={room.pokerSetup} guests={room.guests}
       onClose={()=>setEditing(false)} onSave={saveSettings}/>}
-    <footer className="spect-foot"><span>Локальное демо · игроки и раунды симулируются</span><span>✦ Caze.exe Labs</span></footer>
+    <footer className="spect-foot"><span>Локальная тренировка</span><span>✦ Caze.exe Labs</span></footer>
   </section>
 }

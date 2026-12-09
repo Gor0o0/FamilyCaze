@@ -1,0 +1,219 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {roomMiddleware} from '../server/rooms.mjs'
+
+async function service(t){
+  const api=roomMiddleware()
+  const server=createServer((req,res)=>api(req,res,()=>res.writeHead(404).end()))
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>new Promise(resolve=>server.close(resolve)))
+  const base='http://127.0.0.1:'+server.address().port+'/api/game-rooms'
+  return async function participant(){
+    const identity=await fetch(base+'/identity',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
+    const cookie=identity.headers.get('set-cookie').split(';')[0]
+    const {id}=await identity.json()
+    return {id,async request(path='',body,expected=200){
+      const response=await fetch(base+path,{method:body?'POST':'GET',headers:{cookie,'content-type':'application/json'},body:body?JSON.stringify(body):undefined})
+      const result=await response.json()
+      assert.equal(response.status,expected,JSON.stringify(result))
+      return result
+    }}
+  }
+}
+for(const rule of ['holdem','omaha']){
+  test(rule+' live table, authoritative turns, private responses and real queue',async t=>{
+    const newPlayer=await service(t)
+    const [owner,guest,watcher]=await Promise.all([newPlayer(),newPlayer(),newPlayer()])
+    assert.deepEqual((await owner.request()).rooms,[])
+    const r=await owner.request('',{name:'Table',capacity:2,rule,game:'poker'},201)
+    const path='/'+r.id
+    const g=await guest.request(path,{action:'join'})
+    assert.equal(g.seats[g.seat].id,guest.id)
+    await watcher.request(path,{action:'watch'})
+    await owner.request(path,{action:'start',revision:r.revision},409)
+    await guest.request(path,{action:'ready',value:true})
+    let host=await owner.request(path)
+    host=await owner.request(path,{action:'start',revision:host.revision})
+    const other=await guest.request(path)
+    assert.equal(host.hand.ownCards.length,rule==='omaha'?4:2)
+    const privateCards=[...host.hand.ownCards,...other.hand.ownCards]
+    assert.equal(new Set(privateCards).size,privateCards.length)
+    await watcher.request(path,{action:'move',move:{kind:'fold'},revision:host.revision},403)
+    await guest.request(path,{action:'move',move:{kind:'fold'},revision:host.revision},403)
+    await owner.request(path,{action:'move',move:{kind:'check'},revision:host.revision},409)
+    await owner.request(path,{action:'move',move:{kind:'raise',to:1e6},revision:host.revision},409)
+    await watcher.request(path,{action:'queue'})
+    await watcher.request(path,{action:'sit'},409)
+    const observations=[]
+    while(host.phase==='round'){
+      host=await owner.request(path)
+      const their=await guest.request(path)
+      const viewer=await watcher.request(path)
+      for(const [view,hidden] of [[host,other.hand.ownCards],[their,host.hand.ownCards],[viewer,privateCards]]){
+        const serialized=JSON.stringify(view)
+        for(const card of hidden)assert.ok(!serialized.includes(JSON.stringify(card)))
+        assert.equal(view.hand.board.length,[0,3,4,5][view.hand.street])
+        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','ownCards','pot','turn','folded','bets','button','bigBlind','winners','legal'].sort())
+        observations.push({serialized,visible:view.hand.board})
+      }
+      const actor=host.hand.legal?owner:guest
+      const legal=host.hand.legal??their.hand.legal
+      const result=await actor.request(path,{action:'move',move:{kind:legal.check?'check':'call'},revision:host.revision})
+      if(result.phase==='result')host=result
+    }
+    for(const {serialized,visible} of observations)
+      for(const card of host.hand.board.filter(c=>!visible.includes(c)))assert.ok(!serialized.includes(JSON.stringify(card)))
+    assert.equal((await watcher.request(path)).offered,null)
+    await guest.request(path,{action:'leave'})
+    assert.ok((await watcher.request(path)).offered)
+    const replacement=await watcher.request(path,{action:'sit'})
+    assert.deepEqual(replacement.hand.ownCards,[])
+    await watcher.request(path,{action:'close'},409)
+    await owner.request(path,{action:'close'})
+    assert.deepEqual((await guest.request()).rooms,[])
+    assert.equal((await guest.request()).history[0].id,r.id)
+  })
+}
+test('participant limit includes owned and watched rooms, releases on close',async t=>{
+  const person=await service(t), owner=await person(), watcher=await person()
+  const create={name:'Table',capacity:2,rule:'holdem',game:'poker'}
+  const rooms=[]
+  for(let i=0;i<10;i++) {
+    const room=await owner.request('',create,201)
+    rooms.push(room.id)
+    await watcher.request('/'+room.id,{action:'watch'})
+  }
+  await owner.request('',create,409)
+  await watcher.request('',create,409)
+  await owner.request('/'+rooms[0],{action:'close'})
+  await watcher.request('',create,201)
+  assert.equal((await watcher.request()).rooms.filter(r=>r.joined).length,10)
+})
+
+for(const game of ['dice','slots','mines','wheel-of-fortune']){
+  test(game+' sole owner, shared results and real spectator',async t=>{
+    const person=await service(t),owner=await person(),viewer=await person()
+    let view=await owner.request('',{name:'Solo table',game},201)
+    const path='/'+view.id
+    await viewer.request(path,{action:'join'},409)
+    await viewer.request(path,{action:'watch'})
+    const play={action:'play',pick:'over',tile:7,revision:view.revision}
+    await viewer.request(path,play,403)
+    view=await owner.request(path,play)
+    assert.deepEqual((await viewer.request(path)).state,view.state)
+    if(game==='mines'){
+      assert.deepEqual(view.state.opened,[7])
+      assert.equal(view.state.hit,null)
+      assert.ok(!Object.hasOwn(view.state,'mines'))
+    }else assert.equal(view.state.history.length,1)
+    await viewer.request(path,{action:'sit'},409)
+    await owner.request(path,{action:'close'})
+    await viewer.request(path,undefined,404)
+  })
+}
+for(const game of ['blackjack','mahjong']){
+  test(game+' shared table, ready seats, complete human round and filtered hands',async t=>{
+    const person=await service(t)
+    const players=await Promise.all(Array.from({length:game==='mahjong'?4:3},person))
+    const viewer=await person(),owner=players[0]
+    let room=await owner.request('',{game,capacity:3,name:'Shared table'},201)
+    const path='/'+room.id
+    for(const p of players.slice(1)){
+      await p.request(path,{action:'join'})
+      await p.request(path,{action:'ready',value:true})
+    }
+    await viewer.request(path,{action:'watch'})
+    room=await owner.request(path)
+    room=await owner.request(path,{action:'start',revision:room.revision})
+    let turns=0
+    while(room.phase==='round'){
+      const visible=(await viewer.request(path)).state
+      const current=players[visible.turn]
+      const mine=(await current.request(path)).state
+      const body=game==='blackjack'?{kind:'stand'}:mine.claiming?{kind:'pass'}:{kind:'discard',index:0}
+      if(game==='blackjack'){
+        assert.deepEqual(visible.ownCards,[])
+        assert.equal(visible.dealer.length,1)
+        assert.ok(mine.ownCards.length>=2)
+        for(const card of mine.ownCards)assert.ok(!JSON.stringify(visible).includes(JSON.stringify(card)))
+      }else{
+        assert.deepEqual(visible.ownTiles,[])
+        assert.ok(mine.ownTiles.length>=13)
+        assert.ok(!('wall' in visible || 'hands' in visible))
+      }
+      await viewer.request(path,{action:'play',...body,revision:room.revision},403)
+      room=await current.request(path,{action:'play',...body,revision:room.revision})
+      assert.ok(++turns<200)
+    }
+    assert.equal(room.phase,'result')
+    if(game==='mahjong')assert.ok(turns>=80)
+    else assert.equal(room.state.outcomes.length,3)
+  })
+}
+for(const game of ['roulette','crash']){
+  test(game+' observe, register, cancel, boundary validation and server outcome',async t=>{
+    const person=await service(t),owner=await person(),watcher=await person()
+    t.mock.timers.enable({apis:['Date'],now:100000})
+    const room=await owner.request('',{game,name:'Clock table'},201),path='/'+room.id
+    await watcher.request(path,{action:'watch'})
+    let view=await watcher.request(path,{action:'play',kind:'register',round:2,pick:'red'})
+    assert.ok(view.state.next)
+    assert.equal(view.state.slot,null)
+    assert.equal(view.state.current,false)
+    await watcher.request(path,{action:'play',kind:'cancel',round:2})
+    await watcher.request(path,{action:'play',kind:'register',round:2,pick:'black'})
+    t.mock.timers.tick(game==='roulette'?18000:14000)
+    view=await watcher.request(path)
+    assert.ok(view.state.current)
+    assert.equal(view.state.round,2)
+    await watcher.request(path,{action:'play',kind:'register',round:2,pick:'red'},409)
+    if(game==='crash'){
+      const landed=await watcher.request(path,{action:'play',kind:'land',round:2})
+      assert.equal(landed.state.landing,1)
+      await watcher.request(path,{action:'play',kind:'land',round:2},409)
+    }
+    t.mock.timers.tick(game==='roulette'?12000:9000)
+    const a=(await owner.request(path)).state,b=(await watcher.request(path)).state
+    assert.equal(a.done,true)
+    assert.equal(a.slot,b.slot)
+    if(game==='roulette')assert.ok(Number.isInteger(a.slot)&&a.slot>=0&&a.slot<=36)
+    else assert.ok(a.crashed && a.multiplier===b.multiplier)
+  })
+}
+
+test('Poker seat offer expires after 15 seconds and goes to the next spectator',async t=>{
+  const people=await service(t)
+  const [host,guest,first,second]=await Promise.all([people(),people(),people(),people()])
+  const initial=Date.now()
+  t.mock.timers.enable({apis:['Date'],now:initial})
+  const room=await host.request('',{game:'poker',name:'Queue test',rule:'holdem',capacity:2},201)
+  const path='/'+room.id
+  await guest.request(path,{action:'join'})
+  await guest.request(path,{action:'ready',value:true})
+  const ready=await host.request(path)
+  await host.request(path,{action:'start',revision:ready.revision})
+  for (const viewer of [first,second]){
+    await viewer.request(path,{action:'watch'})
+    const queued=await viewer.request(path,{action:'queue'})
+    assert.equal(queued.offered,null)
+  }
+  await guest.request(path,{action:'leave'})
+  const live=await host.request(path)
+  assert.equal(live.phase,'round')
+  assert.equal(live.players,2)
+  assert.equal((await first.request(path)).offered,null)
+  await host.request(path,{action:'move',revision:live.revision,move:{kind:'call'}})
+  const offer=await first.request(path)
+  assert.equal(offer.phase,'result')
+  assert.equal(offer.offered,initial+15000)
+  assert.equal((await second.request(path)).offered,null)
+  t.mock.timers.tick(14999)
+  assert.equal((await first.request(path)).offered,initial+15000)
+  t.mock.timers.tick(1)
+  await first.request(path,{action:'sit'},409)
+  const next=await second.request(path)
+  assert.equal(next.offered,initial+30000)
+  assert.equal((await second.request(path,{action:'sit'})).role,'player')
+  assert.equal((await host.request(path)).role,'owner')
+})

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 100 100">
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0b5"/><stop offset=".48" stop-color="#c88a48"/><stop offset="1" stop-color="#a35942"/></linearGradient>
+  <path id="corner" d="M1 22V10L10 1h14v4h-9l-9 10v7z"/>
+ </defs>
+ <rect x="3" y="3" width="94" height="94" rx="8" fill="none" stroke="#321023" stroke-width="5"/>
+ <rect x="5" y="5" width="90" height="90" rx="6" fill="none" stroke="#8a3149" stroke-width="5"/>
+ <rect x="8" y="8" width="84" height="84" rx="4" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+ <g fill="url(#gold)" stroke="#4a142a" stroke-width=".8">
+  <use href="#corner"/><use href="#corner" transform="rotate(90 50 50)"/>
+  <use href="#corner" transform="rotate(180 50 50)"/><use href="#corner" transform="rotate(270 50 50)"/>
+  <path d="M45 3l5-3 5 3-5 5zM45 97l5-5 5 5-5 3z"/>
+ </g>
+ <path d="M47.8 3.3 50 1.7l2.2 1.6L50 5.5z" fill="#9c254b"/>
+</svg>

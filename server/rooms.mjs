@@ -1,0 +1,299 @@
+import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,tableTurn,settleDepartures,clockRoster} from './games.mjs'
+import { randomBytes, randomUUID, randomInt } from 'node:crypto'
+import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor } from '../src/features/spectator-alpha/holdem.ts'
+import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournal.ts'
+import { shufflePokerDeck, communityCount } from '../src/features/spectator-alpha/pokerDemo.ts'
+
+class RoomError extends Error {
+  constructor(message, status = 409) { super(message); this.status = status }
+}
+function requireThat(condition, message, status) {
+  if (!condition) throw new RoomError(message, status)
+}
+const random = () => randomInt(2 ** 32) / 2 ** 32
+const running = room => room.game==='poker' ? Boolean(room.hand && !room.hand.result) : shared.includes(room.game) && !!room.state && !room.state.done
+const occupied = room => room.seats.filter(Boolean)
+const reactions = ['♥', '👏', '✨', '👍']
+const membership = (room, id) => room.members.has(id)
+const canSeat = room => !running(room) && room.seats.includes(null)
+function phase(room) {
+  if(timed.includes(room.game))return clockRoster(room).phase
+  if(room.game==='mines' && room.state.opened.length && room.state.hit===null && room.state.opened.length<22)return 'round'
+  if(solos.includes(room.game))return room.state.round?'result':'lobby'
+  return running(room)?'round':room.hand||room.state?.done?'result':'lobby'
+}
+function updateOffer(room) {
+  if (room.offer && room.offer.until <= Date.now()) {
+    room.queue = room.queue.filter(id => id !== room.offer.id)
+    room.offer = null
+  }
+  if (!room.offer && room.queue.length && canSeat(room))
+    room.offer = { id: room.queue[0], until: Date.now() + 15000 }
+}
+function sit(room, id) {
+  const seat = room.seats.indexOf(null)
+  requireThat(canSeat(room), 'No open seat between rounds')
+  room.seats[seat] = id
+  room.stacks[seat] = startingChips
+  room.ready.delete(id)
+  room.queue = room.queue.filter(item => item !== id)
+  if (room.offer?.id === id) room.offer = null
+  updateOffer(room)
+}
+function remove(room, id) {
+  const seat = room.seats.indexOf(id)
+  if (seat >= 0) { room.seats[seat] = null; room.stacks[seat] = 0 }
+  if(room.releasing.has(id))room.releasing.delete(id)
+  else{room.members.delete(id);room.seen.delete(id)}
+  if(timed.includes(room.game))room.state.entries.delete(id)
+  room.ready.delete(id)
+  room.leaving.delete(id)
+  room.queue = room.queue.filter(item => item !== id)
+  if (room.offer?.id === id) room.offer = null
+}
+function settle(room) {
+  if(room.game!=='poker'){
+    settleDepartures(room,remove,requireThat)
+    updateOffer(room)
+    return
+  }
+  // Explicit departures fold on their turn. A disconnected browser keeps its seat.
+  while (running(room) && room.leaving.has(room.seats[room.hand.turn]))
+    room.hand = playHoldem(room.hand, room.hand.turn, { kind: 'fold' })
+  if (room.hand?.result) {
+    room.stacks = [...room.hand.stacks]
+    for (const id of [...room.leaving]) remove(room, id)
+    room.ready.clear()
+    updateOffer(room)
+  }
+}
+function summary(room, id) {
+  return { id: room.id, name: room.name, game:room.game, rule: room.rule, capacity: room.seats.length,
+    players: timed.includes(room.game)?clockRoster(room).playing.length:occupied(room).length, phase: phase(room), joined: membership(room,id),
+    host: room.members.get(room.owner)?.name, yourTurn: running(room) && room.seats[room.game==='poker'?room.hand.turn:tableTurn(room)] === id }
+}
+function project(room, id) {
+  updateOffer(room)
+  const seat=room.seats.indexOf(id), hand=room.hand
+  const playing=timed.includes(room.game)?clockRoster(room).playing:room.seats
+  const dealt=hand && room.dealt[seat] === id
+  return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
+    role: !membership(room,id) ? 'visitor' : id === room.owner ? 'owner' : playing.includes(id) ? 'player' : 'spectator',
+    seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:room.ready.has(who),
+      leaving:room.leaving.has(who), chips:running(room) && hand ? hand.stacks[i] : room.stacks[i]} : null),
+    watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.messages,
+    queued:room.queue.indexOf(id)+1, offered:room.offer?.id === id ? room.offer.until : null,
+    canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer &&
+      (room.game==='mahjong' ? occupied(room).length===4 : room.game==='blackjack' ? occupied(room).length>=1 : room.seats.filter((who,i)=>who && room.stacks[i]>0).length >= 2) &&
+      room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || room.ready.has(who)),
+    state:room.state?{kind:room.game,...otherView(room,id)}:null,
+    hand: !hand ? null : { journal:recentPokerEvents(hand), players:room.dealtProfiles,
+      result:hand.result ? {reason:hand.result.reason,winners:hand.result.winners,won:hand.result.won,returned:hand.result.returned,
+        total:hand.result.total,pots:hand.result.pots,scores:{}} : null,
+      street:hand.street, board:hand.board.slice(0,communityCount[hand.street]),
+      ownCards:dealt ? hand.cards[seat] : [], pot:livePot(hand), turn:hand.turn,
+      folded:hand.folded, bets:hand.bets, button:hand.button, bigBlind:hand.bigBlind,
+      winners:hand.result ? hand.result.winners.map(i=>room.dealtNames[i]) : [],
+      legal:dealt ? legalHoldem(hand,seat) : null } }
+}
+function createRoom(body, user) {
+  const {name,game}=body
+  requireThat(supported.includes(game),'Unknown game',400)
+  const capacity=game==='mahjong'?4:solos.includes(game)||timed.includes(game)?1:body.capacity
+  const rule=game==='poker'?body.rule:null
+  requireThat(typeof name==='string' && name.trim().length>=2 && name.trim().length<=32,'Choose a 2–32 character room name',400)
+  requireThat((game!=='poker'||['holdem','omaha'].includes(rule)) && Number.isInteger(capacity) && capacity>=(game==='poker'?2:1) && capacity<=6,'Invalid table settings',400)
+  const room={game,state:initGame(game),id:randomUUID(),name:name.trim(),owner:user.id,rule,seats:Array(capacity).fill(null),
+    stacks:Array(capacity).fill(0),members:new Map([[user.id,profile(user,body)]]),ready:new Set(),
+    leaving:new Set(),releasing:new Set(),seen:new Map(),queue:[],offer:null,hand:null,serial:0,revision:0,dealer:-1,reactions:[],messages:[]}
+  sit(room,user.id)
+  return room
+}
+function profile(user,body) {
+  const character=['goro-rey','velvet','milo'].includes(body.character)?body.character:'goro-rey'
+  return {name:user.name,character}
+}
+function mutate(room,user,body) {
+  const id=user.id, seat=room.seats.indexOf(id)
+  updateOffer(room)
+  if (body.action==='join' || body.action==='watch') {
+    if (membership(room,id)) return
+    if (body.action==='join') {
+      requireThat(canSeat(room) && !room.queue.length,'Seat unavailable. You can watch this room.')
+      sit(room,id)
+    }
+    room.members.set(id,profile(user,body))
+    return
+  }
+  requireThat(membership(room,id),'Join the room first',403)
+  switch (body.action) {
+    case 'ready':
+      requireThat(seat>=0 && id!==room.owner && !running(room),'Cannot change readiness')
+      if (body.value === true) room.ready.add(id)
+      else room.ready.delete(id)
+      break
+    case 'start':
+      requireThat(id===room.owner,'Only the owner can deal',403)
+      requireThat(body.revision===room.revision && project(room,id).canStart,'Wait for ready players and resolve seat offers')
+      requireThat(room.game==='poker' || shared.includes(room.game),'This game has no deal action')
+      if(room.game!=='poker'){startTable(room,random);settle(room);break}
+      room.dealer=nextDealer(room.stacks,room.dealer)
+      room.serial++
+      room.dealt=[...room.seats]
+      room.dealtProfiles=room.dealt.map(who=>room.members.get(who)??null)
+      room.dealtNames=room.dealtProfiles.map(p=>p?.name)
+      room.hand=startHoldem(room.stacks,room.dealer,shufflePokerDeck(random),blindsFor(room.serial),room.rule)
+      settle(room)
+      break
+    case 'move': {
+      requireThat(room.game==='poker' && seat>=0 && running(room) && room.hand.turn===seat && !room.leaving.has(id),'It is not your turn',403)
+      requireThat(body.revision===room.revision,'This move is out of date')
+      requireThat(['fold','check','call','raise'].includes(body.move?.kind),'Unknown move',400)
+      const move=body.move.kind==='raise'?{kind:'raise',to:body.move.to}:{kind:body.move.kind}
+      const next=playHoldem(room.hand,seat,move)
+      requireThat(next!==room.hand,'Illegal move')
+      room.hand=next
+      settle(room)
+      break
+    }
+    case 'play':
+      requireThat(room.game!=='poker','Choose a poker move')
+      otherPlay(room,id,body,random,requireThat)
+      if(shared.includes(room.game))settle(room)
+      if(timed.includes(room.game))return
+      break
+    case 'queue':
+      requireThat(room.game==='poker'||shared.includes(room.game),'There is no seat queue for this game')
+      requireThat(seat<0,'You already hold a seat')
+      if (!room.queue.includes(id)) room.queue.push(id)
+      updateOffer(room)
+      break
+    case 'cancel':
+      room.queue=room.queue.filter(who=>who!==id)
+      if(room.offer?.id===id) room.offer=null
+      updateOffer(room)
+      break
+    case 'sit':
+      requireThat(seat<0 && (!room.queue.length || room.offer?.id===id),'Wait for a seat offer')
+      sit(room,id)
+      break
+    case 'newMatch':
+      requireThat(room.game==='poker' && id===room.owner && room.hand?.result && !running(room),'Finish the hand first')
+      room.hand=null
+      room.serial=0
+      room.dealer=-1
+      room.ready.clear()
+      room.stacks=room.seats.map(who=>who?startingChips:0)
+      break
+    case 'message': {
+      const message=typeof body.text==='string'?body.text.trim():''
+      requireThat(message.length>0 && message.length<=200,'Messages must contain 1–200 characters',400)
+      room.messages=[...room.messages.slice(-29),{id:randomUUID(),sender:id,name:user.name,text:message,at:Date.now()}]
+      return
+    }
+    case 'react':
+      requireThat(reactions.includes(body.symbol),'Unknown reaction',400)
+      room.reactions=[...room.reactions.slice(-11),{id:randomUUID(),name:user.name,symbol:body.symbol}]
+      return
+    case 'release':
+      requireThat(seat>=0 && id!==room.owner,'Only a guest player can release their seat')
+      room.releasing.add(id)
+      if(running(room)){room.leaving.add(id);settle(room)}
+      else{remove(room,id);updateOffer(room)}
+      break
+    case 'leave':
+      room.releasing.delete(id)
+      requireThat(id!==room.owner,'Use Close room to end your table')
+      if (seat>=0 && running(room)) { room.leaving.add(id); settle(room) }
+      else { remove(room,id); updateOffer(room) }
+      break
+    case 'close':
+      requireThat(id===room.owner && !running(room),'Only the owner can close between hands')
+      room.closed=true
+      break
+    default: throw new RoomError('Unknown room action',400)
+  }
+  room.revision++
+}
+async function jsonBody(req) {
+  requireThat(req.headers['content-type']?.split(';')[0]==='application/json','Expected JSON',415)
+  let raw=''
+  for await (const chunk of req) {
+    raw+=chunk
+    requireThat(Buffer.byteLength(raw)<=8192,'Request too large',413)
+  }
+  let body
+  try { body=JSON.parse(raw) } catch { throw new RoomError('Invalid JSON',400) }
+  requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
+  return body
+}
+export function roomMiddleware(store) {
+  let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
+  return async (req,res,next)=>{
+    const path=req.url.split('?')[0]
+    if (!path.startsWith('/api/game-rooms')) return next()
+    const send=(status,value)=>{
+      if(store && req.method==='POST' && status<300){
+        try{store.save({rooms,sessions})}
+        catch(error){
+          ;({rooms,sessions}=store.load())
+          res.removeHeader('Set-Cookie')
+          throw error
+        }
+      }
+      res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie'})
+      res.end(JSON.stringify(value))
+    }
+    try {
+      const post=req.method==='POST'
+      requireThat(post || req.method==='GET','Unsupported method',405)
+      if (post && req.headers.origin) requireThat(new URL(req.headers.origin).host===req.headers.host,'Origin mismatch',403)
+      const token=(req.headers.cookie??'').match(/(?:^|; *)caze_participant=([a-f0-9]{64})(?:;|$)/)?.[1]
+      let user=sessions.get(token)
+      if(path==='/api/game-rooms/identity' && post) {
+        await jsonBody(req)
+        if (!user) {
+          const secret=randomBytes(32).toString('hex')
+          user={id:randomUUID(),name:'Player '+(sessions.size+1), history:new Map(), invites:new Map()}
+          sessions.set(secret,user)
+          res.setHeader('Set-Cookie','caze_participant='+secret+'; HttpOnly; SameSite=Strict; Path=/api/game-rooms; Max-Age=2592000')
+        }
+        return send(200,{id:user.id})
+      }
+      requireThat(user,'Reconnect to the room server',401)
+      const limit=()=>requireThat([...rooms.values()].filter(r=>membership(r,user.id)).length<10,'Ten active sessions already open')
+      const record=room=>{
+        user.history.delete(room.id)
+        user.history.set(room.id,{visitedAt:Date.now(),role:project(room,user.id).role,id:room.id,name:room.name,game:room.game,rule:room.rule})
+        if(user.history.size>100) user.history.delete(user.history.keys().next().value)
+      }
+      if(path==='/api/game-rooms') {
+        if(!post) return send(200,{invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
+        const body=await jsonBody(req)
+        limit()
+        const room=createRoom(body,user)
+        rooms.set(room.id,room); record(room)
+        return send(201,project(room,user.id))
+      }
+      const room=rooms.get(path.slice('/api/game-rooms/'.length))
+      requireThat(room,'Room is closed or does not exist',404)
+      if(post) {
+        const body=await jsonBody(req)
+        requireThat(!room.closed,'Room is closed',404)
+        if(['join','watch'].includes(body.action) && !membership(room,user.id)) limit()
+        if(body.action==='previewInvite') {
+          user.invites.set(room.id,{id:room.id,name:room.name,game:room.game,rule:room.rule})
+          return send(200,project(room,user.id))
+        }
+        mutate(room,user,body)
+        if(['join','watch'].includes(body.action)) record(room)
+        if(room.closed) {rooms.delete(room.id);return send(200,{closed:true})}
+      }
+      if(membership(room,user.id))room.seen.set(user.id,Date.now())
+      return send(200,project(room,user.id))
+    } catch(error) {
+      if(!(error instanceof RoomError)) console.error(error)
+      send(error.status??500,{error:error instanceof RoomError ? error.message : 'Room server error'})
+    }
+  }
+}

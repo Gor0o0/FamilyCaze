@@ -1,6 +1,6 @@
 import {createContext,useContext} from 'react'
-import type {DemoId} from './DemoSessions'
+import type {Game} from '../network-rooms/games'
 
-export type PlayableSession={id:DemoId;name:string;target:string;note:string}
+export type PlayableSession={id:Game;name:string;target:string;note:string;urgent?:boolean}
 export const PlayableSessionsContext=createContext<readonly PlayableSession[]>([])
 export const usePlayableSessions=()=>useContext(PlayableSessionsContext)

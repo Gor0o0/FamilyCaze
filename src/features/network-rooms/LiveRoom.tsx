@@ -1,0 +1,145 @@
+import {useEffect,useRef,useState} from 'react'
+import {Link,useNavigate,useParams} from 'react-router-dom'
+import {Coins,Spade,Star,Users} from 'lucide-react'
+import {playableCharacters,useEquippedCharacter} from '../characters/EquippedCharacter'
+import {RoomNav} from '../spectator-alpha/RoomNav'
+import {CommunityCards,symmetricSeats} from '../spectator-alpha/HostedTable'
+import {displayPokerCard,pokerStreets} from '../spectator-alpha/pokerDemo'
+import {pokerRules} from '../spectator-alpha/pokerRoom'
+import {errorText,roomApi,roomPath,useNetworkRooms,type RoomView} from './client'
+import {usePlayableSessions} from '../session-alpha/PlayableSessions'
+import {usePokerSessions} from '../spectator-alpha/PokerSessions'
+
+import {PokerResult} from '../spectator-alpha/PokerResult'
+import {PokerJournalEntries} from '../spectator-alpha/PokerJournal'
+import {PokerLines,usePokerExpressions,pokerSpecialArt,riverCue} from '../spectator-alpha/PokerExpressions'
+import {GameSpecial,useGameSpecial} from '../spectator-alpha/GameSpecial'
+import {GameBoard} from './GameBoard'
+import {gameLabels,isTable,isTimed} from './games'
+import './rooms.css'
+
+export function LiveRoomPage(){
+  const {id}=useParams()
+  return <LiveRoom key={id} id={id!}/>
+}
+function LiveRoom({id}:{id:string}){
+  const navigate=useNavigate()
+  const {character}=useEquippedCharacter()
+  const {refresh}=useNetworkRooms()
+  const sessions=usePlayableSessions().length+usePokerSessions().rooms.length
+  const [room,setRoom]=useState<RoomView|null>(null)
+  const [error,setError]=useState('')
+  const [offline,setOffline]=useState('')
+  const [copied,setCopied]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [amount,setAmount]=useState('')
+  const [message,setMessage]=useState('')
+  const [reset,setReset]=useState(false)
+  const {lines}=usePokerExpressions(character)
+  const reachedRiver=room?.phase==='round' && room.hand?.street===3 && room.seat>=0 && !room.hand.folded.includes(room.seat)
+  const special=useGameSpecial(id+':'+room?.serial,reachedRiver?riverCue(character):null,pokerSpecialArt(character),!!reachedRiver)
+  const played=useRef(0)
+  useEffect(()=>{if(room?.phase==='round')played.current=room.serial},[room?.phase,room?.serial])
+  const ticket=useRef(0)
+  const locked=useRef(false)
+  useEffect(()=>{
+    let active=true
+    let invite=location.pathname.startsWith('/rooms/invite/')
+    async function poll(){
+      if(locked.current)return
+      const seen=++ticket.current
+      try {
+        const view=await roomApi<RoomView>('/'+id,invite?{action:'previewInvite'}:undefined)
+        invite=false
+        if(active && seen===ticket.current){setRoom(view);setOffline('')}
+      }catch(e){if(active && seen===ticket.current){setOffline(errorText(e));setRoom(null)}}
+    }
+    void poll()
+    const timer=window.setInterval(poll,550)
+    return ()=>{active=false;clearInterval(timer);ticket.current++}
+  },[id])
+  const legal=room?.hand?.legal
+  useEffect(()=>setAmount(String(legal?.raise?.min??'')),[legal?.raise?.min,room?.revision])
+  async function act(action:string,extra:object={}){
+    if(locked.current || !room)return
+    locked.current=true
+    setBusy(true);setError('');ticket.current++
+    try{
+      const view=await roomApi<RoomView&{closed?:boolean}>('/'+id,{action,revision:room.revision,character:character.id,...extra})
+      await refresh()
+      if(view.closed || (action==='leave' && !(view.game==='mahjong' && view.phase==='round')) || action==='close')navigate('/rooms')
+      else {setRoom(view);if((action==='join'||action==='watch') && location.pathname!==roomPath(id))navigate(roomPath(id),{replace:true})}
+    }catch(e){setError(errorText(e))}finally{locked.current=false;setBusy(false)}
+  }
+  if(!room)return <section className="spect-page"><p role="status">{offline || 'Connecting to room…'}</p><Link to="/rooms">Game Rooms</Link></section>
+  const rule=room.rule?pokerRules[room.rule]:undefined, hand=room.hand
+  const game=gameLabels[room.game], table=isTable(room.game), timer=isTimed(room.game)
+  const spectator=room.role==='spectator', visitor=room.role==='visitor', owner=room.role==='owner'
+  const own=room.seats[room.seat],active=table && room.phase==='round'
+  const invite=new URL('/rooms/invite/'+id,location.origin).href
+  const positions=symmetricSeats[room.capacity]??[]
+  const dealtPlayers=hand?.players.map(player=>{
+    const c=playableCharacters.find(c=>c.id===player?.character)??playableCharacters[0]
+    return {name:player?.name??'Open seat',portrait:c.portrait,banner:'/assets/poker-victory/'+(c.id==='goro-rey'?'velvetrose':c.id)+'.webp'}
+  })??[]
+  const felt=room.game==='poker' && (
+        <div className="spect-table"><span className="poker-felt-brand"><Spade size={15}/> CAZE POKER CLUB</span>
+          <div className="spect-community"><span className="spect-stage-label">{hand?pokerStreets[hand.street]:'Lobby'}</span><CommunityCards cards={hand?.board??[]} showSlots/>
+            {hand && <span className="poker-felt-pot"><Coins size={14}/> Банк <b>{hand.pot}</b></span>}</div>
+          {room.seats.map((player,i)=>{
+            const mine=i===room.seat, turn=hand?.turn===i
+            const position=positions[(i-Math.max(0,room.seat)+room.capacity)%room.capacity]
+            return <div key={i} className={'spect-seat spect-seat-'+position+(mine?' spect-own-character':'')} data-turn={turn} data-vacant={!player}>
+              <span className="poker-seat-portrait">{player?<img className="spect-avatar" src={playableCharacters.find(c=>c.id===player.character)?.portrait} alt=""/>:<Star size={15}/>}</span>
+              <div className="poker-seat-meta"><b>{player?.name??'Open seat'}</b>{player && <small className="holdem-seat-chips">{player.chips} ф. {player.ready?'✓':''} {hand?.button===i?'D':''}</small>}</div>
+              {player && room.messages.at(-1)?.sender===player.id && Date.now()-room.messages.at(-1)!.at<3200 && <div className="poker-bubble">{room.messages.at(-1)!.text}</div>}
+              {turn && <small className="poker-seat-turn">{mine?'Твой ход':'Ходит'}</small>}
+              {mine && !!hand?.ownCards.length && <div className="poker-private" data-rule={room.rule??undefined}><span className="spect-stage-label">Твои карты</span><div className="spect-cards" aria-label="Your private cards">{hand.ownCards.map(c=><span data-red={/[♥♦]/.test(c)} key={c}>{displayPokerCard(c)}</span>)}</div></div>}
+            </div>
+          })}
+        </div>
+  )
+  return <section className="spect-page" data-hosted-poker={room.game==='poker'?id:undefined} data-playable-room={room.game} aria-labelledby="spect-title">
+    <header className="spect-titlebar"><div><Spade/><div><h1 id="spect-title">{room.name}</h1><p>{game} · {rule?.short} {room.host}</p></div></div><b>{room.role.toUpperCase()}</b></header>
+    <RoomNav game={game} rule={rule} role={room.role}/>
+    <div className="spect-grid"><div className="spect-room-view">
+      {room.game!=='poker'?<GameBoard room={room} busy={busy} play={body=>void act('play',body)}/>:<section className="spect-stage spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}>
+        <div className="spect-stage-top"><strong className="spect-tag">{hand?'Hand '+room.serial:'Lobby'}</strong><span className="spect-tag"><Users size={14}/>{room.players} / {room.capacity}</span></div>
+        {hand?.result?<PokerResult key={room.serial} animate={played.current===room.serial} privateHands poker={{result:hand.result,cards:[]}} cards={hand.board} players={dealtPlayers} underlay={felt}/>:felt}
+        {active && own && <PokerLines character={character} lines={lines} onSay={text=>void act('message',{text})}/>}
+        {special && <GameSpecial event={special}/>}
+      </section>}
+      <aside className="spect-side"><section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2><fieldset className="spect-panel-body" disabled={busy} style={{border:0,margin:0}}>
+        {room.phase==='result' && hand && <p role="status">Winner · {hand?.winners.join(', ')}</p>}
+        {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{table && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10} onClick={()=>act('watch')}>Watch room</button></>}
+        {owner && table && !active && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':'Deal hand'}</button>}
+        {table && room.role==='player' && !active && <button className="spect-primary" aria-pressed={own?.ready} onClick={()=>act('ready',{value:!own?.ready})}>{own?.ready?'Cancel ready':'Ready'}</button>}
+        {spectator && table && <><p>{room.offered?'Seat offered · '+Math.max(0,Math.ceil((room.offered-Date.now())/1000))+' s':room.queued?'Queue #'+room.queued:'Spectator'}</p>
+          {(room.offered || room.canSit) && <button className="spect-primary" onClick={()=>act('sit')}>Take seat</button>}
+          {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
+        {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
+        {legal && <><button className="spect-primary" onClick={()=>act('move',{move:{kind:legal.check?'check':'call'}})}>{legal.check?'Check':'Call '+legal.call}</button>
+          <button className="spect-secondary" onClick={()=>act('move',{move:{kind:'fold'}})}>Fold</button>
+          {legal.raise && <form className="holdem-wager" onSubmit={e=>{e.preventDefault();void act('move',{move:{kind:'raise',to:Number(amount)}})}}>
+            <label>Raise to<input type="number" value={amount} min={legal.raise.min} max={legal.raise.max} required onChange={e=>setAmount(e.target.value)}/></label>
+            <button className="spect-primary">Raise</button><button type="button" className="spect-secondary" onClick={()=>act('move',{move:{kind:'raise',to:legal.raise!.max}})}>Max · {legal.raise.max}</button></form>}</>}
+        {room.state && 'turn' in room.state && active && <p role="status">{room.state.turn===room.seat?'Your turn':'Turn · '+(room.seats[room.state.turn!]?.name??'')}</p>}
+        {own?.leaving && room.game==='mahjong' && <p>Finish your turns. Your seat will be released after this hand.</p>}
+        {owner && hand?.result && <>{reset ? <><p>Reset all stacks and blinds for a new match?</p><button className="spect-primary" onClick={()=>{setReset(false);void act('newMatch')}}>Reset match</button><button className="spect-secondary" onClick={()=>setReset(false)}>Cancel</button></>:<button className="spect-secondary" onClick={()=>setReset(true)}>New match…</button>}</>}
+        {timer && <p>Register to play the next round.</p>}
+        {error && <p role="alert">{error}</p>}
+      </fieldset></section>
+      {hand && <PokerJournalEntries events={hand.journal} round={room.serial} players={dealtPlayers} seat={room.seat}/>}
+      {!visitor && <section className="spect-panel"><h2><Users size={15}/> Table · {room.watchers} watching</h2><div className="spect-panel-body">
+        <label className="network-invite">Invitation link<input aria-label="Invitation link" readOnly value={invite} onFocus={e=>e.target.select()}/></label>
+        <button className="spect-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(invite);setCopied(true)}catch{setError('Select and copy the invitation link.')}}}>{copied?'Copied':'Copy link'}</button>
+        <div aria-label="Reactions">{['♥','👏','✨','👍'].map(symbol=><button key={symbol} disabled={busy} className="spect-secondary" onClick={()=>act('react',{symbol})}>{symbol}</button>)}</div>
+        <div aria-live="polite">{room.reactions.slice(-3).map(r=><span key={r.id}>{r.name} {r.symbol} </span>)}</div>
+        <details><summary>Room chat</summary><ol>{room.messages.slice(-10).map(m=><li key={m.id}><b>{m.name}</b> {m.text}</li>)}</ol>
+          <form onSubmit={e=>{e.preventDefault();if(message.trim()){void act('message',{text:message});setMessage('')}}}><label>Message<input value={message} maxLength={200} onChange={e=>setMessage(e.target.value)}/></label><button className="spect-secondary" disabled={busy||!message.trim()}>Send</button></form></details>
+        {table && room.role==='player' && <button className="spect-secondary" disabled={busy||own?.leaving} onClick={()=>act('release')}>{active?'Watch after hand':'Release seat and watch'}</button>}
+        {owner?<button className="spect-secondary" disabled={busy||active} onClick={()=>act('close')}>Close room</button>:<button className="spect-secondary" disabled={busy||own?.leaving} onClick={()=>act('leave')}>{active&&own?'Leave after hand':'Leave room'}</button>}
+      </div></section>}</aside>
+    </div></div>
+  </section>
+}

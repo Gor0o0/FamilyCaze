@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" fill="none">
+  <defs>
+    <linearGradient id="tint" x1="120" y1="50" x2="524" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AC5074" stop-opacity=".20"/>
+      <stop offset=".68" stop-color="#98456C" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#A45574" stop-opacity=".23"/>
+    </linearGradient>
+    <path id="spark" d="M-2-9h4v7h7v4H2v7h-4V2h-7v-4h7z"/>
+    <path id="diamond" d="M0-8 8 0 0 8-8 0z"/>
+    <g id="mat">
+      <rect x="-68" y="-68" width="136" height="136" rx="6" stroke-width="2"/>
+      <rect x="-55" y="-55" width="110" height="110" rx="2"/>
+      <path d="M-68-47h11v-10h10v-11m94 0v11h10v10h11m0 94H57v10H47v11m-94 0V57h-10V47h-11" stroke-width="2"/>
+    </g>
+  </defs>
+  <g stroke="url(#tint)">
+    <path d="M138 304h426m-355 17h333m-267 17h306m-206 17h132" opacity=".34"/>
+    <path d="M221 296H96m43-10h38m-65 19h41m355-128h68m-53-10h29" opacity=".39"/>
+    <g opacity=".43" transform="translate(392 202) rotate(15) scale(1.4)">
+      <use href="#mat"/>
+    </g>
+    <g opacity=".65" transform="translate(246 224) rotate(-17) scale(1.22)">
+      <use href="#mat"/>
+      <use href="#diamond" transform="translate(0 0) scale(2.4)"/>
+    </g>
+    <g transform="translate(342 252) rotate(-4) scale(1.46)">
+      <rect x="-62" y="-62" width="124" height="124" rx="2" fill="#F5D6E4" fill-opacity=".72"/>
+      <use href="#mat"/>
+      <path d="M0-33V33m-33-33h66M-15-15l30 30m0-30-30 30" opacity=".55"/>
+      <use href="#diamond" transform="scale(2.65)" stroke-width=".75"/>
+      <use href="#diamond" stroke-width="1.5"/>
+      <use href="#diamond" transform="translate(0 -61) scale(.5)" stroke-width="2"/>
+      <use href="#diamond" transform="translate(0 61) scale(.5)" stroke-width="2"/>
+    </g>
+    <use href="#diamond" transform="translate(489 262) scale(.88)"/>
+    <use href="#diamond" transform="translate(155 193) scale(.65)"/>
+    <use href="#diamond" transform="translate(458 116) scale(.65)"/>
+  </g>
+  <g fill="#B9678D" opacity=".27">
+    <use href="#spark" transform="translate(133 231) scale(.7)"/>
+    <use href="#spark" transform="translate(202 111)"/>
+    <use href="#spark" transform="translate(333 118) scale(.55)"/>
+    <use href="#spark" transform="translate(503 218) scale(1.2)"/>
+    <use href="#spark" transform="translate(543 281) scale(.55)"/>
+    <use href="#spark" transform="translate(473 322) scale(.65)"/>
+    <rect x="119" y="214" width="3" height="3"/><rect x="147" y="253" width="3" height="3"/>
+    <rect x="481" y="199" width="4" height="4"/><rect x="535" y="238" width="3" height="3"/>
+    <rect x="464" y="338" width="4" height="4"/><rect x="237" y="124" width="3" height="3"/>
+  </g>
+</svg>

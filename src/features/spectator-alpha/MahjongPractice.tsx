@@ -3,7 +3,7 @@ import {useEquippedCharacter} from '../characters/EquippedCharacter'
 import {mahjongComplete,tileFace,type MahjongHand} from './mahjongRules'
 import './mahjong-practice.css'
 
-const seats=['Ты','LotusFox','VelvetRose','BearDude']
+const seats=['Ты','Бот LotusFox','Бот VelvetRose','Бот BearDude']
 const avatars=['profileAvatar','lotusfox','velvetrose','beardude']
 function Tile({tile}:{tile:number}) {
   const {rank,mark}=tileFace(tile)

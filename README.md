@@ -1,23 +1,26 @@
-# Caze.exe frontend
+# Caze.exe
 
-React + TypeScript + Vite local alpha with a responsive XP-style shell and nine playable games.
+XP-style web game alpha with nine server-backed games, a separate local Practice mode, and cosmetic avatar frames.
 
 ## Run locally
 
+Use Node 24, then:
+
 ```sh
 npm ci
-npm run dev
+npm run build
+npm start
 ```
 
-Open the URL Vite prints. For a production check, run `npm run build` then `npm run preview`.
+Open http://127.0.0.1:4173. Use a second browser profile to join as a separate player. For development, `npm run dev` starts the app with an in-memory room service. See [network room setup](docs/network-game-rooms.md).
 
 ## Review route
 
 1. **Profile** (`/profile`): check the window styling and open **News & Updates → View All**. The news list and dialog are Hitsuga-K’s contribution from [PR #33](https://github.com/Gor0o0/FamilyCaze/pull/33) and his final [ViewAll commit](https://github.com/Gor0o0/FamilyCaze/commit/1c4fdf575323a9d635f3df2dc0227da08a355a00).
 2. **Casino** (`/casino`): browse the catalog of game previews and switch between Hitsuga-K’s [Events and Daily Tasks promotions](https://github.com/Gor0o0/FamilyCaze/commit/4260931a77df40d810228f0702e5bb863b140432).
-3. **Game Rooms** (`/rooms`): use **Create Room** for local Poker (Hold’em or Omaha), Blackjack, Mahjong, Dice, Slots, Mines, or Wheel of Fortune. Open Roulette or Crash from **Public Rooms**. **My Rooms** and **History** let you return. See the [game rules and limits](docs/playable-rooms.md).
+3. **Game Rooms** (`/rooms`): use **Create Room** to start a shared room. The catalog is empty until a player creates one. **My Rooms** and **History** let you return. Use **Practice** to play locally.
 4. Open at least two playable rooms, then press **Sessions**. On desktop, select a floating window; on a phone, use the vertical list. Open it again after visiting Profile: your sessions are still running.
-5. In **Inventory → Characters**, equip a portrait. Profile and your seat at a local Poker table both use the same choice. [Ordinary specials](docs/game-specials.md) appear on specific game events; Poker also has its own victory cut-in.
+5. In **Inventory → Characters**, equip a portrait. Profile and your seat at a Poker table both use the same choice. **Inventory → Frames** lets you preview, equip and remove a cosmetic frame.
 
 ## Screenshots
 
@@ -37,14 +40,13 @@ Screenshots from [T0.0.4](https://github.com/Gor0o0/FamilyCaze/tree/T0.0.4).
 
 [![Six active demo rooms arranged in floating XP-style windows](docs/screenshots/03-Sessions-desktop.webp)](docs/screenshots/03-Sessions-desktop.webp)
 
-## Scope of the demo
+## Scope of this alpha
 
-The nine playable games are local. Public rooms have scripted spectators and seat queues; Roulette and Crash use local shared timers. Character choice survives a browser reload; hosted Poker rooms resume in the same browser tab. Other room state lasts while the app stays open. No server, real multiplayer, account sync, real-money stakes, cash rewards or payments.
-
-Run the rules and event tests with Node 22.18+:
+All nine games use the room server. The local production launcher persists rooms in SQLite. This branch is tested locally and does not provide a public hosted service or account sync. Chips have no monetary value; there are no payments or cash rewards.
 
 ```sh
-node --test scripts/{poker-demo,blackjack,practice-games,game-specials}.test.mjs
+node --test scripts/*.test.mjs
+node scripts/network-rooms-restart.mjs
 ```
 
 The team tracks work on [ForSprint3](https://github.com/users/Gor0o0/projects/5). Branches named `T#.#.#` are Dot snapshots; `V#.#.#` are team versions.

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, Gem, Mail, Menu, Minus, Monitor, Plus, Square, Star, X } from 'lucide-react'
-import { SessionTaskbar, sessionRoomTitle } from '../features/session-alpha/DemoSessions'
+import { SessionTaskbar } from '../features/session-alpha/DemoSessions'
+import {useNetworkRooms} from '../features/network-rooms/client'
 import { InviteNotifications } from '../features/spectator-alpha/RoomInvites'
 import { navItems } from '../data'
 import './DesktopReference.css'
@@ -14,7 +15,7 @@ import './DesktopCollectionPages.css'
 import './DesktopProgressPages.css'
 
 const titles: Record<string, string> = {
-  '/rooms/alpha': 'Session Arcade',
+  '/rooms/practice': 'Local Practice',
   '/profile': 'Your Lucky Place on the Internet!', '/casino': 'Casino Lobby', '/rooms': 'Game Rooms', '/friends': 'Friends',
   '/mailbox': 'Mailbox', '/inventory': 'Inventory', '/shop': 'Shop', '/premium': 'Premium',
   '/battle-pass': 'Battle Pass', '/events': 'Events', '/tasks': 'Daily Rewards & Tasks',
@@ -68,6 +69,7 @@ export function WindowPanel({ title, children, className = '', action }: { title
 }
 
 export default function Shell() {
+  const {directory,error}=useNetworkRooms()
   const location = useLocation()
   const [openDisclosure, setOpenDisclosure] = useState<{ kind: 'navigation' | 'account' | 'notifications'; key: string } | null>(null)
   const active = openDisclosure?.key === location.key ? openDisclosure.kind : null
@@ -80,7 +82,7 @@ export default function Shell() {
   const sidebar = useRef<HTMLElement>(null)
   const account = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
-  const title = titles[location.pathname] ?? sessionRoomTitle(location.pathname) ?? (location.pathname.startsWith('/games/') ? location.pathname.split('/').pop()?.replaceAll('-', ' ') ?? 'Game' : 'Game Room')
+  const title = titles[location.pathname] ?? (location.pathname.startsWith('/games/') ? location.pathname.split('/').pop()?.replaceAll('-', ' ') ?? 'Game' : 'Game Room')
 
   useEffect(() => {
     if (!active) return
@@ -151,6 +153,6 @@ export default function Shell() {
       </aside>
       <main id="main-content" ref={main} tabIndex={-1} className="main-content"><Outlet/></main>
     </div>
-    <SessionTaskbar fallback={<footer className="statusbar"><div className="online-status"><i/> Online: 12,847 <span className="signal">▥</span></div><div className="breadcrumbs">Caze.exe <b>›</b> Game <b>›</b> Casino <b>›</b> <strong>{title}</strong></div><div className="server-status"><Monitor size={14}/><i/> Server: Online</div></footer>}/>
+    <SessionTaskbar fallback={<footer className="statusbar"><div className="online-status"><i/> Game Rooms · {directory?.rooms.length??'…'} <span className="signal">▥</span></div><div className="breadcrumbs">Caze.exe <b>›</b> Game <b>›</b> Casino <b>›</b> <strong>{title}</strong></div><div className="server-status"><Monitor size={14}/><i/> {error?'Server unavailable':directory?'Room server connected':'Connecting…'}</div></footer>}/>
   </div>
 }

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { holdemBotAction, playHoldem } from './holdem'
 import { finishHoldem, type TableHost } from './HostedTable'
-import { normalizePokerSetup, type PokerRoomSetup } from './pokerRoom'
+import {defaultPokerBot,defaultPokerSetup, normalizePokerSetup, type PokerRoomSetup } from './pokerRoom'
 import { loadPokerSessions, savePokerSessions } from './pokerRoomSave'
 
 export const sessionLimit=10
@@ -25,7 +25,12 @@ function PokerClock({room,update}:{room:TableHost;update:Update}) {
 }
 
 export function PokerSessionsProvider({children}:{children:ReactNode}) {
-  const [rooms,setRooms]=useState(loadPokerSessions)
+  const [rooms,setRooms]=useState(()=>loadPokerSessions().map(room=>{
+    if(!room.guests)return room
+    const setup=room.pokerSetup??defaultPokerSetup
+    const bots=[...setup.bots,...Array.from({length:room.guests},(_,i)=>defaultPokerBot(setup.bots.length+i))]
+    return {...room,guests:0,ready:0,pokerSetup:normalizePokerSetup({...setup,bots})}
+  }))
   const serial=useRef(Math.max(Date.now(),...rooms.map(room=>room.instance)))
   const update=useCallback<Update>((id,change)=>setRooms(previous=>{
     const current=previous.find(room=>room.instance===id)
