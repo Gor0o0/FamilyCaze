@@ -18,3 +18,13 @@ The session sheet records completed hands or rounds and scores. These are game p
 
 ## Bots
 In **Create Room**, Poker, Blackjack and Mahjong can reserve a seat for a bot with a chosen character and difficulty. Empty seats remain available to people. Bots act on the server, require no Ready click, and are explicitly marked in the roster. A bot uses only its own cards/tiles and public table information. Solo games and shared timed games do not have bot seats. To check the browser flow, run `node scripts/room-bots-ui.mjs` after building (same Chromium options as the room smoke test).
+
+### Multiplayer turn clock
+
+Poker, Blackjack and Mahjong give human players 45 seconds per decision. The
+clock is authoritative on the server, continues when all browsers disconnect,
+and is saved with the room. Returning with the same browser identity restores
+the same seat, private hand and remaining time; opening another browser is a
+new participant, not a way to reclaim that identity. On timeout, Poker checks
+if legal or folds, Blackjack stands, and Mahjong passes claims or discards a
+tile (the latest draw when present). A timeout does not remove a seat.

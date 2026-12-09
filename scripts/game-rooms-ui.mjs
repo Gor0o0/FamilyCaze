@@ -165,11 +165,19 @@ try {
     const [deal]=await Promise.all([host.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(room)),click(host,game==='mahjong'?'Deal tiles':'Deal hand')])
     assert.equal(deal.status(),200,await deal.text())
     if(game==='mahjong'){
-      await click(host,'Discard tile 1')
-      await guest.getByRole('button',{name:/Discard tile|Pass/}).first().waitFor()
-      await guest.waitForFunction(()=>document.querySelector('button[aria-label="Discard tile 1"]:not(:disabled)')||Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Pass'))
-      if(await button(guest,'Pass').isVisible())await click(guest,'Pass')
-      else await click(guest,'Discard tile 1')
+      const [discard]=await Promise.all([
+        host.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(room)),
+        click(host,'Discard tile 1'),
+      ])
+      assert.equal(discard.status(),200)
+      const next=await discard.json()
+      const actor=[host,guest,viewer,fourth][next.state.turn]
+      const move=next.state.claimTile!==null?'Pass':'Discard tile 1'
+      const [played]=await Promise.all([
+        actor.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(room)),
+        click(actor,move),
+      ])
+      assert.equal(played.status(),200,await played.text())
     }else{
       for(let n=0;n<5;n++){
         const v=await state(host,room)

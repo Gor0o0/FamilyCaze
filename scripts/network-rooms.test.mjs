@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {roomMiddleware} from '../server/rooms.mjs'
 
-async function service(t){
-  const api=roomMiddleware()
+async function service(t, options, store){
+  const api=roomMiddleware(store,options)
   const server=createServer((req,res)=>api(req,res,()=>res.writeHead(404).end()))
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
-  t.after(()=>new Promise(resolve=>server.close(resolve)))
+  t.after(()=>{api.stop();return new Promise(resolve=>server.close(resolve))})
   const base='http://127.0.0.1:'+server.address().port+'/api/game-rooms'
   return async function participant(){
     const identity=await fetch(base+'/identity',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
@@ -327,3 +327,109 @@ for(const [game,rule] of [['poker','holdem'],['poker','omaha'],['blackjack'],['m
     else assert.equal(view.session.scores.length,room.capacity)
   })
 }
+
+test('poker reconnect preserves identity and the deadline; stale moves cannot beat the clock',async t=>{
+  let time=100_000
+  const person=await service(t,{now:()=>time,turnMs:45_000})
+  const [owner,guest]=await Promise.all([person(),person()])
+  const initial=await owner.request('',{game:'poker',name:'Reconnect table',capacity:2,rule:'holdem',visibility:'private'},201)
+  const path='/'+initial.id
+  await guest.request(path,{action:'previewInvite',inviteKey:initial.inviteKey})
+  await guest.request(path,{action:'join'})
+  await guest.request(path,{action:'ready',value:true})
+  const lobby=await owner.request(path)
+  const hand=await owner.request(path,{action:'start',revision:lobby.revision})
+  assert.equal(hand.serverNow,time)
+  assert.equal(hand.turnDeadline,time+45_000)
+  const actor=hand.yourTurn?owner:guest
+  const peer=hand.yourTurn?guest:owner
+  const before=await actor.request(path)
+  assert.equal(before.hand.legal.check,false)
+  time+=12_000
+  await peer.request(path,{action:'message',text:'Waiting for reconnect'})
+  const returned=await actor.request(path)
+  assert.equal(returned.turnDeadline,before.turnDeadline)
+  assert.deepEqual(returned.hand.ownCards,before.hand.ownCards)
+  assert.equal(returned.yourTurn,true)
+  time=before.turnDeadline
+  await actor.request(path,{action:'move',revision:returned.revision,move:{kind:'call'}},403)
+  const expired=await peer.request(path)
+  assert.equal(expired.phase,'result')
+  assert.equal(expired.turnDeadline,null)
+  assert.equal(expired.hand.folded.includes(before.seat),true)
+  assert.equal(expired.session.completed,1)
+  await guest.request(path,{action:'ready',value:true})
+  const next=await owner.request(path)
+  const hand2=await owner.request(path,{action:'start',revision:next.revision})
+  assert.equal(hand2.serial,2)
+  assert.equal(hand2.turnDeadline,time+45_000)
+  const second=hand2.yourTurn?owner:guest
+  const secondView=await second.request(path)
+  time+=7000
+  const afterCall=await second.request(path,{action:'move',revision:secondView.revision,move:{kind:'call'}})
+  assert.equal(afterCall.turnDeadline,time+45_000)
+  const checking=afterCall.yourTurn?second:second===owner?guest:owner
+  const canCheck=await checking.request(path)
+  assert.equal(canCheck.hand.legal.check,true)
+  time=canCheck.turnDeadline
+  const afterCheck=await checking.request(path)
+  assert.equal(afterCheck.hand.street,1)
+  assert.equal(afterCheck.hand.folded.includes(canCheck.seat),false)
+})
+
+for(const game of ['blackjack','mahjong']){
+  test(game+' timeout makes a legal safe move and preserves the seat',async t=>{
+    let time=100_000
+    const person=await service(t,{now:()=>time,turnMs:45_000})
+    const owner=await person()
+    const seats=game==='mahjong'?4:2
+    const others=await Promise.all(Array.from({length:seats-1},()=>person()))
+    const initial=await owner.request('',{game,name:'Timeout table',capacity:seats},201)
+    const path='/'+initial.id
+    for(const guest of others){
+      await guest.request(path,{action:'join'})
+      await guest.request(path,{action:'ready',value:true})
+    }
+    let round=await owner.request(path)
+    for(let i=0;i<8&&round.phase!=='round';i++){
+      for(const guest of others)await guest.request(path,{action:'ready',value:true})
+      const lobby=await owner.request(path)
+      round=await owner.request(path,{action:'start',revision:lobby.revision})
+    }
+    assert.equal(round.phase,'round')
+    assert.equal(round.turnDeadline,time+45_000)
+    const client=[owner,...others][round.state.turn]
+    const before=await client.request(path)
+    time=round.turnDeadline
+    const after=await client.request(path)
+    assert.equal(after.revision,before.revision+1)
+    assert.equal(after.seats[before.seat].id,client.id)
+    if(game==='blackjack'){
+      assert.notEqual(after.state.turn,before.seat)
+      assert.deepEqual(after.state.ownCards,before.state.ownCards)
+    }else{
+      assert.equal(after.state.discards[before.seat].length,1)
+      assert.ok(before.state.ownTiles.includes(after.state.discards[before.seat][0]))
+      assert.equal(after.state.ownTiles.length,before.state.ownTiles.length-1)
+    }
+    assert.equal(after.turnDeadline,after.phase==='result'?null:time+45_000)
+  })
+}
+
+test('expired turns persist even without a single browser polling',async t=>{
+  let time=100_000
+  let snapshot={rooms:new Map(),sessions:new Map()}
+  const store={load:()=>structuredClone(snapshot),save:value=>{snapshot=structuredClone(value)}}
+  const person=await service(t,{now:()=>time,turnMs:45_000,background:true},store)
+  const [owner,guest]=await Promise.all([person(),person()])
+  const room=await owner.request('',{game:'poker',name:'Background clock',capacity:2,rule:'holdem'},201)
+  const path='/'+room.id
+  await guest.request(path,{action:'join'})
+  const ready=await guest.request(path,{action:'ready',value:true})
+  const hand=await owner.request(path,{action:'start',revision:ready.revision})
+  time=hand.turnDeadline
+  for(let i=0;i<30 && !snapshot.rooms.get(room.id).hand.result;i++)
+    await new Promise(resolve=>setTimeout(resolve,30))
+  assert.equal(snapshot.rooms.get(room.id).hand.result.reason,'last-player')
+  assert.equal(snapshot.rooms.get(room.id).turnDeadline,null)
+})

@@ -87,6 +87,41 @@ function settle(room) {
     updateOffer(room)
   }
 }
+const humanTurn = room => {
+  if(room.closed || !running(room))return null
+  const seat=room.game==='poker'?room.hand.turn:tableTurn(room)
+  const id=room.seats[seat]
+  return id&&!room.members.get(id)?.botLevel?id:null
+}
+function resetTurnDeadline(room, now, turnMs){
+  const next=humanTurn(room)?now+turnMs:null
+  if((room.turnDeadline??null)===next)return false
+  room.turnDeadline=next
+  return true
+}
+function expireTurn(room, now, turnMs){
+  const id=humanTurn(room)
+  if(!id || !Number.isFinite(room.turnDeadline))return resetTurnDeadline(room,now,turnMs)
+  if(now<room.turnDeadline)return false
+  if(room.game==='poker'){
+    const seat=room.hand.turn
+    const legal=legalHoldem(room.hand,seat)
+    const next=playHoldem(room.hand,seat,{kind:legal?.check?'check':'fold'})
+    if(next===room.hand)throw new Error('Invalid timed poker action')
+    room.hand=next
+  }else{
+    const seat=tableTurn(room)
+    const hand=room.state.hand
+    const move=room.game==='blackjack'?{kind:'stand'}:hand.phase==='claim'?{kind:'pass'}:{
+      kind:'discard',index:Math.max(0,hand.hands[seat].lastIndexOf(hand.drawnTile)),
+    }
+    otherPlay(room,id,{...move,revision:room.revision},random,requireThat)
+  }
+  settle(room)
+  room.revision++
+  resetTurnDeadline(room,now,turnMs)
+  return true
+}
 function summary(room, id) {
   return { id: room.id, name: room.name, game:room.game, rule: room.rule, visibility:room.visibility??'public', capacity: room.seats.length,
     players: timed.includes(room.game)?clockRoster(room).playing.length:occupied(room).length, phase: phase(room), joined: membership(room,id),
@@ -98,6 +133,7 @@ function project(room, id) {
   const playing=timed.includes(room.game)?clockRoster(room).playing:room.seats
   const dealt=hand && room.dealt[seat] === id
   return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
+    turnDeadline:room.turnDeadline??null,
     ...(room.owner===id&&room.inviteKey?{inviteKey:room.inviteKey}:{}),
     role: !membership(room,id) ? 'visitor' : id === room.owner ? 'owner' : playing.includes(id) ? 'player' : 'spectator',
     seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:!!room.members.get(who)?.botLevel||room.ready.has(who),
@@ -271,19 +307,29 @@ async function jsonBody(req) {
   requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
   return body
 }
-export function roomMiddleware(store) {
+export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false}={}) {
   let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
-  return async (req,res,next)=>{
+  function persist(){
+    if(!store)return
+    try{store.save({rooms,sessions})}
+    catch(error){;({rooms,sessions}=store.load());throw error}
+  }
+  function tick(){
+    const at=now()
+    let changed=false
+    for(const room of rooms.values())if(expireTurn(room,at,turnMs))changed=true
+    if(changed)persist()
+  }
+  const clock=background?setInterval(()=>{
+    try{tick()}catch(error){console.error(error)}
+  },250).unref():null
+  const middleware=async (req,res,next)=>{
     const path=req.url.split('?')[0]
     if (!path.startsWith('/api/game-rooms')) return next()
     const send=(status,value)=>{
-      if(store && req.method==='POST' && status<300){
-        try{store.save({rooms,sessions})}
-        catch(error){
-          ;({rooms,sessions}=store.load())
-          res.removeHeader('Set-Cookie')
-          throw error
-        }
+      if(req.method==='POST' && status<300){
+        try{persist()}
+        catch(error){res.removeHeader('Set-Cookie');throw error}
       }
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie'})
       res.end(JSON.stringify(value))
@@ -292,10 +338,13 @@ export function roomMiddleware(store) {
       const post=req.method==='POST'
       requireThat(post || req.method==='GET','Unsupported method',405)
       if (post && req.headers.origin) requireThat(new URL(req.headers.origin).host===req.headers.host,'Origin mismatch',403)
+      // Parse the body before taking the state snapshot. From tick through the
+      // response, there is no await where a deadline or another move can interleave.
+      const body=post?await jsonBody(req):null
+      tick()
       const token=(req.headers.cookie??'').match(/(?:^|; *)caze_participant=([a-f0-9]{64})(?:;|$)/)?.[1]
       let user=sessions.get(token)
       if(path==='/api/game-rooms/identity' && post) {
-        await jsonBody(req)
         if (!user) {
           const secret=randomBytes(32).toString('hex')
           user={id:randomUUID(),name:'Player '+(sessions.size+1), history:new Map(), invites:new Map()}
@@ -322,34 +371,37 @@ export function roomMiddleware(store) {
           offers.sort((a,b)=>a.until-b.until)
           return send(200,{serverNow:Date.now(),offers,invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].filter(r=>canView(r,user)).map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
         }
-        const body=await jsonBody(req)
         limit()
         const room=createRoom(body,user)
         rooms.set(room.id,room); record(room)
-        return send(201,project(room,user.id))
+        return send(201,{...project(room,user.id),serverNow:now()})
       }
       const room=rooms.get(path.slice('/api/game-rooms/'.length))
       requireThat(room,'Room is closed or does not exist',404)
       if(post) {
-        const body=await jsonBody(req)
         requireThat(!room.closed,'Room is closed',404)
         if(body.action==='previewInvite') {
           requireThat(canView(room,user)||(typeof room.inviteKey==='string' && body.inviteKey===room.inviteKey),'Room is closed or does not exist',404)
           user.invites.set(room.id,{id:room.id,name:room.name,game:room.game,rule:room.rule})
-          return send(200,project(room,user.id))
+          return send(200,{...project(room,user.id),serverNow:now()})
         }
         requireThat(canView(room,user),'Room is closed or does not exist',404)
         if(['join','watch'].includes(body.action) && !membership(room,user.id)) limit()
+        const before=humanTurn(room)
         mutate(room,user,body)
+        if(before!==humanTurn(room)||['start','move','play','newMatch'].includes(body.action))
+          resetTurnDeadline(room,now(),turnMs)
         if(['join','watch','sit','acceptOffer'].includes(body.action)) record(room)
         if(room.closed) {rooms.delete(room.id);return send(200,{closed:true})}
       }
       requireThat(canView(room,user),'Room is closed or does not exist',404)
       if(membership(room,user.id))room.seen.set(user.id,Date.now())
-      return send(200,project(room,user.id))
+      return send(200,{...project(room,user.id),serverNow:now()})
     } catch(error) {
       if(!(error instanceof RoomError)) console.error(error)
       send(error.status??500,{error:error instanceof RoomError ? error.message : 'Room server error'})
     }
   }
+  middleware.stop=()=>{if(clock)clearInterval(clock)}
+  return middleware
 }

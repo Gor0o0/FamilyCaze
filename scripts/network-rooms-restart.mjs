@@ -50,6 +50,8 @@ try {
     assert.equal(after[i].revision,before[i].revision)
     assert.deepEqual(after[i].hand.ownCards,before[i].hand.ownCards)
     assert.deepEqual(after[i].hand.board,before[i].hand.board)
+    assert.equal(after[i].turnDeadline,before[i].turnDeadline)
+    assert.ok(after[i].turnDeadline>after[i].serverNow)
   }
   assert.ok((await request('',a.cookie)).data.rooms.some(room=>room.id===create.id&&room.joined))
   console.log('PASS production server restart: room, identities, seats, current hand and private cards survive')

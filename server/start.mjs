@@ -9,7 +9,7 @@ import {openRoomStore} from './store.mjs'
 const dist=fileURLToPath(new URL('../dist/',import.meta.url))
 if(!existsSync(resolve(dist,'index.html')))throw new Error('Build the client with npm run build first')
 const store=openRoomStore()
-const api=roomMiddleware(store)
+const api=roomMiddleware(store,{background:true})
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.mp3':'audio/mpeg'}
 const server=createServer((req,res)=>api(req,res,async()=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return}
@@ -29,6 +29,6 @@ const server=createServer((req,res)=>api(req,res,async()=>{
 server.listen(Number(process.env.PORT??4173),'127.0.0.1',()=>{
   console.log('Game Rooms listening at http://127.0.0.1:'+server.address().port)
 })
-function stop(){server.close(()=>{store.close();process.exit(0)})}
+function stop(){api.stop();server.close(()=>{store.close();process.exit(0)})}
 process.once('SIGINT',stop)
 process.once('SIGTERM',stop)

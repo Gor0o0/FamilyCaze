@@ -122,6 +122,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           {(room.offered || room.canSit) && <button className="spect-primary" onClick={()=>act('sit')}>Take seat</button>}
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
         {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
+        {active && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
         {legal && <><button className="spect-primary" onClick={()=>act('move',{move:{kind:legal.check?'check':'call'}})}>{legal.check?'Check':'Call '+legal.call}</button>
           <button className="spect-secondary" onClick={()=>act('move',{move:{kind:'fold'}})}>Fold</button>
           {legal.raise && <form className="holdem-wager" onSubmit={e=>{e.preventDefault();void act('move',{move:{kind:'raise',to:Number(amount)}})}}>

@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import {preview} from 'vite'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core')
+const srv=await preview({preview:{host:'127.0.0.1',port:0},logLevel:'error'})
+const base='http://127.0.0.1:'+srv.httpServer.address().port
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']})
+const button=(page,name)=>page.getByRole('button',{name,exact:true})
+const errors=[]
+try{
+  const host=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'})
+  const guest=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  const a=await host.newPage(), b=await guest.newPage()
+  for(const p of [a,b]){p.setDefaultTimeout(8000);p.on('pageerror',err=>errors.push(String(err)))}
+  await a.goto(base+'/games/poker')
+  await a.getByRole('link',{name:'Create room',exact:true}).click()
+  const modal=a.getByRole('dialog',{name:/^Create Poker/})
+  await modal.getByLabel('Seats').selectOption('2')
+  await modal.getByLabel('Room visibility').selectOption('private')
+  await button(modal,'Create Poker room').click()
+  const invite=await a.getByLabel('Invitation link').inputValue()
+  await b.goto(invite)
+  await button(b,'Join as player').click()
+  await button(b,'Ready').click()
+  await button(a,'Deal hand').click()
+  await Promise.all([a,b].map(p=>p.getByLabel('Time left on turn').waitFor()))
+  const path=base+'/api/game-rooms/'+new URL(a.url()).pathname.split('/').pop()
+  const view=async page=>(await page.request.get(path)).json()
+  const va=await view(a),vb=await view(b)
+  assert.equal(va.turnDeadline,vb.turnDeadline)
+  assert.notDeepEqual(va.hand.ownCards,vb.hand.ownCards)
+  const [actor,other,before]=va.yourTurn?[a,b,va]:[b,a,vb]
+  await actor.context().setOffline(true)
+  await actor.getByLabel('Time left on turn').waitFor({state:'hidden'})
+  await new Promise(resolve=>setTimeout(resolve,2200))
+  await actor.context().setOffline(false)
+  await actor.getByLabel('Time left on turn').waitFor()
+  const resumed=await view(actor)
+  assert.equal(resumed.turnDeadline,before.turnDeadline)
+  assert.ok(resumed.serverNow>before.serverNow+2000)
+  assert.deepEqual(resumed.hand.ownCards,before.hand.ownCards)
+  assert.equal(resumed.seat,before.seat)
+  await actor.context().setOffline(true)
+  await other.getByText('1 completed hand',{exact:true}).waitFor({timeout:48_000})
+  assert.equal((await view(other)).hand.result.reason,'last-player')
+  await actor.context().setOffline(false)
+  await actor.getByText('1 completed hand',{exact:true}).waitFor()
+  await button(b,'Ready').click()
+  await button(a,'Deal hand').click()
+  await a.getByLabel('Time left on turn').waitFor()
+  let v=await view(a)
+  assert.equal(v.serial,2)
+  for(let i=0;i<20&&v.phase==='round';i++){
+    const player=v.yourTurn?a:b
+    await player.getByRole('button',{name:/^(Check|Call \d+)$/}).click()
+    v=await view(a)
+  }
+  assert.equal(v.session.completed,2)
+  assert.deepEqual(errors,[])
+  console.log('PASS desktop + mobile: invited, started, went offline, reconnected with intact cards/clock, expired while offline, then completed next hand')
+}finally{await browser.close();await srv.close()}
