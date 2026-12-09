@@ -34,7 +34,7 @@ export function CosmeticsShop({openDetails}:{openDetails:()=>void}){
   const [selected,setSelected]=useState(shopCatalog[0].id as string),[purchase,setPurchase]=useState<ShopItem|null>(null)
   const [notice,setNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const tray=useRef<HTMLDivElement>(null),modal=useRef<HTMLDialogElement>(null)
-  const items=shopCatalog.filter(item=>(filter==='All items'||filter===(item.kind==='frame'?'Frames':'Banners'))&&
+  const items=shopCatalog.filter(item=>(filter==='All items'||filter===(item.kind==='frame'?'Frames':'Banners')||(filter==='Owned'&&!!wallet?.owned.includes(item.id)))&&
     (item.name+' '+item.theme).toLowerCase().includes(search.trim().toLowerCase()))
   const item=items.find(product=>product.id===selected)??items[0]
   const owned=wallet?.owned.includes(item?.id)??false
@@ -68,14 +68,14 @@ export function CosmeticsShop({openDetails}:{openDetails:()=>void}){
           <div className="store-wallet"><Coins size={19}/><span>Game coins<strong>{wallet?formatCoins(wallet.coins):'—'}</strong></span></div>
         </header>
         <div className="store-tools">
-          <div className="page-tabs" role="group" aria-label="Shop categories">{['All items','Frames','Banners'].map(tab=>
+          <div className="page-tabs" role="group" aria-label="Shop categories">{['All items','Frames','Banners','Owned'].map(tab=>
             <button type="button" key={tab} aria-pressed={filter===tab} className={filter===tab?'selected':''} onClick={()=>{setFilter(tab);setNotice('')}}>{tab}</button>)}</div>
           <label className="search-control"><Search size={16}/><input type="search" aria-label="Search shop" placeholder="Search…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         </div>
         <section className="page-panel store-catalog"><Head><ShoppingBag size={16}/> Cosmetics catalog</Head>
           <div className="store-scroll" data-caze-scroll="">
             {items.length?<ProductGrid items={items} selected={item?.id??null} choose={choose} owned={wallet?.owned??[]}/>:
-              <div className="store-empty"><p>No cosmetics match your search.</p><button type="button" className="action-button soft" onClick={()=>setSearch('')}>Clear search</button></div>}
+              <div className="store-empty"><p>{filter==='Owned'&&!search?'Your purchases will appear here.':'No cosmetics match your search.'}</p>{search?<button type="button" className="action-button soft" onClick={()=>setSearch('')}>Clear search</button>:<button type="button" className="action-button soft" onClick={()=>setFilter('All items')}>Browse cosmetics</button>}</div>}
           </div>
           <footer className="store-foot"><span>Cosmetics only · virtual coins · no real payments</span><Link to="/inventory?tab=frames">Open inventory</Link></footer>
         </section>

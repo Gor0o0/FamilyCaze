@@ -1,6 +1,6 @@
 # Cosmetics shop (alpha)
 
-Shop sells three avatar frames and two About Me banners. The first balance is 12,580 virtual coins. These coins cannot be bought, transferred, redeemed or moved to Room stacks. Alpha purchases have fixed catalog prices, not random rewards.
+Shop sells three avatar frames and two About Me banners. The first balance is 1,000,000 virtual coins during the alpha, minus prior purchases. These coins cannot be bought, transferred, redeemed or moved to Room stacks. Alpha purchases have fixed catalog prices, not random rewards.
 
 Equip a frame or banner from Inventory. Frames decorate the current character without replacing it. Banners decorate the About Me panel. Three existing starter frames and existing characters are still available for free. Only owned items appear in this inventory.
 

@@ -9,6 +9,7 @@ import {openRoomStore} from './store.mjs'
 import {resolveDataStorage} from './data-mode.mjs'
 import {openAccounts,safeReturn} from './accounts.mjs'
 import {openShop} from './shop.mjs'
+import {openProgression} from './progression.mjs'
 
 const dist=fileURLToPath(new URL('../dist/',import.meta.url))
 if(!existsSync(resolve(dist,'index.html')))throw new Error('Build the client with npm run build first')
@@ -26,6 +27,7 @@ process.umask(0o077)
 const store=openRoomStore(storage.path)
 const accounts=(hosted||process.env.CAZE_ACCOUNTS==='true')?openAccounts(join(storage.path,'accounts'),{secure:hosted,temporary:storage.mode==='temporary'}):null
 const shop=accounts?openShop(storage.path,{identity:accounts.identity,secure:hosted}):null
+const progression=accounts?openProgression(storage.path,{identity:accounts.identity,secure:hosted}):null
 const api=roomMiddleware(store,{background:true,secureCookies:hosted,accountIdentity:accounts?.identity})
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.mp3':'audio/mpeg'}
 const server=createServer(async(req,res)=>{
@@ -47,7 +49,7 @@ const server=createServer(async(req,res)=>{
   }
   if(accounts){
     try{
-      if(await accounts.handle(req,res)||await shop.handle(req,res))return
+      if(await accounts.handle(req,res)||await shop.handle(req,res)||await progression.handle(req,res))return
       const pathname=new URL(req.url,'http://localhost').pathname
       const document=pathname==='/'||pathname.endsWith('.html')||!extname(pathname)
       if(!pathname.startsWith('/api/')&&document&&!accounts.identity(req)){
@@ -81,6 +83,6 @@ const server=createServer(async(req,res)=>{
 server.listen(Number(process.env.PORT??4173),host,()=>{
   console.log('Game Rooms listening at http://'+host+':'+server.address().port)
 })
-function stop(){api.stop();server.close(()=>{store.close();accounts?.close();shop?.close();process.exit(0)})}
+function stop(){api.stop();server.close(()=>{store.close();accounts?.close();shop?.close();progression?.close();process.exit(0)})}
 process.once('SIGINT',stop)
 process.once('SIGTERM',stop)

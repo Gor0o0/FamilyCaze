@@ -1,0 +1,31 @@
+.progress-page {min-height:0; height:100%; overflow:hidden}
+.progress-inner {height:100%; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:12px; padding:2px 6px 6px 2px}
+.progress-hero {color:#fff3dc; background:radial-gradient(ellipse at 82% 120%,#a73a63 1%,transparent 55%),linear-gradient(112deg,#44102e,#6d1438 65%,#431129); border:2px solid #9c3d66; box-shadow:inset 0 0 0 1px #e3948b38; border-radius:12px; padding:clamp(12px,2.4vw,27px); display:flex; align-items:center; justify-content:space-between; gap:12px}
+.progress-hero p {color:#fac98f; font-size:.72rem; font-weight:800; letter-spacing:.12em; margin:0}
+.progress-hero h1 {font-size:clamp(24px,4vw,46px); margin:4px 0}
+.progress-hero a,.progress-tasks a {text-decoration:none}
+.progress-panel {flex:none}
+.progress-panel .page-panel-head h2 {margin:0; font-size:inherit}
+.progress-tasks,.progress-rewards {list-style:none; margin:0; padding:10px; display:grid; gap:7px}
+.progress-tasks li {display:grid; grid-template-columns:34px minmax(0,1fr) max-content 98px; gap:12px; align-items:center; padding:8px; border:1px solid #dab0be; border-radius:8px; background:#fff4ea}
+.progress-tasks p {margin:3px 0 0; font-size:.8rem}
+.progress-tasks strong {color:#83314b; font-size:.86rem}
+.progress-task-icon {display:grid; place-items:center; width:34px; height:34px; background:#f7d8d1; border-radius:6px; color:#801d41; font-weight:800}
+.progress-done,.progress-locked,.progress-summary {display:flex; align-items:center; justify-content:center; gap:5px; font-size:.83rem; font-weight:700}
+.progress-done {color:#315f49}
+.progress-error {border:1px solid #b55a6e; padding:10px; border-radius:6px; background:#fff1df; color:#821e45}
+.progress-summary {justify-content:flex-start; margin:2px 0; padding:7px}
+.progress-meter {display:flex; align-items:center; gap:16px; padding:10px}
+.progress-meter > div {flex:1}
+.progress-meter progress {display:block; width:100%; height:12px; margin:4px 0; accent-color:#aa3664}
+.progress-rewards {grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.progress-rewards li {display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; border:1px solid #dab0be; border-radius:8px; padding:9px; background:#fff4ea}
+.progress-rewards li[data-claimed="true"] {background:#fff3d3; border-color:#d6a165}
+.progress-rewards small,.progress-locked {color:#67434e}
+.reward-medal {display:grid; place-items:center; width:54px; aspect-ratio:1; border:3px double #deae77; background:#6b1a3e; color:#ffd690; border-radius:50%; font-size:29px}
+@media (max-width:560px) {
+  .progress-hero {align-items:flex-start; flex-direction:column}
+  .progress-tasks li {grid-template-columns:29px minmax(0,1fr) max-content; column-gap:7px}
+  .progress-task-icon {width:29px;height:29px}
+  .progress-tasks li > :last-child {grid-column:2 / -1;justify-self:end}
+}

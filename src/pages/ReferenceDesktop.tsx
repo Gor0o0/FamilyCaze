@@ -1,10 +1,11 @@
+import { SettingsPage } from '../features/settings/SettingsPage'
 import {MAX_BLACKJACK_PLAYERS} from '../features/spectator-alpha/blackjack'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Archive, Award, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Clock3, Coins, Crown, Dice5, Gift, Gamepad2, Heart, Info, Mail, Music,
-  Plus, Search, Settings, Shield, SlidersHorizontal, Sparkles, Star, Store, Ticket,
+  Archive, Award, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  Clock3, Coins, Crown, Dice5, Gift, Gamepad2, Heart, Info, Mail,
+  Plus, Search, Settings, Shield, Sparkles, Star, Store, Ticket,
   Trophy, Users, Volume2, X,
 } from 'lucide-react'
 import { playableCharacters, useEquippedCharacter } from '../features/characters/EquippedCharacter'
@@ -13,6 +14,7 @@ import { FrameInventory, ProfilePortrait, ownedFrames } from '../features/profil
 import {BannerInventory,CosmeticsShop} from '../features/shop/Shop'
 import {useWallet} from '../features/shop/Wallet'
 import {findShopItem,formatCoins,shopCatalog} from '../features/shop/catalog'
+import { BattlePassPage, TasksPage } from '../features/progression/ProgressPages'
 import { navItems } from '../data'
 import { GamePreviewPage } from './GamePreview'
 import {gameLabels,isTimed,type Game} from '../features/network-rooms/games'
@@ -22,6 +24,7 @@ import {RoomCreationDialog} from '../features/network-rooms/RoomCreationDialog'
 import {pokerRules,type PokerBot} from '../features/spectator-alpha/pokerRoom'
 import {RoomBotsSetup} from '../features/network-rooms/RoomBotsSetup'
 import {roomApi,roomPath,useNetworkRooms,errorText,type RoomView} from '../features/network-rooms/client'
+import { getMessageFlags, mailboxFolders, messagesInFolder, readMailbox, writeMailbox, type MailboxFolder } from '../features/mailbox/mailbox'
 type IconType = typeof Star
 
 function Placeholder({ className = '', label = 'Image placeholder' }: { className?: string; label?: string }) {
@@ -233,62 +236,76 @@ function FriendsPage() {
   </aside></div></div>
 }
 
-const mailItems = [
-  ['Daily Reward','Your daily reward is ready!','Today','Rewards'],['Event: Winter Festival','A new limited-time event has begun!','Today','System'],['Battle Pass Progress',"You've completed a new task!",'Yesterday','Rewards'],['Premium Rewards','Your Premium bonus has been delivered!','Nov 24','Rewards'],['Game Update v0.9.2','Patch notes and improvements.','Nov 23','System'],['Friend Request','StarPlayer wants to add you as a friend!','Nov 22','Invites'],['Compensation','Thank you for your patience!','Nov 21','System'],
-]
-
 function MailboxPage({ openDetails }: { openDetails: () => void }) {
-  const [tab, setTab] = useState('Inbox (3)')
-  const [selected, setSelected] = useState(0)
+  const [folder, setFolder] = useState<MailboxFolder>('Inbox')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
-  const filtered = mailItems.filter(item => tab.startsWith('Inbox') || item[3] === tab)
+  const [mailbox, setMailbox] = useState(readMailbox)
+  const detail = useRef<HTMLDivElement>(null)
+  useEffect(() => writeMailbox(mailbox), [mailbox])
+
+  const unread = messagesInFolder(mailbox, 'Inbox').filter(item => !getMessageFlags(mailbox, item).read).length
+  const folderLabel = (item: MailboxFolder) => item === 'Inbox' ? `Inbox (${unread})` : item
+  const filtered = messagesInFolder(mailbox, folder)
   const messagesPerPage = 4
   const pageCount = Math.max(1, Math.ceil(filtered.length / messagesPerPage))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * messagesPerPage
   const pageMessages = filtered.slice(pageStart, pageStart + messagesPerPage)
-  const message = filtered[selected] ?? filtered[0]
-  const isDailyReward = message === mailItems[0]
-  const detail = useRef<HTMLDivElement>(null)
+  const message = pageMessages.find(item => item.id === selectedId) ?? pageMessages[0]
 
   function changePage(nextPage: number) {
-    const next = Math.min(pageCount, Math.max(1, nextPage))
-    setPage(next)
-    setSelected(Math.min((next - 1) * messagesPerPage, Math.max(0, filtered.length - 1)))
+    setPage(Math.min(pageCount, Math.max(1, nextPage)))
+    setSelectedId(null)
   }
 
-  function selectMessage(index: number) {
-    setSelected(index)
+  function selectMessage(item: typeof message) {
+    setSelectedId(item.id)
+    setMailbox(state => {
+      const flags = getMessageFlags(state, item)
+      return flags.read ? state : {...state, [item.id]: {...flags, read: true}}
+    })
     if (detail.current?.getClientRects().length) return
     openDetails()
     requestAnimationFrame(() => detail.current?.focus())
   }
+
+  function moveMessage() {
+    if (!message) return
+    const archived = folder !== 'Archive'
+    setMailbox(state => ({...state, [message.id]: {...getMessageFlags(state, message), archived}}))
+    // Removing the final message on a page lands on the previous page, not an empty one.
+    setPage(Math.min(currentPage, Math.max(1, Math.ceil((filtered.length - 1) / messagesPerPage))))
+    setSelectedId(null)
+    requestAnimationFrame(() => detail.current?.focus())
+  }
+
   return <div className="reference-page mailbox-reference-page"><div className="mailbox-window">
     <header className="mailbox-title"><span><Star size={20} fill="currentColor"/>Mailbox</span><WindowActions/></header>
-    <Tabs className="mailbox-tabs" items={['Inbox (3)','System','Rewards','Invites','Archive']} value={tab} onChange={value => {setTab(value);setSelected(0);setPage(1)}}/>
-    <div className="mailbox-workspace"><Panel title={<><Mail size={18}/>{tab}</>} className="mailbox-list-panel" action={<a className="detail-jump" href="#message-details">Message details</a>}>
+    <div className="page-tabs mailbox-tabs" role="group" aria-label="Mailbox folders">{mailboxFolders.map(item =>
+      <button key={item} type="button" className={folder === item ? 'selected' : ''} aria-pressed={folder === item} onClick={() => {setFolder(item);setSelectedId(null);setPage(1)}}>{folderLabel(item)}</button>
+    )}</div>
+    <div className="mailbox-workspace"><Panel title={<><Mail size={18}/>{folderLabel(folder)}</>} className="mailbox-list-panel" action={<a className="detail-jump" href="#message-details">Message details</a>}>
       <div data-caze-scroll="" className="mail-list-scroll">
-        {pageMessages.map((item,index)=>{
-          const messageIndex = pageStart + index
-          return <button className={`mail-list-row ${selected===messageIndex?'selected':''}`} key={item[0]} aria-pressed={selected === messageIndex} onClick={() => selectMessage(messageIndex)}>
-            <span className="mail-unread-dot"/><span className="mail-type-icon">{messageIndex%3===0?<Gift size={27}/>:messageIndex%3===1?<Volume2 size={26}/>:<Mail size={27}/>}</span><span className="mail-summary"><b>{item[0]}</b><small>{item[1]}</small></span><time>{item[2]}</time><Star size={21}/>
+        {pageMessages.map(item=>{
+          const isUnread = !getMessageFlags(mailbox, item).read
+          return <button type="button" className={`mail-list-row ${message?.id===item.id?'selected':''}`} key={item.id} aria-pressed={message?.id === item.id} aria-description={isUnread ? 'Unread message' : undefined} onClick={() => selectMessage(item)}>
+            <span className={isUnread ? 'mail-unread-dot' : undefined} aria-hidden="true"/><span className="mail-type-icon">{item.folder==='Rewards'?<Gift size={27}/>:item.folder==='System'?<Volume2 size={26}/>:<Mail size={27}/>}</span><span className="mail-summary"><b>{item.title}</b><small>{item.summary}</small></span><time>{item.date}</time><Star size={21}/>
           </button>
         })}
         {!filtered.length && <p className="collection-empty">No messages in this folder.</p>}
       </div>
       <div className="mail-pagination">
-        <button aria-label="Previous page" disabled={currentPage <= 1} onClick={() => changePage(currentPage - 1)}><ChevronLeft size={20}/></button>
-        <b>{currentPage} / {pageCount}</b>
-        <button aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => changePage(currentPage + 1)}><ChevronRight size={20}/></button>
+        <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => changePage(currentPage - 1)}><ChevronLeft size={20}/></button>
+        <b aria-live="polite">{currentPage} / {pageCount}</b>
+        <button type="button" aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => changePage(currentPage + 1)}><ChevronRight size={20}/></button>
       </div>
     </Panel>
-      <Panel title={<><Mail size={19}/>{message?.[0] ?? 'Message details'}</>} className="mailbox-detail-panel" id="message-details" action={message && <div className="mail-meta"><span>From: Caze.exe System</span><span>Date: {message[2]}, 09:00</span></div>}>
-        <div className="mail-detail-content" ref={detail} tabIndex={-1}>
-          {isDailyReward && <PlaceholderBanner className="mail-reward-banner"/>}
-          <p>{isDailyReward ? 'Hello, GoroSercapO!' : (message?.[1] ?? 'No message selected.')}</p>
-          {isDailyReward && <><p>Here is your daily reward for visiting Caze.exe today! Come back tomorrow to keep your streak and get even bigger rewards!</p>
-            <div className="mail-rewards">{[['Coins','×1,000'],['Gems','×50'],['XP','×500'],['Spin Ticket','×1']].map(([label,count],index)=><div className="mail-reward-card" key={label}><Placeholder className={`mail-reward-art tint-${index}`} label={`${label} reward placeholder`}/><b>{label}<small>{count}</small></b></div>)}</div></>}
-          {message && <div className="mail-detail-actions"><Action tone="dark"><Archive size={16}/>Archive</Action>{isDailyReward && <Action className="mail-claim"><Gift size={18}/>Claim Rewards</Action>}</div>}
+      <Panel title={<><Mail size={19}/>{message?.title ?? 'Message details'}</>} className="mailbox-detail-panel" id="message-details" action={message && <div className="mail-meta"><span>From: Caze.exe System</span><span>Date: {message.date}</span></div>}>
+        <div className="mail-detail-content" ref={detail} tabIndex={-1} data-caze-scroll="">
+          {message?.id === 'daily-reward' && <PlaceholderBanner className="mail-reward-banner"/>}
+          <p>{message?.summary ?? 'No message selected.'}</p>
+          {message && <div className="mail-detail-actions"><Action tone="dark" onClick={moveMessage}><Archive size={16}/>{folder === 'Archive' ? 'Restore' : 'Archive'}</Action>{message.id === 'daily-reward' && folder !== 'Archive' && <Link className="action-button gold mail-claim" to="/tasks"><Gift size={18}/>Open Daily Tasks</Link>}</div>}
         </div>
       </Panel></div>
   </div></div>
@@ -381,27 +398,6 @@ function PremiumPage() {
   </div><aside className="premium-rail-reference"><Panel title="Exclusive Rewards" className="premium-exclusive"><div className="premium-exclusive-grid">{[1,2,3].map(index=><Placeholder key={index} label="Exclusive reward image placeholder" className={`tint-${index}`}/>)}</div></Panel><Panel title="Monthly Premium Gift" className="premium-gift-panel"><Placeholder className="monthly-gift-art" label="Monthly gift image placeholder"/><p>Get a special gift every 30 days!</p></Panel><Panel title="Choose Your Plan" className="premium-plan-panel"><div className="plan-card"><h2>♛ Premium — 30 Days</h2><p>All Premium benefits for 30 days.</p><div><Action><Coins size={21}/>9,900</Action><span><CalendarDays size={23}/>30<br/>Days</span></div></div></Panel></aside></div></div>
 }
 
-const battleLevels = [21, 22, 23, 24, 25, 26, 27, 30]
-const levelRewards = ['1,000 Coins','×3','×10','Heart Effect','2,000 Coins','×1','×15','Mystery reward']
-const premiumRewards = ['Banner','200 Gems','Avatar','Frame','×5','Crown','Headphones','Character']
-
-function BattlePassPage() {
-  const [premium, setPremium] = useState(false)
-  const [claimed, setClaimed] = useState<number[]>([21,22,23,24])
-  return <div className="reference-page battle-reference-page"><div className="battle-layout-reference">
-    <Placeholder className="battle-hero-art" label="Battle Pass banner image placeholder"/>
-    <Panel title="Season 5: Velvet Gamble" className="battle-season-panel"><Placeholder className="battle-season-art" label="Season artwork placeholder"/><b>Season Duration: Nov 1 – Dec 1</b><span>Remaining: 24d 16h</span></Panel>
-    <div className="battle-progress-panel"><b className="battle-level-badge"><small>Lv.</small>24</b><div className="battle-xp"><b>Battle Pass XP</b><strong>2,400 / 3,000 XP</strong><Meter value={80} label="Battle Pass XP"/></div><Action onClick={() => setPremium(!premium)}>{premium ? 'Premium Pass Active' : 'Buy Premium Pass'}</Action></div>
-    <section data-caze-scroll="" className="battle-track-viewport" tabIndex={0} aria-label="Battle Pass reward track" aria-describedby="battle-scroll-hint"><p className="table-scroll-hint" id="battle-scroll-hint">Scroll sideways to see later levels.</p><div className="battle-reward-track">
-      <div className="track-level-head"><b>Level</b>{battleLevels.map((level, i) =><b className={level===24?'current':''} key={i}>Lv.{level}</b>)}</div>
-      <div className="track-reward-row free-row"><strong>Free</strong>{battleLevels.map((level, i) =><button key={i} className={claimed.includes(level)?'claimed':''} disabled={level>24} onClick={() => setClaimed(values => values.includes(level) ? values : [...values,level])}><Placeholder label={`Free reward level ${level}`} className="reward-art"/><b>{levelRewards[i%levelRewards.length]}</b>{claimed.includes(level)&&<Check size={14}/>}</button>)}</div>
-      <div className="track-reward-row premium-row"><strong>Premium</strong>{battleLevels.map((level, i) =><button key={i} onClick={() => setPremium(true)}><Placeholder label={`Premium reward level ${level}`} className="reward-art"/><b>{premiumRewards[i%premiumRewards.length]}</b></button>)}</div>
-    </div></section>
-    <Panel title="Season Tasks" className="battle-tasks-panel"><div className="battle-task-list">{[['Win 5 games in any mode','3 / 5','500 XP'],['Play 10 rounds of Poker','10 / 10','1,000 XP'],['Earn 50,000 Coins','32,000 / 50,000','1,500 XP']].map(([label,progress,xp],index)=><div className="battle-task-row" key={label}><span>{<IconMark icons={[Gamepad2,Dice5,Crown]} index={index} size={20}/>}{label}</span><Meter value={[60,100,64][index]} label={label}/><b>{progress}</b><strong>{xp}</strong></div>)}</div></Panel>
-    <Panel title="Weekly Bonus" className="battle-weekly-panel"><div className="weekly-bonus-content"><Placeholder label="Weekly bonus image placeholder"/><b>Complete 5 season tasks to get a bonus reward!</b><Meter value={60} label="Weekly bonus progress"/><span>3 / 5</span></div></Panel>
-  </div></div>
-}
-
 const eventList = [
   ['Cherry Blossom Cup','6d 12h'],['Moonlight Roulette','11d 4h'],['Login Festival','6d 12h'],['Winter Lights','Starts Dec 01'],['Lucky Screenshot Sunday','3d 8h'],['Velvet Night Carnival','24d 16h'],
 ]
@@ -426,15 +422,6 @@ function EventsPage({ openDetails }: { openDetails: () => void }) {
     <div className="events-bottom"><Panel title="Events" className="event-list-panel"><div data-caze-scroll="" className="event-list-scroll">{eventList.map(([name,time],index)=><button key={name} className={selected===name?'selected':''} aria-pressed={selected === name} onClick={() => showEvent(name)}><Placeholder label={`${name} event image placeholder`} className={`event-list-thumb tint-${index%5}`}/><span><b>{name}</b><small>{index===0?'Season 03 · ':''}{index===1?'Daily challenge · ':''}{index>1?'Event · ':''}{time}</small></span><ChevronRight size={17}/></button>)}</div></Panel>
       <Panel title="Event Gacha · Velvet Collection" className="event-gacha-panel"><div className="gacha-content"><div className="gacha-items">{[1,2,3].map(index=><Placeholder key={index} className={`gacha-item tint-${index}`} label="Event gacha item placeholder"/>)}</div><div className="gacha-actions"><Action tone="soft" aria-label="Gacha information"><Info size={20}/></Action><Action>Pull ×1 · 100</Action><Action>Pull ×10 · 900</Action></div></div></Panel></div>
   </div><aside className="events-rail-reference"><Panel title="Event Info" className="event-info-panel"><Placeholder className="event-info-art" label="Event artwork placeholder"/><h2 ref={detail} tabIndex={-1}>{selected}</h2><p>A special seasonal event with limited games, tasks and exclusive rewards!</p><b>Rewards Include:</b><div className="event-info-rewards">{[1,2,3,4].map(index=><Placeholder key={index} className={`tint-${index}`} label="Event reward image placeholder"/>)}</div></Panel><Panel title="Event Tasks" className="event-tasks-panel">{[['Play event games 5 times','3 / 5'],['Win 3 rounds in any mode','1 / 3'],['Collect 1,000 event tokens','650 / 1,000']].map(([label,progress],index)=><div className="event-task" key={label}><b>{<IconMark icons={[Gamepad2,Dice5,Star]} index={index} size={22}/>}{label}</b><span>{progress}</span><Meter value={[60,33,65][index]} label={label}/></div>)}</Panel></aside></div></div>
-}
-
-function TasksPage() {
-  const [claimed, setClaimed] = useState([true,true,true,true,true,false,false])
-  const [done, setDone] = useState([false,false,false,false])
-  const toggleClaim = (index: number) => setClaimed(days => days.map((v,i)=>i===index?!v:v))
-  return <div className="reference-page tasks-reference-page"><section className="daily-login-board"><Placeholder className="daily-login-character" label="Daily login character image placeholder"/><div className="daily-login-content"><h1>Daily Login Calendar</h1><p>Log in every day to get rewards!</p><b>Current Streak: 5 days ♡</b><div className="daily-days">{Array.from({length:7},(_,i)=><button key={i} className={`${claimed[i]?'claimed':''} ${i===4?'today':''}`} aria-pressed={claimed[i]} onClick={() => toggleClaim(i)}><b>Day {i+1}{claimed[i]&&<Check size={14}/>}</b><Placeholder label={`Day ${i+1} reward placeholder`} className={`daily-day-art tint-${i}`}/><strong>{['1,000','×3','×5','×50','×1','Reward','Reward'][i]}</strong></button>)}</div></div><Placeholder className="daily-login-gift" label="Daily gift image placeholder"/></section>
-    <div className="daily-task-grid"><Panel title="Daily Spin" className="daily-spin-panel"><div className="spin-content"><Placeholder className="spin-art" label="Daily spin image placeholder"/><div><p>Spin once per day for a random reward!</p><Action>Spin Now <ChevronRight size={16}/></Action></div></div></Panel><Panel title="Daily Tasks" className="daily-tasks-panel" action={<span><Clock3 size={14}/>Refresh in: 16:24:09</span>}>{[['Play 3 games in any mode','1 / 3','500'],['Win 1 round','0 / 1','1,000'],['Send a friend request','0 / 1','200'],['Claim the Daily Spin','0 / 1','300']].map(([label,progress,reward],index)=><div className="daily-task-row" key={label}><button aria-label={`Complete ${label}`} aria-pressed={done[index]} onClick={() => setDone(items => items.map((v,i)=>i===index?!v:v))}>{done[index]?<Check size={24}/>: <IconMark icons={[Gamepad2,Dice5,Heart,Gift]} index={index} size={25}/>}</button><div><b>{label}</b><span>{progress}</span><Meter value={done[index]?100:[33,0,0,0][index]} label={label}/></div><strong><Coins size={19}/>{reward}</strong></div>)}</Panel><Panel title="Streak Rewards" className="streak-rewards-panel"><p>Log in several days in a row to get bigger rewards!</p><div className="streak-grid">{['3 Days','7 Days','14 Days','21 Days','28 Days'].map((day,index)=><article key={day}><b>{day}</b><Placeholder label={`${day} reward placeholder`} className={`tint-${index}`}/><strong>{['2,000','Gift','×300','Frame','Avatar'][index]}</strong></article>)}</div></Panel><Panel title="Weekly Tasks" className="weekly-tasks-panel" action={<span><Clock3 size={14}/>Refresh in: 6d 16h</span>}>{[['Complete 15 daily tasks','5 / 15','2,000 XP'],['Play 10 games','3 / 10','2,000 XP'],['Win 5 games','1 / 5','100 Gems']].map(([label,progress,reward],index)=><div className="weekly-task-row" key={label}><span>{<IconMark icons={[Crown,Gamepad2,Trophy]} index={index} size={24}/>}</span><b>{label}</b><strong>{progress}</strong><Meter value={[33,30,20][index]} label={label}/><em>{reward}</em></div>)}</Panel></div>
-  </div>
 }
 
 const ranks = [['VelvetJack','Lv.117','2,845,300'],['RazeWolf','Lv.113','2,611,920'],['Margo.exe','Lv.110','2,509,470'],['NoirCrown','Lv.108','2,480,000'],['LuckyBunny','Lv.106','2,372,580'],['CigarBear','Lv.105','2,301,260'],['CitrusShot','Lv.104','2,284,110'],['PixelHunk','Lv.103','2,201,980'],['AstraDice','Lv.102','2,165,430'],['GoroSeracap','Lv.101','2,140,000']]
@@ -474,21 +461,6 @@ function AchievementsPage({ openDetails }: { openDetails: () => void }) {
     <Panel title="All Achievements" className="achievement-list-panel" action={<label>Sort: <select><option>Progress ↓</option><option>Name A–Z</option></select></label>}><div data-caze-scroll="" className="achievement-list-scroll">{achievementRows.map(([name,desc,progress,reward],index)=><button key={name} className={`achievement-row ${selected===index?'selected':''}`} aria-pressed={selected === index} onClick={() => showAchievement(index)}><Placeholder className={`achievement-icon tint-${index%5}`} label={`${name} achievement icon placeholder`}/><span><b>{name}</b><small>{desc}</small></span><strong>{progress}</strong><Meter value={[62,64,70,60,60,60,0][index]} label={`${name} progress`}/><em>{reward}</em><ChevronRight size={18}/></button>)}</div></Panel>
     <Panel title="Achievement Details" className="achievement-details-panel"><div className="achievement-detail-top"><Placeholder label="Achievement badge placeholder"/><div><h2 ref={detail} tabIndex={-1}>{current[0]}</h2><b>★ Legendary　◇</b><p>{current[1]}</p></div></div><div className="achievement-progress-copy"><b>Progress:</b><strong>{current[2]}</strong></div><Meter value={[62,64,70,60,60,60,0][selected]} label="Achievement progress"/><Panel title="Rewards:" className="achievement-rewards"><div>{[1,2,3].map(index=><Placeholder key={index} label="Achievement reward placeholder" className={`tint-${index}`}/>)}</div><Action tone="soft" disabled={claim} onClick={() => setClaim(true)}>{claim?'Claimed':'Claim Reward'}</Action></Panel><Panel title="Related Achievements" className="related-achievements"><div className="related-achievement-list" data-caze-scroll="" tabIndex={0} aria-label="Related achievements">{['Big Winner','Jackpot!','Casino King'].map((name,index)=><article key={name}><Placeholder label="Related achievement placeholder" className={`tint-${index}`}/><b>{name}<small>{index===2?'Win a total of 50,000,000 Coins.':'Complete a related milestone.'}</small></b><span>{index<2?'✓':'🔒'}</span></article>)}</div></Panel></Panel>
   </div></div>
-}
-
-const settingTabs = ['General','Account','Privacy','Notifications','Audio','Interface','More']
-
-function SettingsPage() {
-  const [tab, setTab] = useState('General')
-  const [toggles, setToggles] = useState<Record<string,boolean>>({'Launch on Startup':true,'Remember Last Page':true,'Auto-Check for Updates':true,'Show Player Animations':true,'Show Special Effects':true,'Compact Game UI':false,'Confirm High-Value Actions':true,'Auto-Ready in Rooms':false})
-  const [volumes, setVolumes] = useState<Record<string,number>>({'Master Volume':100,Music:80,SFX:90,'UI Sounds':70,Voice:100})
-  const flip = (label: string) => setToggles(state => ({...state,[label]:!state[label]}))
-  return <div className="reference-page settings-reference-page"><div className="settings-layout-reference"><div className="settings-main-reference"><PlaceholderBanner className="settings-hero"/><Tabs items={settingTabs} value={tab} onChange={setTab}/><div className="settings-panels-grid">
-    <Panel title="General" className="settings-general-panel">{[['Language','English'],['Time Zone','(UTC+3) Moscow'],['Currency Display','Coins & Gems']].map(([label,value])=><label className="setting-select-row" key={label}><span>{label}</span><select defaultValue={value}><option>{value}</option><option>System Default</option></select></label>)}{['Launch on Startup','Remember Last Page','Auto-Check for Updates'].map(label=><label className="setting-toggle-row" key={label}><span>{label}</span><button aria-label={label} aria-pressed={toggles[label]} onClick={() => flip(label)} className={toggles[label]?'on':''}>{toggles[label]?'ON':'OFF'}<i/></button></label>)}</Panel>
-    <Panel title="Gameplay" className="settings-gameplay-panel">{['Show Player Animations','Show Special Effects','Compact Game UI','Confirm High-Value Actions','Auto-Ready in Rooms'].map(label=><label className="setting-toggle-row" key={label}><span>{label}</span><button aria-label={label} aria-pressed={toggles[label]} onClick={() => flip(label)} className={toggles[label]?'on':''}>{toggles[label]?'ON':'OFF'}<i/></button></label>)}</Panel>
-    <Panel title="Interface" className="settings-interface-panel"><label className="setting-range-row"><span>UI Scale</span><input type="range" min="80" max="120" defaultValue="100"/><b>100%</b></label><div className="theme-picker"><b>Theme</b><div>{['Classic (Caze)','Midnight (Blue)','Mint (Cyan)','Lavender (Purple)','Retro XP'].map((theme,index)=><button className={`theme-swatch theme-${index}`} key={theme} aria-label={theme}><Placeholder label={`${theme} theme preview placeholder`}/><small>{theme}</small></button>)}</div></div><label className="setting-background-row"><b>Background</b><button aria-label="Previous background"><ChevronLeft size={17}/></button><Placeholder label="Background image placeholder"/><button aria-label="Next background"><ChevronRight size={17}/></button></label></Panel>
-    <Panel title="Audio" className="settings-audio-panel">{Object.entries(volumes).map(([label,value],index)=><label className="setting-range-row" key={label}><span>{index===0?<Volume2 size={18}/>:index===1?<Music size={18}/>:<Bell size={18}/>} {label}</span><input aria-label={label} type="range" min="0" max="100" value={value} onChange={event => setVolumes(state => ({...state,[label]:Number(event.target.value)}))}/><b>{value}%</b></label>)}</Panel>
-  </div></div><aside className="settings-rail-reference"><Panel title="Profile Preview" className="settings-profile-panel"><div className="settings-profile-head"><Placeholder className="settings-avatar" label="Profile avatar placeholder"/><b>GoroSercap</b><button aria-label="Edit profile"><Settings size={17}/></button></div><Placeholder className="settings-profile-banner" label="Profile banner image placeholder"/><div className="settings-cosmetic-row">{[1,2,3,4].map(index=><Placeholder key={index} label="Cosmetic image placeholder" className={`tint-${index}`}/>)}</div><Action>Customize Profile… <ChevronRight size={15}/></Action></Panel><Panel title="Other" className="settings-other-panel">{[['Open Data Folder',Store],['Clear Cache…',SlidersHorizontal],['Credits',Info],['Terms of Service',Shield],['Privacy Policy',Shield]].map(([label,Icon])=><button key={label as string} className="settings-other-row"><Icon size={20}/><b>{label as string}</b><ChevronRight size={17}/></button>)}</Panel></aside></div></div>
 }
 
 function RoomsPage() {
@@ -609,10 +581,8 @@ const compactSections: Record<string, string[]> = {
   friends: ['Friends', 'Requests & activity'],
   mailbox: ['Messages', 'Message details'],
   shop: ['Catalog', 'Item preview'],
-  'battle-pass': ['Reward track', 'Season & tasks'],
   premium: ['Benefits', 'Plan & rewards'],
   events: ['Events', 'Event details', 'Velvet Collection'],
-  tasks: ['Login calendar', 'Daily tasks', 'Weekly tasks'],
   leaderboard: ['Leaderboard', 'Rank & wins'],
   achievements: ['Achievements', 'Details', 'Categories'],
   settings: ['General', 'Gameplay', 'Interface', 'Audio', 'Profile & other'],

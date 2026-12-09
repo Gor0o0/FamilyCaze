@@ -1,4 +1,5 @@
-export const starterCoins=12580
+// Temporary alpha allowance; store ownership and past spending remain intact.
+export const starterCoins=1_000_000
 
 export const shopCatalog=[
   {id:'neon-noir',name:'Neon Noir',kind:'frame',theme:'Neon',price:1800,description:'Cyan edges with a deep violet glow for your avatar.',art:'/assets/shop/neon-noir.svg'},

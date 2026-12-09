@@ -1,3 +1,4 @@
+import { useDevicePreferences } from '../features/settings/DevicePreferences'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, Gem, Mail, Menu, Minus, Monitor, Plus, Square, Star, X } from 'lucide-react'
@@ -73,6 +74,7 @@ export function WindowPanel({ title, children, className = '', action }: { title
 export default function Shell() {
   const {directory,error}=useNetworkRooms()
   const {wallet}=useWallet()
+  const { settings } = useDevicePreferences()
   const location = useLocation()
   const [openDisclosure, setOpenDisclosure] = useState<{ kind: 'navigation' | 'account' | 'notifications'; key: string } | null>(null)
   const active = openDisclosure?.key === location.key ? openDisclosure.kind : null
@@ -120,7 +122,7 @@ export default function Shell() {
     requestAnimationFrame(() => main.current?.focus())
   }
 
-  return <div className="desktop-shell">
+  return <div className="desktop-shell" data-header-art={settings.headerArt ? 'on' : 'off'} data-interface-motion={settings.motion}>
     <a className="skip-content" href="#main-content">Skip to content</a>
     <div className="desktop-chrome"><span><Star size={15} fill="currentColor"/> Caze.exe&nbsp; v0.9.2&nbsp; —&nbsp; {title}</span><WindowControls/></div>
     <header className="masthead">
