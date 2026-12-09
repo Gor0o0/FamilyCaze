@@ -3,8 +3,9 @@ import { holdemBotAction, playHoldem } from './holdem'
 import { finishHoldem, type TableHost } from './HostedTable'
 import { normalizePokerSetup, type PokerRoomSetup } from './pokerRoom'
 import { loadPokerSessions, savePokerSessions } from './pokerRoomSave'
+import { sessionLimit } from '../session-alpha/sessionLimits'
 
-export const sessionLimit=10
+export { sessionLimit }
 export const pokerSessionPath=(id:number)=>`/rooms/host/poker/${id}`
 type Update=(id:number,change:(room:TableHost)=>TableHost)=>void
 const PokerSessionsContext=createContext<{rooms:TableHost[];update:Update;create:(name:string,setup:PokerRoomSetup,demoCount:number)=>number|null}|null>(null)

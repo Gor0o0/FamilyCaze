@@ -1,6 +1,6 @@
 import {BookOpen,Layers,Coins} from 'lucide-react'
 import type {HoldemHand} from './holdem'
-import {recentPokerEvents} from './pokerJournal'
+import {recentPokerEvents} from './pokerJournalEvents'
 import './poker-journal.css'
 
 const reveal=['','Открыт флоп','Открыт тёрн','Открыт ривер']

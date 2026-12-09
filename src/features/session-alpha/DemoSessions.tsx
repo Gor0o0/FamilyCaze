@@ -4,7 +4,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { ArrowLeft, Clock3, Gamepad2, Layers, Spade, Square, Users } from 'lucide-react'
 import {usePlayableSessions} from './PlayableSessions'
 import { RoomSurface } from './RoomSurfaces'
-import { usePokerSessions, pokerSessionPath, sessionLimit } from '../spectator-alpha/PokerSessions'
+import { usePokerSessions, pokerSessionPath } from '../spectator-alpha/PokerSessions'
+import { sessionLimit } from './sessionLimits'
 import { pokerRules } from '../spectator-alpha/pokerRoom'
 import { communityCount, displayPokerCard, pokerStreets } from '../spectator-alpha/pokerDemo'
 
