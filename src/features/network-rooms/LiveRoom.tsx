@@ -144,13 +144,13 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
     <div className="spect-grid"><div className="spect-room-view">
       {room.game!=='poker'?<GameBoard room={room} busy={controlsPaused} play={body=>void act('play',body)}/>:<section className="spect-stage spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}>
         <div className="spect-stage-top"><strong className="spect-tag">{hand?'Hand '+room.serial:'Lobby'}</strong><span className="spect-tag"><Users size={14}/>{room.players} / {room.capacity}</span></div>
-        {hand?.result?<PokerResult key={room.serial} animate={played.current===room.serial} privateHands poker={{result:hand.result,cards:[]}} cards={hand.board} players={dealtPlayers} underlay={felt}/>:felt}
+        {hand?.result?<PokerResult key={room.serial} animate={played.current===room.serial} poker={{result:hand.result,cards:hand.shownCards}} cards={hand.board} players={dealtPlayers} underlay={felt}/>:felt}
         {active && own && !offline && <PokerLines character={character} lines={lines} onSay={text=>void act('message',{text})}/>}
         {special && <GameSpecial event={special}/>}
         {!visitor && <ReactionFlights reactions={room.reactions}/>}
       </section>}
       <aside className="spect-side"><section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2><fieldset className="spect-panel-body" disabled={controlsPaused} style={{border:0,margin:0}}>
-        {room.phase==='result' && hand && <p role="status">Winner · {hand?.winners.join(', ')}</p>}
+        {room.phase==='result' && hand && <><p role="status">Winner · {hand.winners.join(', ')}</p>{hand.result?.reason==='last-player' && <p>Остальные игроки сбросили карты. Последний игрок забрал банк без вскрытия.</p>}</>}
         {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{table && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10} onClick={()=>act('watch')}>Watch room</button></>}
         {owner && table && !active && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':'Deal hand'}</button>}
         {table && room.role==='player' && !active && <button className="spect-primary" aria-pressed={own?.ready} onClick={()=>act('ready',{value:!own?.ready})}>{own?.ready?'Cancel ready':'Ready'}</button>}
@@ -159,7 +159,7 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
         {active && room.game==='poker' && <p role="status">{own?.leaving?'Leaving after this hand':legal?'Your turn':'Turn · '+(room.seats[hand!.turn!]?.name??'')}</p>}
         {active && !offline && room.turnDeadline!=null && <p className="network-turn-clock" aria-label="Time left on turn">Time left · <b>{Math.max(0,Math.ceil((room.turnDeadline-room.serverNow)/1000))} s</b></p>}
-        {legal && hand && <PokerDecision hand={hand} seat={room.seat} amount={amount} setAmount={setAmount} move={(kind,to)=>void act('move',{move:{kind,to}})}/>}
+        {legal && hand && <PokerDecision hand={hand} seat={room.seat} stack={own?.chips??0} potLimit={room.rule==='omaha'} amount={amount} setAmount={setAmount} move={(kind,to)=>void act('move',{move:{kind,to}})}/>}
         {room.state && 'turn' in room.state && active && <p role="status">{room.state.turn===room.seat?'Your turn':'Turn · '+(room.seats[room.state.turn!]?.name??'')}</p>}
         {own?.leaving && room.game==='mahjong' && <p>Finish your turns. Your seat will be released after this hand.</p>}
         {owner && hand?.result && <>{reset ? <><p>Reset all stacks and blinds for a new match?</p><button className="spect-primary" onClick={()=>{setReset(false);void act('newMatch')}}>Reset match</button><button className="spect-secondary" onClick={()=>setReset(false)}>Cancel</button></>:<button className="spect-secondary" onClick={()=>setReset(true)}>New match…</button>}</>}

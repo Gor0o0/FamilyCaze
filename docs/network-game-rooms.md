@@ -33,3 +33,11 @@ tile (the latest draw when present). A timeout does not remove a seat.
 The felt shows the current street, the exposed shared cards, the bank, and the most recent table event. D/SB/BB mark the dealer, small blind and big blind; chip badges show each seat's contribution on the current street. A player sees only their own hole cards. The controls explain the action available now and distinguish chips to call from the total for a raise and from the extra chips a raise will add. The slider follows server limits for the room's poker variant. Motion reveals only cards already sent by the server, does not delay a move, and respects reduced-motion preference.
 
 Reference: [PokerStars Hold’em hand sequence](https://www.pokerstars.com/poker/learn/lesson/texas-holdem-rules/) and [Poker TDA heads-up position](https://www.pokertda.com/view-poker-tda-rules/). Reproduce the online UI playthrough with `node scripts/poker-rhythm-ui.mjs` after building.
+
+### Online Hold’em and Omaha: betting and showdown
+
+The alpha uses No-Limit Texas Hold’em and four-card Pot-Limit Omaha High. Omaha scores exactly two of a player's private cards and three board cards. The server checks call and raise legality, the nominal preflop blinds for calculating a PLO pot bet, the last full raise, short all-ins, and turn order. A remaining uncalled amount is returned, and each eligible main or side pot is scored separately. The heads-up button is the small blind and acts first preflop; a surviving big blind does not post it twice at the transition to heads-up.
+
+Once betting is finished and at least two hands remain, the server runs out any remaining board and tables only the surviving hands. For non-all-in showdowns the app automatically tables all surviving hands (no separate muck choice). An uncontested pot does not reveal either hand. A spectator never receives cards folded or still concealed. If every opponent folds, the last player wins the hand without playing out the board. A bot estimates large calls using only its cards, public cards and chips, not the actual hidden cards.
+
+References: [Poker TDA, §§ 17–21, 34, 45, 49, 56, 60](https://www.pokertda.com/view-poker-tda-rules/) and [PokerStars Pot-Limit Omaha](https://www.pokerstars.com/poker/learn/lesson/plo-rules/).

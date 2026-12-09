@@ -27,7 +27,7 @@ export function PokerRhythm({hand,seats,serial}:{hand:Hand;seats:RoomView['seats
   </>
 }
 
-export function PokerDecision({hand,seat,amount,setAmount,move}:{hand:Hand;seat:number;amount:string;setAmount:(value:string)=>void;move:(kind:'check'|'call'|'fold'|'raise',to?:number)=>void}){
+export function PokerDecision({hand,seat,stack,potLimit,amount,setAmount,move}:{hand:Hand;seat:number;stack:number;potLimit:boolean;amount:string;setAmount:(value:string)=>void;move:(kind:'check'|'call'|'fold'|'raise',to?:number)=>void}){
   const legal=hand.legal
   if(!legal)return null
   const raised=Number(amount)
@@ -47,11 +47,13 @@ export function PokerDecision({hand,seat,amount,setAmount,move}:{hand:Hand;seat:
       <button className="spect-primary" onClick={()=>move(legal.check?'check':'call')}>{legal.check?'Check':'Call '+legal.call}</button>
       <button className="spect-secondary" onClick={()=>move('fold')}>Fold</button>
     </div>
+    <p className="poker-decision-hint">Fold: ты выходишь из этой раздачи. Если в раздаче вас двое, соперник сразу заберёт банк.</p>
     {limits && <form className="poker-size-panel" onSubmit={submit}>
       <div className="poker-size-entry">
         <label>{opening?'Размер ставки':'Повысить до'}<input type="number" value={amount} min={limits.min} max={limits.max} step={1} required onChange={e=>setAmount(e.target.value)}/></label>
         <span>{valid?'Добавишь '+(raised-paid)+' ф.':'Допустимо '+limits.min+'–'+limits.max+' ф.'}</span>
       </div>
+      {valid&&raised-paid===stack ? <small>Олл-ин: в раздачу уйдут все твои фишки.</small> : potLimit&&<small>Pot Limit: на этом ходу максимум {limits.max} ф.</small>}
       {limits.min!==limits.max&&<input type="range" aria-label="Размер ставки в фишках" min={limits.min} max={limits.max} step={1} value={valid?raised:limits.min} onChange={e=>setAmount(e.target.value)}/>}
       <button className="spect-primary" disabled={!valid}>{opening?'Bet':'Raise'}{valid?' '+raised:''}</button>
     </form>}

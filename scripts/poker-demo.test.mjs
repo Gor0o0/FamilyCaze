@@ -175,7 +175,7 @@ test('Poker saves the exact betting state, final payout, and next-hand stacks',(
   const restored=decodePokerRoom(encodePokerRoom(round))
   assert.deepEqual(restored.poker,poker)
   while(!poker.result) poker=checkOrCall(poker)
-  const pokerLedger={stacks:poker.stacks,button:poker.button}
+  const pokerLedger={stacks:poker.stacks,button:poker.button,bigSeat:poker.bigSeat}
   const result={...round,phase:'result',poker,pokerLedger}
   assert.deepEqual(decodePokerRoom(encodePokerRoom(result)),result)
   assert.deepEqual(decodePokerRoom(encodePokerRoom({...base,hand:1,pokerLedger})).pokerLedger,pokerLedger)
@@ -288,4 +288,98 @@ test('table journal does not reveal streets after a preflop fold; logs automatic
   const rows=recentPokerEvents(allIn)
   assert.equal(rows[1].allIn,true)
   assert.deepEqual(rows.slice(2).map(e=>e.street),[1,2,3])
+})
+
+test('opening all-in makes strong bots call and weak bots fold, without looking at hidden cards',()=>{
+  const seedRandom=()=>{let seed=913;return ()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296}}
+  const deal=(first)=>{
+    const original=startHoldem([300,300],0,[...first,...pokerDeck.filter(c=>!first.includes(c))],10)
+    return playHoldem(original,0,{kind:'raise',to:legalHoldem(original,0).raise.max})
+  }
+  const strong=deal(['A♠','K♠','A♥','K♥'])
+  const weak=deal(['7♠','K♠','2♥','K♥'])
+  assert.equal(legalHoldem(strong,1).call,290)
+  for(const level of ['rookie','regular','expert']){
+    const call=holdemBotAction(strong,1,level,seedRandom())
+    assert.equal(call.kind,'call',level)
+    assert.equal(playHoldem(strong,1,call).result.reason,'showdown')
+    const fold=holdemBotAction(weak,1,level,seedRandom())
+    assert.equal(fold.kind,'fold',level)
+    const result=playHoldem(weak,1,fold).result
+    assert.equal(result.reason,'last-player')
+    assert.deepEqual(result.returned,[290,0])
+    // Even the actual future runout and other seat's hole cards cannot influence the decision.
+    const unseen=deal(['A♠','3♠','A♥','4♥','2♣','3♣','4♣','5♣','6♣','7♣','8♣','9♣'])
+    assert.notDeepEqual(unseen.board,strong.board)
+    assert.deepEqual(holdemBotAction(unseen,1,level,seedRandom()),call)
+  }
+})
+
+test('fold ends a heads-up hand but leaves other opponents playing at a three-seat table',()=>{
+  let h=startHoldem([300,300],0,pokerDeck,10)
+  h=playHoldem(h,0,{kind:'fold'})
+  assert.equal(h.result.reason,'last-player')
+  assert.deepEqual(h.result.winners,[1])
+  assert.equal(h.street,0)
+
+  h=startHoldem([300,300,300],0,pokerDeck,10)
+  h=playHoldem(h,0,{kind:'fold'})
+  assert.equal(h.result,null)
+  assert.equal(h.turn,1)
+  assert.deepEqual(h.folded,[0])
+  while(!h.result)h=checkOrCall(h)
+  assert.equal(h.result.reason,'showdown')
+  assert.ok(!h.result.winners.includes(0))
+})
+
+test('short opening all-in demands a full raise and does not reopen a prior check',()=>{
+  let h=startHoldem([300,300,16,300],0,pokerDeck,10)
+  while(h.street===0)h=checkOrCall(h)
+  assert.equal(h.turn,1)
+  h=playHoldem(h,1,{kind:'check'})
+  h=playHoldem(h,2,{kind:'raise',to:6})
+  assert.equal(legalHoldem(h,3).raise.min,16)
+  assert.equal(playHoldem(h,3,{kind:'raise',to:10}),h)
+  h=playHoldem(h,3,{kind:'call'})
+  h=playHoldem(h,0,{kind:'call'})
+  assert.equal(legalHoldem(h,1).raise,null)
+  assert.equal(legalHoldem(h,1).call,6)
+})
+
+test('cumulative short all-ins reopen the action at the last full raise size',()=>{
+  let h=startHoldem([300,25,30,300],0,pokerDeck,10)
+  for(const [seat,to] of [[3,20],[0,20],[1,25],[2,30]]){
+    assert.equal(h.turn,seat)
+    h=playHoldem(h,seat,to===20&&seat===0?{kind:'call'}:{kind:'raise',to})
+  }
+  assert.equal(h.turn,3)
+  assert.equal(legalHoldem(h,3).raise.min,40)
+  h=playHoldem(h,3,{kind:'raise',to:40})
+  assert.equal(legalHoldem(h,0).raise.min,50)
+})
+
+test('Omaha uses full nominal blinds for the preflop pot limit, not for payouts',()=>{
+  let h=startHoldem([300,300,5],0,pokerDeck,10,'omaha')
+  assert.equal(livePot(h),10)
+  assert.deepEqual(legalHoldem(h,0).raise,{min:20,max:35})
+  assert.equal(playHoldem(h,0,{kind:'raise',to:36}),h)
+  h=playHoldem(h,0,{kind:'call'})
+  h=playHoldem(h,1,{kind:'call'})
+  assert.equal(h.street,1)
+  assert.equal(livePot(h),25)
+  assert.equal(legalHoldem(h,1).raise.max,25)
+  while(!h.result)h=checkOrCall(h)
+  assert.equal(h.result.total,25)
+})
+
+test('when three seats become two, a surviving big blind becomes the small blind',()=>{
+  const prior=startHoldem([110,90,4],0,pokerDeck,10)
+  assert.equal(prior.bigSeat,2)
+  const stacks=[0,125,79]
+  const dealer=nextDealer(stacks,prior.button,prior.bigSeat)
+  const h=startHoldem(stacks,dealer,pokerDeck,10)
+  assert.equal(h.smallSeat,2)
+  assert.equal(h.bigSeat,1)
+  assert.equal(h.turn,2)
+  assert.equal(nextDealer(stacks,dealer,h.bigSeat),1)
 })

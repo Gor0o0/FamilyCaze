@@ -37,14 +37,14 @@ export const hostedTableConfig = {
   blackjack: {label:'Blackjack', capacity:1, minGuests:0, Icon:Spade, boardLabel:'КАРТЫ BLACKJACK'},
   mahjong: {label:'Mahjong', capacity:4, minGuests:3, Icon:Gem, boardLabel:'СБРОШЕННЫЕ КОСТИ'},
 }
-export type TableHost = { id:keyof typeof hostedTableConfig; instance:number; name:string; live:boolean; phase:'waiting'|'round'|'result'; hand:number; guests:number; ready:number; leaving:boolean; blackjack?: BlackjackHand; blackjackScore?:BlackjackScore; blackjackHistory?:BlackjackRoundSummary[]; mahjong?:MahjongHand; poker?: HoldemHand; pokerSetup?:PokerRoomSetup; pokerLedger?:{stacks:number[];button:number} }
+export type TableHost = { id:keyof typeof hostedTableConfig; instance:number; name:string; live:boolean; phase:'waiting'|'round'|'result'; hand:number; guests:number; ready:number; leaving:boolean; blackjack?: BlackjackHand; blackjackScore?:BlackjackScore; blackjackHistory?:BlackjackRoundSummary[]; mahjong?:MahjongHand; poker?: HoldemHand; pokerSetup?:PokerRoomSetup; pokerLedger?:{stacks:number[];button:number;bigSeat?:number} }
 
 export const tableCapacity = (r:TableHost) => r.pokerSetup?.seats ?? hostedTableConfig[r.id].capacity
 const botCount = (r:TableHost) => r.pokerSetup?.bots.length ?? 0
 const matchOver = (r:TableHost) => !!r.pokerLedger && (r.pokerLedger.stacks[0]===0 || r.pokerLedger.stacks.filter(chips=>chips>0).length<2)
 const canStart = (r: TableHost) => r.live && r.phase==='waiting' && (r.pokerLedger ? !matchOver(r) : r.guests+botCount(r)>=hostedTableConfig[r.id].minGuests && r.ready===r.guests)
 export const finishHoldem = (r:TableHost,poker:HoldemHand):TableHost => poker.result
-  ? {...r,poker,phase:'result',pokerLedger:{stacks:poker.stacks,button:poker.button}}
+  ? {...r,poker,phase:'result',pokerLedger:{stacks:poker.stacks,button:poker.button,bigSeat:poker.bigSeat}}
   : {...r,poker}
 
 function tablePlayers(room:TableHost, guestSeats:number){
@@ -157,7 +157,7 @@ export function HostedTable({room, update}: {
       const next:TableHost={...r,phase:'round',hand:r.hand+1}
       if(!deck) return next
       const stacks=r.pokerLedger?.stacks ?? Array.from({length:1+botCount(r)+r.guests},()=>startingChips)
-      const dealer=nextDealer(stacks,r.pokerLedger?.button ?? -1)
+      const dealer=nextDealer(stacks,r.pokerLedger?.button ?? -1,r.pokerLedger?.bigSeat)
       return finishHoldem(next,startHoldem(stacks,dealer,deck,blindsFor(next.hand),r.pokerSetup?.rule))
     })
   }

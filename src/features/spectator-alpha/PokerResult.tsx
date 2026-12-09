@@ -52,6 +52,7 @@ export function PokerResult({poker,cards,players,animate,underlay,privateHands=f
   const {result} = poker
   const winnerIds = result.winners
   const tied = winnerIds.length>1
+  const sidePots=result.pots.length>1
   const showdown = result.reason==='showdown'
   const first = winnerIds[0]
   const winners = winnerIds.map(i=>players[i])
@@ -81,7 +82,7 @@ export function PokerResult({poker,cards,players,animate,underlay,privateHands=f
       <div className="poker-result-statistics">
         <div className="poker-result-top">
           <div className="poker-result-combination">
-            <small>{tied ? 'Равные комбинации' : 'Победная комбинация'}</small>
+            <small>{sidePots ? 'Основной банк' : tied ? 'Равные комбинации' : 'Победная комбинация'}</small>
             <strong>{showdown && privateHands ? 'Вскрытие' : showdown ? handNames[result.scores[first][0]] : 'Без вскрытия'}</strong>
             <span>{showdown && privateHands ? result.total+' ф.' : showdown ? handDetail(result.scores[first],true) : 'Остался один игрок'}</span>
           </div>
@@ -95,15 +96,18 @@ export function PokerResult({poker,cards,players,animate,underlay,privateHands=f
       <ul aria-label="Вскрытые руки">
         {openSeats.map(i=>{
           const p=players[i]
-          const won=winnerIds.includes(i)
+          const won=result.won[i]>0
           return <li key={i} data-winner={won}>
             <img src={p.portrait} alt=""/>
-            <div><b>{p.name}</b><small>{handNames[result.scores[i][0]]} · {handDetail(result.scores[i])}{won && <Trophy size={11} aria-label="Победитель"/>}</small></div>
+            <div><b>{p.name}{result.won[i]>0?' · +'+result.won[i]+' ф.':''}</b><small>{handNames[result.scores[i][0]]} · {handDetail(result.scores[i])}{won && <Trophy size={11} aria-label="Победитель"/>}</small></div>
             <ResultCards cards={poker.cards[i]} label={`Карты: ${p.name}`}/>
           </li>
         })}
       </ul>
+      {sidePots && <ul className="poker-result-pot-list" aria-label="Распределение основного и боковых банков">{result.pots.map((pot,i)=>
+        <li key={i}><b>{i===0?'Основной банк':'Боковой банк '+i}</b><span>{pot.amount} ф. · {pot.winners.map(seat=>players[seat].name).join(', ')}</span></li>)}</ul>}
     </section> : <p className="poker-result-early"><Flag size={14}/> Остальные сбросили карты. Закрытые карты не вскрываются.</p>}
+        {result.returned.some(Boolean)&&<p className="poker-result-early">Неуравненная ставка возвращена: {result.returned.flatMap((chips,i)=>chips?[players[i].name+' · '+chips+' ф.']:[]).join(', ')}.</p>}
       </div>
     </section>
     </div>

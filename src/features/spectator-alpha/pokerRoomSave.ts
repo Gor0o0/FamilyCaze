@@ -56,8 +56,8 @@ export function decodePokerRoom(raw:string|null):TableHost|null {
       if(saved.deal!==null) return null
       if(hand===0) return saved.ledger==null ? room : null
       const ledger=asRecord(saved.ledger)
-      return hand>0 && ledger && validStacks(ledger.stacks) && integer(ledger.button,0,seatsTaken-1) ?
-        {...room,pokerLedger:{stacks:ledger.stacks,button:ledger.button}} : null
+      return hand>0 && ledger && validStacks(ledger.stacks) && integer(ledger.button,0,seatsTaken-1) && (ledger.bigSeat===undefined || integer(ledger.bigSeat,0,seatsTaken-1)) ?
+        {...room,pokerLedger:{stacks:ledger.stacks,button:ledger.button,...(ledger.bigSeat===undefined?{}:{bigSeat:ledger.bigSeat})}} : null
     }
     const deal=asRecord(saved.deal)
     if (!deal || hand<1 || !validStacks(deal.opening) || !integer(deal.button,0,seatsTaken-1) || !Array.isArray(deal.deck) ||
@@ -77,7 +77,7 @@ export function decodePokerRoom(raw:string|null):TableHost|null {
       poker=next
     }
     if(!!poker.result!==(phase==='result')) return null
-    return {...room,poker,pokerLedger:poker.result?{stacks:poker.stacks,button:poker.button}:
+    return {...room,poker,pokerLedger:poker.result?{stacks:poker.stacks,button:poker.button,bigSeat:poker.bigSeat}:
       hand>1?{stacks:poker.opening,button:poker.button}:undefined}
   } catch {
     return null

@@ -147,7 +147,9 @@ function project(room, id) {
     state:room.state?{kind:room.game,...otherView(room,id)}:null,
     hand: !hand ? null : { journal:recentPokerEvents(hand), players:room.dealtProfiles,
       result:hand.result ? {reason:hand.result.reason,winners:hand.result.winners,won:hand.result.won,returned:hand.result.returned,
-        total:hand.result.total,pots:hand.result.pots,scores:{}} : null,
+        total:hand.result.total,pots:hand.result.pots,scores:hand.result.scores} : null,
+      // Only tabled hands are public. Folded cards never enter the room feed.
+      shownCards:hand.cards.map((cards,seat)=>hand.result?.reason==='showdown' && Object.hasOwn(hand.result.scores,seat) ? cards : []),
       street:hand.street, board:hand.board.slice(0,communityCount[hand.street]),
       ownCards:dealt ? hand.cards[seat] : [], pot:livePot(hand), turn:hand.turn,
       folded:hand.folded, bets:hand.bets, button:hand.button, bigBlind:hand.bigBlind, smallSeat:hand.smallSeat, bigSeat:hand.bigSeat,
@@ -213,7 +215,7 @@ function mutate(room,user,body) {
       requireThat(body.revision===room.revision && project(room,id).canStart,'Wait for ready players and resolve seat offers')
       requireThat(room.game==='poker' || shared.includes(room.game),'This game has no deal action')
       if(room.game!=='poker'){startTable(room,random);settle(room);break}
-      room.dealer=nextDealer(room.stacks,room.dealer)
+      room.dealer=nextDealer(room.stacks,room.dealer,room.hand?.bigSeat)
       room.serial++
       room.dealt=[...room.seats]
       room.dealtProfiles=room.dealt.map(who=>room.members.get(who)??null)

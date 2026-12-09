@@ -279,3 +279,6 @@
   .poker-victory-underlay,.poker-victory-prelude,.poker-victory-scene[data-intro=true]::after {display:none}
   .poker-victory-scene[hidden] {display:grid}
 }
+
+.poker-result-showdown .poker-result-pot-list {grid-template-columns:1fr}
+.poker-result-showdown .poker-result-pot-list li {grid-template-columns:minmax(0,1fr) minmax(0,2fr);font-size:11px;overflow-wrap:anywhere}

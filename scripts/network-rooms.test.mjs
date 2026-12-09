@@ -54,7 +54,7 @@ for(const rule of ['holdem','omaha']){
         const serialized=JSON.stringify(view)
         for(const card of hidden)assert.ok(!serialized.includes(JSON.stringify(card)))
         assert.equal(view.hand.board.length,[0,3,4,5][view.hand.street])
-        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','ownCards','pot','turn','folded','bets','button','bigBlind','smallSeat','bigSeat','winners','legal'].sort())
+        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','shownCards','ownCards','pot','turn','folded','bets','button','bigBlind','smallSeat','bigSeat','winners','legal'].sort())
         observations.push({serialized,visible:view.hand.board})
       }
       const actor=host.hand.legal?owner:guest
@@ -64,7 +64,12 @@ for(const rule of ['holdem','omaha']){
     }
     for(const {serialized,visible} of observations)
       for(const card of host.hand.board.filter(c=>!visible.includes(c)))assert.ok(!serialized.includes(JSON.stringify(card)))
-    assert.equal((await watcher.request(path)).offered,null)
+    const showdown=await watcher.request(path)
+    assert.equal(showdown.offered,null)
+    assert.equal(showdown.hand.result.reason,'showdown')
+    assert.deepEqual(showdown.hand.shownCards,[host.hand.ownCards,other.hand.ownCards])
+    assert.equal(Object.keys(showdown.hand.result.scores).length,2)
+    assert.deepEqual(showdown.hand.ownCards,[])
     await guest.request(path,{action:'leave'})
     assert.ok((await watcher.request(path)).offered)
     const replacement=await watcher.request(path,{action:'sit'})
@@ -432,4 +437,32 @@ test('expired turns persist even without a single browser polling',async t=>{
     await new Promise(resolve=>setTimeout(resolve,30))
   assert.equal(snapshot.rooms.get(room.id).hand.result.reason,'last-player')
   assert.equal(snapshot.rooms.get(room.id).turnDeadline,null)
+})
+
+test('accepted all-in exposes only tabled hands after the remaining player acts',async t=>{
+  const people=await service(t)
+  const [owner,guest,third,spectator]=await Promise.all([people(),people(),people(),people()])
+  const initial=await owner.request('',{game:'poker',name:'All-in audit',capacity:3,rule:'holdem'},201)
+  const path='/'+initial.id
+  for(const player of [guest,third]){
+    await player.request(path,{action:'join'})
+    await player.request(path,{action:'ready',value:true})
+  }
+  await spectator.request(path,{action:'watch'})
+  const start=await owner.request(path,{action:'start',revision:(await owner.request(path)).revision})
+  const guestCards=(await guest.request(path)).hand.ownCards
+  const foldedCards=(await third.request(path)).hand.ownCards
+  const raised=await owner.request(path,{action:'move',revision:start.revision,move:{kind:'raise',to:start.hand.legal.raise.max}})
+  const called=await guest.request(path,{action:'move',revision:raised.revision,move:{kind:'call'}})
+  assert.equal(called.phase,'round')
+  const before=await spectator.request(path)
+  assert.deepEqual(before.hand.shownCards,[[],[],[]])
+  assert.deepEqual(before.hand.board,[])
+  await third.request(path,{action:'move',revision:called.revision,move:{kind:'fold'}})
+  const after=await spectator.request(path)
+  assert.equal(after.hand.result.reason,'showdown')
+  assert.equal(after.hand.board.length,5)
+  assert.deepEqual(after.hand.shownCards,[start.hand.ownCards,guestCards,[]])
+  assert.equal(after.hand.result.scores[2],undefined)
+  foldedCards.forEach(card=>assert.ok(!JSON.stringify(after).includes(JSON.stringify(card))))
 })
