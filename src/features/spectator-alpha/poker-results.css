@@ -1,0 +1,281 @@
+/* One stationary artwork plane. The mask and gold rails open in sync. */
+.poker-victory-scene {
+  --open-time:.92s; --open-ease:cubic-bezier(.16,.76,.25,1);
+  --off:polygon(0 41%,0 41%,0 70%,0 70%);
+  --strip:polygon(0 41%,100% 30%,100% 59%,0 70%);
+  --strike:polygon(0 9%,100% 5%,100% 92%,0 96%);
+  --field:polygon(0 0,100% 0,100% 100%,0 100%);
+  position:absolute;z-index:1;inset:0;display:grid;place-items:center;isolation:isolate;
+  overflow:hidden;background:#29162f;
+}
+/* Keep the expanding mask, rails and moving glint on their own paint layers. */
+.poker-victory-scene[data-intro=true],
+.poker-victory-scene[data-intro=true] .poker-victory-rail {will-change:clip-path}
+.poker-victory-scene[data-intro=true] {animation:poker-result-open var(--open-time) var(--open-ease) both}
+.poker-victory-underlay {
+  position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  filter:brightness(.63);background:radial-gradient(ellipse at 50% 40%,#4b273f,#241626 76%);
+}
+.poker-victory-scene[hidden] {display:none}
+/* Draw the light in, then run the original symbol and outward ripple. */
+.poker-victory-underlay[data-prelude=true],.poker-victory-prelude {--ring-time:.34s;--prelude-time:.88s}
+.poker-victory-underlay[data-prelude=true] {animation:poker-prelude-hold var(--prelude-time) cubic-bezier(.15,.55,.3,1) var(--ring-time) both}
+.poker-victory-underlay[data-prelude=true] .spect-table {
+  --field-jolt:clamp(2px,.29vw,5px);
+  animation:
+    poker-prelude-dolly var(--prelude-time) ease-out var(--ring-time) both,
+    poker-prelude-jolt .15s ease-out calc(var(--ring-time) + var(--prelude-time) * .69) both;
+}
+.poker-victory-prelude {
+  position:absolute;z-index:1;inset:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;overflow:hidden;
+  pointer-events:none;animation:poker-prelude-clock calc(var(--ring-time) + var(--prelude-time)) linear both;
+}
+.poker-victory-prelude::before,.poker-victory-prelude::after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+}
+.poker-victory-prelude::before {
+  background:radial-gradient(ellipse at 50% 50%,transparent 13%,#140c25ca 79%);
+  animation:poker-prelude-vignette var(--prelude-time) ease-out var(--ring-time) both;
+}
+.poker-victory-prelude::after {
+  background:radial-gradient(ellipse at 50% 50%,#ffe4a9ad 0,#e7a54a49 23%,transparent 58%);
+  animation:poker-prelude-pulse var(--prelude-time) ease-out var(--ring-time) both;
+}
+.poker-prelude-ring,.poker-prelude-wave {
+  grid-area:1/1;z-index:1;
+  background:radial-gradient(ellipse closest-side,
+    transparent 66%,#e9974826 73%,#ffc47380 81%,#ffdb9dbb 87%,
+    #ffc47386 92%,#e997482a 97%,transparent 100%);
+}
+.poker-prelude-ring {
+  width:107%;height:109%;
+  animation:poker-prelude-ring var(--ring-time) linear both;
+}
+.poker-prelude-wave {
+  width:100%;height:100%;
+  animation:
+    poker-prelude-wave var(--prelude-time) linear var(--ring-time) both,
+    poker-prelude-wave-glow var(--prelude-time) linear var(--ring-time) both;
+}
+.poker-prelude-focus {
+  grid-area:1/1;z-index:1;width:clamp(72px,19%,190px);aspect-ratio:1;
+  background:radial-gradient(circle closest-side,
+    #fff0c8e8 0%,#ffdc90bb 10%,#ffc8716d 24%,#f0a14329 46%,#f0a1430e 64%,transparent 100%);
+  animation:poker-prelude-focus calc(var(--ring-time) + var(--prelude-time)) linear both;
+}
+/* Catch the shrinking light, hold it under the suit, then pass it to the outgoing wave. */
+@keyframes poker-prelude-focus {
+  0%,19% {opacity:0;transform:scale(.18)}
+  26% {opacity:.68;transform:scale(.32)}
+  29% {opacity:1;transform:scale(.54);animation-timing-function:ease-out}
+  39% {opacity:.86;transform:scale(.86)}
+  66% {opacity:.75;transform:scale(1)}
+  75% {opacity:.35;transform:scale(1.14)}
+  86%,100% {opacity:0;transform:scale(1.26)}
+}
+.poker-prelude-suit {
+  grid-area:1/1;z-index:2;width:clamp(25px,4.2vw,52px);height:auto;color:#ffe0a2;
+  filter:drop-shadow(0 0 13px #efa740b0);
+  animation:poker-prelude-suit var(--prelude-time) linear var(--ring-time) both;
+}
+@keyframes poker-prelude-ring {
+  0% {opacity:.12;transform:scale(1.04);animation-timing-function:cubic-bezier(.15,.55,.35,1)}
+  15% {opacity:1}
+  63% {opacity:1;transform:scale(.22);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  84% {opacity:.87}
+  100% {opacity:0;transform:scale(.04)}
+}
+@keyframes poker-prelude-clock {from,to {opacity:1}}
+@keyframes poker-prelude-hold {
+  0% {filter:brightness(.93)}
+  60%,67% {filter:brightness(.46)}
+  100% {filter:brightness(.63)}
+}
+@keyframes poker-prelude-dolly {
+  0%,100% {transform:scale(1)}
+  67% {transform:scale(1.055)}
+}
+/* Keep the wave and surrounding UI still; only the felt, seats and board recoil. */
+@keyframes poker-prelude-jolt {
+  0%,100% {translate:0 0}
+  18% {translate:var(--field-jolt) calc(var(--field-jolt) * -.34)}
+  42% {translate:calc(var(--field-jolt) * -.64) calc(var(--field-jolt) * .24)}
+  68% {translate:calc(var(--field-jolt) * .23) 0}
+}
+@keyframes poker-prelude-vignette {0%{opacity:0}60%,100%{opacity:1}}
+@keyframes poker-prelude-pulse {
+  0%,61% {opacity:0;transform:scale(.3)}
+  78% {opacity:.68}
+  100% {opacity:0;transform:scale(1.4)}
+}
+/* One acceleration curve for the whole expansion; the glow fades separately. */
+@keyframes poker-prelude-wave {
+  0%,63% {transform:scale(.065);animation-timing-function:cubic-bezier(.55,0,.85,.4)}
+  /* The 66% inner edge clears the farthest corner before opacity drops. */
+  100% {transform:scale(2.9)}
+}
+@keyframes poker-prelude-wave-glow {
+  0%,63% {opacity:0}
+  70% {opacity:.95}
+  98% {opacity:.78}
+  100% {opacity:0}
+}
+@keyframes poker-prelude-suit {
+  0%,3% {transform:scale(.7);opacity:0;animation-timing-function:ease-out}
+  30% {transform:scale(1);opacity:1}
+  62% {transform:scale(1.04);opacity:1;animation-timing-function:ease-in}
+  79% {transform:scale(1.42);opacity:1}
+  100% {transform:scale(1.65);opacity:0}
+}
+.poker-victory-art {
+  position:absolute;z-index:-1;inset:0;display:flex;pointer-events:none;
+  background:radial-gradient(ellipse at 26% 30%,#94564b,#35223c 70%);
+}
+.poker-victory-art img {display:block;min-width:0;flex:1 1 0;width:0;height:100%;object-fit:cover;object-position:30% 40%}
+.poker-victory-art[data-tied=true] img+img {border-left:1px solid #ffd58a73}
+.poker-victory-art::after {
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,#21122808 6%,#21122817 35%,#21122893 100%),
+    linear-gradient(0deg,#1c1027b8,transparent 58%);
+}
+.poker-victory-rail {
+  position:absolute;z-index:2;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#be873e,#ffdfa5 44%,#e0ae66 80%,#a76438);
+}
+.poker-victory-rail-top {clip-path:polygon(0 0,100% 0,100% 4px,0 4px)}
+.poker-victory-rail-bottom {clip-path:polygon(0 calc(100% - 4px),100% calc(100% - 4px),100% 100%,0 100%)}
+.poker-victory-scene[data-intro=true] .poker-victory-rail-top {animation:poker-result-top-rail var(--open-time) var(--open-ease) both}
+.poker-victory-scene[data-intro=true] .poker-victory-rail-bottom {animation:poker-result-bottom-rail var(--open-time) var(--open-ease) both}
+/* A single glint at impact, not a repeating flash or a second image layer. */
+.poker-victory-scene[data-intro=true]::after {
+  content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(114deg,transparent 36%,#ffe4a0aa 47%,#fff5cfba 50%,#ffd68826 55%,transparent 65%),
+    radial-gradient(ellipse at 42% 48%,#ffb74c46,transparent 63%);
+  will-change:transform,opacity;
+  animation:poker-result-glint var(--open-time) linear both;
+}
+@keyframes poker-result-open {
+  0% {clip-path:var(--off)}
+  18%,39% {clip-path:var(--strip)}
+  57% {clip-path:var(--strike)}
+  70%,100% {clip-path:var(--field)}
+}
+@keyframes poker-result-top-rail {
+  0%,39% {clip-path:polygon(0 41%,100% 30%,100% calc(30% + 4px),0 calc(41% + 4px));filter:brightness(1)}
+  57% {clip-path:polygon(0 9%,100% 5%,100% calc(5% + 4px),0 calc(9% + 4px));filter:brightness(1.34)}
+  70%,100% {clip-path:polygon(0 0,100% 0,100% 4px,0 4px);filter:brightness(1)}
+}
+@keyframes poker-result-bottom-rail {
+  0%,39% {clip-path:polygon(0 calc(70% - 4px),100% calc(59% - 4px),100% 59%,0 70%);filter:brightness(1)}
+  57% {clip-path:polygon(0 calc(96% - 4px),100% calc(92% - 4px),100% 92%,0 96%);filter:brightness(1.34)}
+  70%,100% {clip-path:polygon(0 calc(100% - 4px),100% calc(100% - 4px),100% 100%,0 100%);filter:brightness(1)}
+}
+@keyframes poker-result-glint {
+  0%,38% {opacity:0;transform:translateX(-63%)}
+  53% {opacity:.46;transform:translateX(-10%)}
+  67% {opacity:.18;transform:translateX(32%)}
+  78%,100% {opacity:0;transform:translateX(64%)}
+}
+
+.poker-hand-result {
+  width:min(70%,640px);max-height:calc(100% - 48px);min-height:0;
+  margin-top:23px;overflow:auto;
+  color:#fff0df;display:grid;align-content:start;gap:12px;padding:8px;
+  scrollbar-width:thin;scrollbar-color:#ad718d #291832;
+}
+.poker-hand-result:focus-visible {outline:2px solid #f6c982;outline-offset:2px}
+.poker-result-verdict {
+  display:grid;place-items:center;gap:5px;text-align:center;
+  text-shadow:0 2px 6px #250f2b,0 0 15px #381334;
+}
+.poker-result-verdict h3 {
+  display:flex;align-items:center;justify-content:center;gap:8px;margin:0;
+  color:#ffdda0;font:900 italic clamp(23px,5.4vw,82px)/.93 Tahoma,Arial,sans-serif;
+  text-transform:uppercase;letter-spacing:.02em;
+  -webkit-text-stroke:clamp(2px,.34vw,5px) #692440;paint-order:stroke fill;
+}
+.poker-result-verdict h3 svg {width:clamp(17px,3vw,34px);height:auto;flex-shrink:0;filter:drop-shadow(0 2px #551c35)}
+.poker-result-names {
+  padding:2px 11px;background:#401d37ee;border:1px solid #dcb06c;border-radius:4px;
+  font-size:clamp(11px,1.35vw,16px);font-weight:bold;max-width:100%;overflow-wrap:anywhere;
+}
+.poker-result-statistics {
+  min-width:0;display:grid;gap:9px;padding:10px;border:1px solid #b87687;border-radius:8px;
+  background:#251629e8;box-shadow:0 7px 30px #170c2190,inset 0 0 0 2px #e29b9c15;
+}
+.poker-victory-scene[data-intro=true] .poker-result-verdict {animation:poker-result-title var(--open-time) var(--open-ease) both}
+.poker-victory-scene[data-intro=true] .poker-result-statistics {animation:poker-result-stats var(--open-time) ease both}
+@keyframes poker-result-title {
+  0% {opacity:0;transform:translate(-5%,clamp(36px,12vh,114px)) rotate(-8deg) scale(.8)}
+  17% {opacity:1;transform:translateY(clamp(36px,12vh,114px)) rotate(-5deg) scale(1.09)}
+  29%,39% {opacity:1;transform:translateY(clamp(36px,12vh,114px)) rotate(-5deg)}
+  69% {opacity:1;transform:translateY(-3px)}
+  82%,100% {opacity:1;transform:none}
+}
+@keyframes poker-result-stats {
+  0%,49%{opacity:0;transform:translateY(17px) scale(.98)}
+  90%,100%{opacity:1;transform:none}
+}
+.poker-result-top {display:grid;grid-template-columns:1fr 1.5fr;gap:7px;min-width:0}
+.poker-result-combination,.poker-result-board {
+  display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;min-width:0;padding:7px;
+  border:1px solid #659782;border-radius:5px;background:#204337e8;
+}
+.poker-result-combination {border-color:#d3a05d;background:#552d43;color:#ffe1a3}
+.poker-result-combination small {font-size:clamp(8px,1vw,11px);text-transform:uppercase;letter-spacing:.04em}
+.poker-result-combination strong {font-size:clamp(12px,1.4vw,18px)}
+.poker-result-combination span,.poker-result-board small {font-size:clamp(9px,1vw,12px);color:#f7d8c6}
+.poker-hand-result h4 {display:flex;align-items:center;gap:5px;margin:0;font-size:clamp(10px,1.1vw,13px);color:#ffdc9c}
+.poker-result-cards {display:flex;gap:4px;justify-content:center;min-width:0}
+.poker-result-card {
+  display:grid;justify-items:center;align-content:center;line-height:1;
+  width:clamp(17px,3.8vw,40px);height:clamp(26px,4.7vw,52px);
+  border:1px solid #ddbd77;border-radius:4px;background:linear-gradient(#fff6dc,#ecd5a8);
+  color:#26352e;box-shadow:0 2px #160e1b60;font-size:clamp(10px,1.5vw,19px);
+}
+.poker-result-card i {font-size:.76em;font-style:normal}
+.poker-result-card[data-red=true] {color:#a12746}
+.poker-result-showdown {min-width:0;display:grid;gap:6px}
+.poker-result-showdown ul {
+  margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+}
+.poker-result-showdown li {
+  min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center;
+  padding:5px;border:1px solid #765269;border-radius:4px;background:#432740;
+}
+.poker-result-showdown li[data-winner=true] {border-color:#e4b575;background:#664139}
+.poker-result-showdown li>img {display:block;width:30px;height:30px;object-fit:cover;border-radius:4px;border:1px solid #b07e98}
+.poker-result-showdown li b {font-size:12px;overflow-wrap:anywhere}
+.poker-result-showdown li small {display:flex;gap:4px;align-items:center;color:#ecd1db;font-size:10px}
+.poker-result-showdown li small svg {color:#ffd992;flex-shrink:0}
+.poker-result-showdown .poker-result-card {width:21px;height:28px;font-size:12px}
+.poker-result-early {display:flex;align-items:center;gap:6px;font-size:12px;color:#edcfdf}
+.poker-result-early svg {flex-shrink:0;color:#ffd88c}
+@media(max-width:600px) {
+  .poker-hand-result {width:94%;padding:5px;gap:6px}
+  .poker-victory-art img {object-position:26% 45%}
+  .poker-victory-art::after {background:linear-gradient(0deg,#21132aca,#21132a26 80%)}
+  .poker-result-statistics {padding:5px;gap:5px}
+  .poker-result-top {gap:4px}
+  .poker-result-combination,.poker-result-board {padding:4px}
+  .poker-result-board h4 svg {display:none}
+  .poker-result-cards {gap:2px}
+  .poker-result-showdown li {gap:4px;padding:3px}
+  .poker-result-showdown li>img {width:20px;height:20px}
+  .poker-result-showdown li b {font-size:10px}
+  .poker-result-showdown li small {font-size:9px}
+  .poker-result-showdown .poker-result-card {width:15px;height:22px;font-size:9px}
+}
+@media(max-width:345px) {.poker-result-showdown li>img {display:none}.poker-result-showdown li {grid-template-columns:minmax(0,1fr) auto}}
+@media(min-width:601px) and (max-height:500px) {
+  .poker-hand-result {padding:6px;gap:5px;max-height:calc(100% - 38px)}
+  .poker-result-verdict h3 {font-size:clamp(21px,6vh,36px)}
+  .poker-result-card {height:29px}
+  .poker-result-statistics {padding:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .poker-victory-scene[data-intro=true],.poker-victory-scene[data-intro=true] * {animation:none!important}
+  .poker-victory-underlay,.poker-victory-prelude,.poker-victory-scene[data-intro=true]::after {display:none}
+  .poker-victory-scene[hidden] {display:grid}
+}

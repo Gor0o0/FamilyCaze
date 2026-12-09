@@ -8,18 +8,9 @@ export function frameScatter(dialog: HTMLDialogElement) {
     delete dialog.dataset.freeScatter
     return false
   }
-  const shell = document.querySelector('.shell-body')?.getBoundingClientRect()
-  const nav = document.querySelector('.shell-body > .sidebar')?.getBoundingClientRect()
-  if (!shell || !nav) return false
-  const left = Math.max(shell.left, nav.right) + 10
-  const right = shell.right - 10
-  const top = shell.top + 6
-  const bottom = shell.bottom - 6
-  if (right <= left || bottom <= top) return false
-  dialog.style.setProperty('--spa-zone-left', left + 'px')
-  dialog.style.setProperty('--spa-zone-right', window.innerWidth - right + 'px')
-  dialog.style.setProperty('--spa-zone-top', top + 'px')
-  dialog.style.setProperty('--spa-zone-bottom', window.innerHeight - bottom + 'px')
+  const left=10, right=window.innerWidth-10
+  const top=10, bottom=window.innerHeight-10
+  if(right<=left || bottom<=top) return false
   dialog.style.setProperty('--spa-zone-width', right - left + 'px')
   dialog.style.setProperty('--spa-zone-height', bottom - top + 'px')
   dialog.dataset.freeScatter = 'true'
@@ -42,8 +33,8 @@ export function scatterCards(dialog: HTMLDialogElement) {
   const pad = 7
   const width = deck.clientWidth
   const height = deck.clientHeight
-  const dx = Math.min(75, width * .074)
-  const dy = Math.min(71, height * .21)
+  const dx = Math.min(105, width * .085)
+  const dy = Math.min(82, height * .22)
   const intBetween = (a: number, b: number) => Math.round(a + (b - a) * Math.random())
   for (let pass = 0; pass < 3; pass++) {
     for (let i = order.length - 1; i > 0; i--) {

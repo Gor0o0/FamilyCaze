@@ -1,0 +1,76 @@
+/* The top-layer hit area never moves. Only the responsive deck changes size. */
+.spa-switch-dialog.spa-global-switch {
+  position:fixed;inset:0;margin:0;
+  width:100%;height:100%;max-width:none;max-height:none;border-radius:0;
+  overflow:hidden;isolation:isolate;
+}
+.spa-switch-dialog.spa-global-switch[open] {
+  display:grid;place-items:center;
+  position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.spa-global-switch .spa-switch-frame {
+  width:min(820px,100%);height:auto;max-height:100%;min-height:0;
+  display:grid;grid-template-rows:minmax(0,1fr);
+}
+.spa-global-switch[data-dense=true] .spa-switch-frame {width:min(1330px,100%)}
+.spa-global-switch[data-count="1"] .spa-switch-frame {width:min(440px,100%)}
+.spa-global-switch .spa-switch-deck {width:100%;min-height:0;max-height:calc(100dvh - 26px)}
+.spa-global-switch .spa-switch-deck[data-count="1"] {width:min(100%,400px)}
+.spa-global-switch[data-free-scatter=true] .spa-switch-deck {
+  max-height:calc(100dvh - 24px);
+}
+.spa-global-switch[data-mobile-stack=true] .spa-switch-frame {
+  height:100%;width:min(680px,100%);
+}
+.spa-global-switch[data-mobile-stack=true] .spa-switch-deck {
+  max-height:100%;padding:12px 8px;align-self:start;
+}
+.spa-global-switch[data-mobile-stack=true] .spa-switch-deck[data-count="1"] {width:100%;max-width:none}
+.spa-global-switch[data-dense=true]:not([data-mobile-stack=true]) .spa-mini-hosted {
+  grid-template-rows:minmax(0,1fr);
+}
+.spa-global-switch[data-free-scatter=true]:not([data-mobile-stack=true]) .spa-switch-deck {
+  padding:clamp(20px,5vh,50px) clamp(18px,4vw,82px);row-gap:clamp(24px,6vh,70px);
+}
+
+/* No room or sidebar bounding box is reused by the full-screen artwork. */
+.spa-switch-dialog.spa-global-switch[open]::backdrop {
+  background:linear-gradient(180deg,#20112675,#24102599 62%,#211129a8);
+}
+.spa-switch-dialog.spa-global-switch[open]::before {background-size:cover}
+.spa-switch-dialog.spa-global-switch[open] .spa-skyline {
+  display:block;position:fixed;inset:auto 0 0;
+  height:clamp(130px,35dvh,410px);pointer-events:none;z-index:-2;
+  background:url('/assets/session-chrome/skyline-wide.svg') center bottom / max(100%,calc(clamp(130px,35dvh,410px) * 1440 / 260)) auto no-repeat;
+  mix-blend-mode:screen;opacity:.86;
+}
+@media (orientation:portrait) and (max-width:680px) {
+  .spa-switch-dialog.spa-global-switch[open] .spa-skyline {
+    height:clamp(105px,32dvh,300px);
+    background-image:url('/assets/session-chrome/skyline-tall.svg');
+    background-size:max(100%,calc(clamp(105px,32dvh,300px) * 390 / 230)) auto;
+  }
+}
+
+/* Only an actual playing room is replaced; other pages keep their geometry. */
+body:has(.spa-global-switch[open][data-room-flight=true]) .main-content {
+  position:relative;isolation:isolate;
+}
+body:has(.spa-global-switch[open][data-room-flight=true]) .main-content > :is(.spa-room,[data-hosted-poker]) {
+  visibility:hidden;
+}
+body:has(.spa-global-switch[open][data-room-flight=true]) .main-content::before {
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:8px;
+  border:1px solid #ca92b46b;
+  box-shadow:inset 0 0 35px #4e224b20;
+  background:repeating-linear-gradient(0deg,#72466108 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 50% 12%,#f2d5e5,#c392af 88%);
+}
+.spa-room-session-key {
+  flex:none;min-height:26px;padding:2px 6px;border:1px solid #ad6d8d;border-radius:4px;
+  color:#54233d;background:linear-gradient(#fff5f9,#ecd1df);box-shadow:inset 1px 1px #fff9;font-weight:800;
+}
+.spa-room-session-key:focus-visible {outline:2px solid #85387f;outline-offset:2px}
+.spa-room-session-key kbd {font:inherit}

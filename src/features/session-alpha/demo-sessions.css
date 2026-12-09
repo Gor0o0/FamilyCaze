@@ -48,8 +48,6 @@
 /* XP-style session overview; the actual current page recedes behind the windows. */
 .spa-overview-trigger{display:inline-flex;min-height:27px;align-items:center;gap:7px;max-width:100%;border:1px solid #78324d;border-radius:4px;padding:3px 9px;background:linear-gradient(#ffeef7,#efb1ca);color:#54203a;font-size:12px;box-shadow:inset 1px 1px #fff9}
 .spa-overview-trigger .spa-toggle-due{margin-left:5px}
-.desktop-shell .main-content{transition:transform 240ms cubic-bezier(.22,.75,.22,1);transform-origin:center}
-.desktop-shell:has(.spa-switch-dialog[open]) .main-content{transform:scale(.88)}
 .spa-switch-dialog{box-sizing:border-box;width:min(760px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 26px);padding:0;border:0;border-radius:9px;overflow:visible;background:transparent;color:#4b1836}
 .spa-switch-dialog::backdrop{background:transparent}
 .spa-switch-frame{min-width:0;background:transparent}
@@ -116,3 +114,11 @@
   .spa-board{padding:4px;gap:3px}
   .spa-clock svg{width:12px;height:12px}
 }
+
+.spa-window-hosted .spa-card-game,.spa-window-hosted .spa-stack-room{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spa-window-hosted .spa-window-footer>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spa-window-hosted .spa-mini-hosted{grid-template-rows:auto minmax(0,1fr);color:#fff3dd}
+.spa-mini-hosted strong{font-size:clamp(10px,1.2vw,17px)}
+.spa-mini-hosted[data-rule=omaha] .spa-mini-table{background:radial-gradient(ellipse,#39698c,#243853)}
+.spa-mini-hosted .spa-mini-table i[data-empty=true]{border:1px dashed #e1ba8180;background:#261f2c55;color:#f5dc97a0;box-shadow:none}
+.spa-switch-dialog[data-mobile-stack=true] .spa-mini-hosted strong{display:none}

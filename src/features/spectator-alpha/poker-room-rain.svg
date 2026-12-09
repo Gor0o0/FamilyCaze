@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice" id="still" aria-hidden="true">
+  <style>
+    .drop { transform:translate(var(--still-x),var(--still-y)) rotate(var(--still-tilt)); }
+    @media (prefers-reduced-motion:no-preference) {
+      .drop { animation:fall var(--time) linear var(--delay) infinite; }
+    }
+    svg:target .drop { animation:none; }
+    @keyframes fall {
+      0% { transform:translate(0,-95px) rotate(var(--start)); opacity:0 }
+      9% { opacity:1 }
+      32% { transform:translate(var(--sway),244px) rotate(var(--turn)); }
+      67% { transform:translate(var(--counter),612px) rotate(var(--start)); }
+      92% { opacity:1 }
+      100% { transform:translate(var(--end),960px) rotate(var(--finish)); opacity:0 }
+    }
+  </style>
+  <defs>
+    <g id="card">
+      <rect x="-17" y="-25" width="36" height="51" rx="4" fill="#170d1f" stroke="#dcacc8" stroke-opacity=".46"/>
+      <rect x="-12" y="-20" width="26" height="41" rx="2" fill="#6d3b63" fill-opacity=".92"/>
+      <path d="M1-12 9 0 1 12-7 0Z" fill="#e1afc5" fill-opacity=".58"/>
+      <path d="M-9-17h4M7 17h4" fill="none" stroke="#efd0dc" stroke-opacity=".66" stroke-linecap="round"/>
+    </g>
+    <g id="spade">
+      <rect x="-18" y="-25" width="36" height="51" rx="4" fill="#342039" stroke="#d3a2bf" stroke-opacity=".5"/>
+      <path d="M0-15c-2 6-13 12-13 17 0 6 8 8 13 3 5 5 13 3 13-3C13-3 2-9 0-15ZM0 5v8m-6 0H6" fill="#d2a3c2" fill-opacity=".52" stroke="#d2a3c2" stroke-opacity=".32" stroke-linecap="round"/>
+    </g>
+    <g id="chip">
+      <circle r="19" fill="#24172e" stroke="#e0b2cb" stroke-opacity=".46"/>
+      <circle r="12" fill="#704064" stroke="#d4a0bc" stroke-opacity=".37"/>
+      <path d="M0-17v3m17 14h-3M0 17v-3m-17-14h3" stroke="#f1c4d8" stroke-opacity=".62" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="m0-7 5 7-5 7-5-7Z" fill="#b581a6"/>
+    </g>
+    <g id="dice">
+      <rect x="-16" y="-16" width="32" height="32" rx="5" fill="#4a2d49" stroke="#d6a5bd" stroke-opacity=".52"/>
+      <path d="M-7-7h.1m13.9 0h.1m-7 7h.1m-7 7h.1m13.9 0h.1" stroke="#e0b3c9" stroke-opacity=".73" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <path id="spark" d="M0-8 2-2 8 0 2 2 0 8-2 2-8 0-2-2Z" fill="#d9a6cc" fill-opacity=".58"/>
+  </defs>
+  <g opacity=".34">
+    <g transform="translate(45)"><g class="drop" style="--time:12.37s;--delay:-2.49s;--sway:-40px;--counter:20px;--end:-61px;--start:34deg;--turn:-34deg;--finish:-136deg;--still-x:-20px;--still-y:117px;--still-tilt:-34deg"><use href="#spark" transform="scale(0.64)"/></g></g>
+    <g transform="translate(178)"><g class="drop" style="--time:15.70s;--delay:-9.05s;--sway:-39px;--counter:19px;--end:-31px;--start:19deg;--turn:-19deg;--finish:-115deg;--still-x:-20px;--still-y:513px;--still-tilt:-19deg"><use href="#dice" transform="scale(0.72)"/></g></g>
+    <g transform="translate(290)"><g class="drop" style="--time:15.46s;--delay:-13.26s;--sway:-46px;--counter:23px;--end:-27px;--start:14deg;--turn:-14deg;--finish:-104deg;--still-x:-23px;--still-y:809px;--still-tilt:-14deg"><use href="#card" transform="scale(0.68)"/></g></g>
+    <g transform="translate(410)"><g class="drop" style="--time:15.63s;--delay:-7.63s;--sway:35px;--counter:-18px;--end:36px;--start:-23deg;--turn:23deg;--finish:114deg;--still-x:17px;--still-y:420px;--still-tilt:23deg"><use href="#chip" transform="scale(0.64)"/></g></g>
+    <g transform="translate(522)"><g class="drop" style="--time:14.44s;--delay:-10.72s;--sway:29px;--counter:-15px;--end:58px;--start:-21deg;--turn:21deg;--finish:119deg;--still-x:14px;--still-y:688px;--still-tilt:21deg"><use href="#spark" transform="scale(0.62)"/></g></g>
+    <g transform="translate(619)"><g class="drop" style="--time:14.27s;--delay:-5.26s;--sway:-21px;--counter:10px;--end:-25px;--start:22deg;--turn:-22deg;--finish:-120deg;--still-x:-11px;--still-y:293px;--still-tilt:-22deg"><use href="#chip" transform="scale(0.64)"/></g></g>
+    <g transform="translate(715)"><g class="drop" style="--time:16.25s;--delay:-9.83s;--sway:-46px;--counter:23px;--end:-64px;--start:27deg;--turn:-27deg;--finish:-72deg;--still-x:-23px;--still-y:543px;--still-tilt:-27deg"><use href="#dice" transform="scale(0.69)"/></g></g>
+    <g transform="translate(827)"><g class="drop" style="--time:14.76s;--delay:-3.77s;--sway:32px;--counter:-16px;--end:57px;--start:-15deg;--turn:15deg;--finish:130deg;--still-x:16px;--still-y:174px;--still-tilt:15deg"><use href="#card" transform="scale(0.81)"/></g></g>
+    <g transform="translate(921)"><g class="drop" style="--time:12.40s;--delay:-6.66s;--sway:21px;--counter:-11px;--end:63px;--start:-14deg;--turn:14deg;--finish:105deg;--still-x:10px;--still-y:472px;--still-tilt:14deg"><use href="#spark" transform="scale(0.62)"/></g></g>
+    <g transform="translate(1105)"><g class="drop" style="--time:13.81s;--delay:-2.05s;--sway:-50px;--counter:25px;--end:-28px;--start:20deg;--turn:-20deg;--finish:-85deg;--still-x:-25px;--still-y:61px;--still-tilt:-20deg"><use href="#chip" transform="scale(0.65)"/></g></g>
+    <g transform="translate(1260)"><g class="drop" style="--time:15.30s;--delay:-5.35s;--sway:31px;--counter:-16px;--end:42px;--start:-30deg;--turn:30deg;--finish:69deg;--still-x:15px;--still-y:273px;--still-tilt:30deg"><use href="#dice" transform="scale(0.58)"/></g></g>
+    <g transform="translate(1365)"><g class="drop" style="--time:16.26s;--delay:-13.73s;--sway:-25px;--counter:12px;--end:-37px;--start:22deg;--turn:-22deg;--finish:-123deg;--still-x:-13px;--still-y:796px;--still-tilt:-22deg"><use href="#spark" transform="scale(0.63)"/></g></g>
+  </g>
+  <g opacity=".59">
+    <g transform="translate(57)"><g class="drop" style="--time:13.27s;--delay:-1.77s;--sway:-51px;--counter:25px;--end:-31px;--start:31deg;--turn:-31deg;--finish:-130deg;--still-x:-26px;--still-y:45px;--still-tilt:-31deg"><use href="#card" transform="scale(0.82)"/></g></g>
+    <g transform="translate(210)"><g class="drop" style="--time:10.51s;--delay:-6.40s;--sway:37px;--counter:-19px;--end:33px;--start:-27deg;--turn:27deg;--finish:139deg;--still-x:18px;--still-y:547px;--still-tilt:27deg"><use href="#chip" transform="scale(0.98)"/></g></g>
+    <g transform="translate(353)"><g class="drop" style="--time:10.14s;--delay:-1.24s;--sway:28px;--counter:-14px;--end:48px;--start:-28deg;--turn:28deg;--finish:132deg;--still-x:14px;--still-y:34px;--still-tilt:28deg"><use href="#spade" transform="scale(0.82)"/></g></g>
+    <g transform="translate(485)"><g class="drop" style="--time:13.62s;--delay:-4.70s;--sway:-30px;--counter:15px;--end:-49px;--start:28deg;--turn:-28deg;--finish:-139deg;--still-x:-15px;--still-y:269px;--still-tilt:-28deg"><use href="#dice" transform="scale(0.81)"/></g></g>
+    <g transform="translate(574)"><g class="drop" style="--time:10.18s;--delay:-8.41s;--sway:19px;--counter:-10px;--end:65px;--start:-34deg;--turn:34deg;--finish:112deg;--still-x:9px;--still-y:777px;--still-tilt:34deg"><use href="#card" transform="scale(0.88)"/></g></g>
+    <g transform="translate(662)"><g class="drop" style="--time:10.32s;--delay:-2.46s;--sway:-25px;--counter:12px;--end:-61px;--start:13deg;--turn:-13deg;--finish:-110deg;--still-x:-13px;--still-y:156px;--still-tilt:-13deg"><use href="#chip" transform="scale(0.99)"/></g></g>
+    <g transform="translate(765)"><g class="drop" style="--time:12.69s;--delay:-8.94s;--sway:18px;--counter:-9px;--end:55px;--start:-30deg;--turn:30deg;--finish:72deg;--still-x:9px;--still-y:647px;--still-tilt:30deg"><use href="#card" transform="scale(1.01)"/></g></g>
+    <g transform="translate(861)"><g class="drop" style="--time:13.31s;--delay:-1.80s;--sway:22px;--counter:-11px;--end:41px;--start:-34deg;--turn:34deg;--finish:76deg;--still-x:11px;--still-y:47px;--still-tilt:34deg"><use href="#spade" transform="scale(0.77)"/></g></g>
+    <g transform="translate(985)"><g class="drop" style="--time:10.77s;--delay:-6.10s;--sway:-38px;--counter:19px;--end:-64px;--start:33deg;--turn:-33deg;--finish:-68deg;--still-x:-19px;--still-y:502px;--still-tilt:-33deg"><use href="#chip" transform="scale(0.87)"/></g></g>
+    <g transform="translate(1119)"><g class="drop" style="--time:14.39s;--delay:-1.80s;--sway:-46px;--counter:23px;--end:-62px;--start:33deg;--turn:-33deg;--finish:-75deg;--still-x:-23px;--still-y:36px;--still-tilt:-33deg"><use href="#card" transform="scale(0.77)"/></g></g>
+    <g transform="translate(1249)"><g class="drop" style="--time:13.50s;--delay:-4.84s;--sway:-52px;--counter:26px;--end:-59px;--start:25deg;--turn:-25deg;--finish:-138deg;--still-x:-26px;--still-y:283px;--still-tilt:-25deg"><use href="#dice" transform="scale(0.96)"/></g></g>
+    <g transform="translate(1375)"><g class="drop" style="--time:13.95s;--delay:-10.47s;--sway:36px;--counter:-18px;--end:32px;--start:-23deg;--turn:23deg;--finish:83deg;--still-x:18px;--still-y:697px;--still-tilt:23deg"><use href="#spade" transform="scale(0.83)"/></g></g>
+  </g>
+  <g opacity=".82">
+    <g transform="translate(106)"><g class="drop" style="--time:7.96s;--delay:-1.17s;--sway:35px;--counter:-18px;--end:41px;--start:-16deg;--turn:16deg;--finish:147deg;--still-x:17px;--still-y:60px;--still-tilt:16deg"><use href="#chip" transform="scale(1.28)"/></g></g>
+    <g transform="translate(266)"><g class="drop" style="--time:10.73s;--delay:-5.95s;--sway:33px;--counter:-17px;--end:63px;--start:-28deg;--turn:28deg;--finish:67deg;--still-x:16px;--still-y:489px;--still-tilt:28deg"><use href="#spade" transform="scale(1.16)"/></g></g>
+    <g transform="translate(451)"><g class="drop" style="--time:11.05s;--delay:-9.88s;--sway:38px;--counter:-19px;--end:52px;--start:-13deg;--turn:13deg;--finish:122deg;--still-x:19px;--still-y:848px;--still-tilt:13deg"><use href="#card" transform="scale(0.98)"/></g></g>
+    <g transform="translate(557)"><g class="drop" style="--time:11.64s;--delay:-4.14s;--sway:52px;--counter:-26px;--end:44px;--start:-12deg;--turn:12deg;--finish:101deg;--still-x:26px;--still-y:279px;--still-tilt:12deg"><use href="#dice" transform="scale(1.29)"/></g></g>
+    <g transform="translate(684)"><g class="drop" style="--time:9.00s;--delay:-7.45s;--sway:-43px;--counter:21px;--end:-38px;--start:25deg;--turn:-25deg;--finish:-148deg;--still-x:-22px;--still-y:777px;--still-tilt:-25deg"><use href="#spade" transform="scale(1.27)"/></g></g>
+    <g transform="translate(812)"><g class="drop" style="--time:11.75s;--delay:-4.51s;--sway:-50px;--counter:25px;--end:-28px;--start:35deg;--turn:-35deg;--finish:-116deg;--still-x:-25px;--still-y:309px;--still-tilt:-35deg"><use href="#chip" transform="scale(1.07)"/></g></g>
+    <g transform="translate(1014)"><g class="drop" style="--time:8.93s;--delay:-5.39s;--sway:-52px;--counter:26px;--end:-49px;--start:16deg;--turn:-16deg;--finish:-132deg;--still-x:-26px;--still-y:541px;--still-tilt:-16deg"><use href="#card" transform="scale(1.00)"/></g></g>
+    <g transform="translate(1184)"><g class="drop" style="--time:7.96s;--delay:-1.64s;--sway:29px;--counter:-15px;--end:28px;--start:-24deg;--turn:24deg;--finish:131deg;--still-x:14px;--still-y:122px;--still-tilt:24deg"><use href="#chip" transform="scale(1.05)"/></g></g>
+    <g transform="translate(1310)"><g class="drop" style="--time:11.67s;--delay:-6.34s;--sway:-27px;--counter:13px;--end:-31px;--start:30deg;--turn:-30deg;--finish:-150deg;--still-x:-14px;--still-y:478px;--still-tilt:-30deg"><use href="#dice" transform="scale(1.11)"/></g></g>
+  </g>
+  <defs>
+    <path id="stormEdge" d="M0 0h1440v70c-16 7-44 12-61 7-15 18-56 26-87 12-28 10-69 7-91-12-19 9-45 8-65-5-23 23-76 25-113 5-23 14-50 13-75 7-16 20-66 26-100 10-16 15-48 21-74 13-20 21-75 22-103-3-31 13-81 8-100-14-42 9-77-2-93-18-25 16-65 17-92 5-19 19-64 23-92 8-21 25-81 35-118 13-34 10-70 2-92-15C48 93 17 89 0 74Z"/>
+    <clipPath id="stormShape"><use href="#stormEdge"/></clipPath>
+    <linearGradient id="stormBody" x1="0" x2=".28" y1="0" y2="1">
+      <stop offset="0" stop-color="#181223"/>
+      <stop offset=".48" stop-color="#322439"/>
+      <stop offset=".77" stop-color="#39293f"/>
+      <stop offset="1" stop-color="#4f354d"/>
+    </linearGradient>
+    <linearGradient id="stormFold" x1="0" x2=".16" y1="0" y2="1">
+      <stop offset="0" stop-color="#1b1528"/>
+      <stop offset=".58" stop-color="#312338"/>
+      <stop offset=".84" stop-color="#4d344c"/>
+      <stop offset="1" stop-color="#654259"/>
+    </linearGradient>
+    <radialGradient id="stormBounce">
+      <stop offset="0" stop-color="#946581" stop-opacity=".41"/>
+      <stop offset=".45" stop-color="#785371" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#58415f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="stormShadow">
+      <stop offset="0" stop-color="#151020" stop-opacity=".84"/>
+      <stop offset=".56" stop-color="#191324" stop-opacity=".51"/>
+      <stop offset="1" stop-color="#201729" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Relit solid 2D shapes: all shading is clipped, never a mist over the interface. -->
+  <g clip-path="url(#stormShape)">
+    <use href="#stormEdge" fill="url(#stormBody)"/>
+    <ellipse cx="149" cy="114" rx="211" ry="66" fill="url(#stormBounce)"/>
+    <ellipse cx="754" cy="114" rx="291" ry="74" fill="url(#stormBounce)"/>
+    <ellipse cx="1273" cy="98" rx="247" ry="53" fill="url(#stormBounce)"/>
+    <path fill="url(#stormFold)" d="M-5-3h503v34c-19 12-49 14-75 9-21 18-58 17-88 5-24 21-57 26-88 19-18 25-75 41-118 19-24 10-62 7-85-7C24 82 6 76-5 65Z"/>
+    <path fill="url(#stormFold)" d="M421-4h624v31c-17 17-40 23-70 16-24 23-59 31-105 24-37 25-77 28-110 17-22 19-61 26-97 15-23-8-35-16-43-31-30 6-55-1-76-17-23 7-56 3-76-14-22 2-39-5-47-21Z"/>
+    <path fill="url(#stormFold)" d="M974-4h478v47c-20 20-52 27-85 16-24 19-62 21-92 4-38 14-68 5-84-12-38 17-69 4-89-12-27 4-75-3-94-16-18-4-31-14-34-27Z"/>
+    <ellipse cx="406" cy="30" rx="133" ry="54" fill="url(#stormShadow)"/>
+    <ellipse cx="1096" cy="32" rx="174" ry="70" fill="url(#stormShadow)"/>
+    <path fill="#22192b" fill-opacity=".72" d="M0 0h1440v24c-45 12-84 10-111 2-23 13-70 17-105 4-31 16-71 15-97 5-35 12-82 6-105-10-25 12-58 11-85 4-19 16-49 19-83 12-32 19-87 17-113-4-28 9-53 7-81-4-42 13-89 7-117-13-24 13-65 14-92 5-22 12-68 18-98 9-34 19-77 18-105-1-27 12-67 13-95 2-23 10-53 10-82 2C39 47 12 42 0 36Z"/>
+    <path d="M25 67c26 14 56 13 83 2m25 11c37 15 79 9 102-11m370 4c25 15 65 21 94 12m13 8c34 8 68-3 83-16m415-18c27 11 47 11 69 5m27 6c36 9 67 5 88-10" fill="none" stroke="#af7794" stroke-opacity=".22" stroke-width="1.7" stroke-linecap="round"/>
+  </g>
+</svg>

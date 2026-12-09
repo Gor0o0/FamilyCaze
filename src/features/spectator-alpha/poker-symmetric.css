@@ -1,0 +1,108 @@
+.spect-stage.poker-symmetric-table {
+  background:radial-gradient(ellipse at 50% 30%,#503447,#332133 50%,#21171f 90%);
+}
+.poker-symmetric-table .spect-table {
+  width:min(80%,850px);height:57%;max-height:430px;margin-bottom:clamp(34px,6vh,70px);
+  border:5px solid #b3855b;border-radius:44% / 49%;
+  background:repeating-linear-gradient(45deg,#ede9bf07 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 50% 40%,#42645a,#294c41 68%,#1e3c36);
+  box-shadow:0 0 0 2px #e6ba7c,inset 0 0 0 3px #233a32,inset 0 0 0 5px #caa87373,0 16px 35px #120e1c90;
+}
+.poker-symmetric-table .spect-table::before {
+  content:'';position:absolute;inset:8% 7%;border:1px dashed #e2c29354;border-radius:inherit;pointer-events:none;
+}
+.poker-symmetric-table .poker-felt-brand {
+  position:absolute;top:16%;display:flex;align-items:center;gap:6px;justify-content:center;
+  color:#efd3a7a8;font-size:clamp(8px,1vw,12px);letter-spacing:.18em;white-space:nowrap;pointer-events:none;
+}
+.poker-symmetric-table .spect-community {z-index:1;gap:5px}
+.poker-symmetric-table .poker-felt-pot {border-radius:100px;padding-inline:9px}
+.poker-symmetric-table .spect-table .spect-seat {
+  display:flex;align-items:center;gap:5px;
+  min-width:0;max-width:145px;padding:4px 6px 4px 4px;
+  border:1px solid #8a726c;border-radius:6px;background:linear-gradient(150deg,#453040,#272533);
+  box-shadow:0 1px 6px #160f22b0;text-align:left;
+}
+.poker-symmetric-table .spect-table .spect-seat-0 {left:50%;top:100%;max-width:none;padding:6px;gap:8px}
+.poker-symmetric-table .spect-table .spect-seat-1 {left:6.5%;top:75%}
+.poker-symmetric-table .spect-table .spect-seat-2 {left:6.5%;top:25%}
+.poker-symmetric-table .spect-table .spect-seat-3 {left:50%;top:0%}
+.poker-symmetric-table .spect-table .spect-seat-4 {left:93.5%;top:25%}
+.poker-symmetric-table .spect-table .spect-seat-5 {left:93.5%;top:75%}
+.poker-symmetric-table .spect-table .spect-seat-0 {
+  border-color:#c49b70;background:linear-gradient(120deg,#5b3547,#302937);
+}
+.poker-symmetric-table .spect-table .spect-seat[data-turn=true] {
+  border-color:#f6cb84;box-shadow:0 0 0 1px #eac57c4d,0 0 16px #fcbd6860;
+}
+.poker-symmetric-table .spect-seat[data-turn=true] b {color:#ffe0a2}
+.poker-symmetric-table .spect-table .spect-seat > .poker-seat-portrait {
+  flex:none;outline:0;box-shadow:none;width:clamp(23px,3vw,42px);height:clamp(23px,3vw,42px);border-radius:4px;
+}
+.poker-symmetric-table .spect-seat .spect-avatar {width:calc(100% - 2px);height:calc(100% - 2px);border-radius:3px}
+.poker-symmetric-table .poker-seat-meta {min-width:0;display:grid;gap:2px;justify-items:start}
+.poker-symmetric-table .poker-seat-meta b {
+  overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0;background:none;line-height:1.13;
+}
+.poker-symmetric-table .spect-table .spect-seat .holdem-seat-chips {
+  position:static;inset:auto;justify-content:flex-start;background:none;padding:0;
+}
+.poker-symmetric-table .poker-dock-kicker {color:#efd4a6;font-size:9px;white-space:nowrap}
+.poker-symmetric-table .poker-seat-turn {
+  position:absolute;bottom:calc(100% - 3px);left:50%;transform:translateX(-50%);
+  color:#482531;background:#ffda8f;border:1px solid #c98651;border-radius:4px;padding:1px 4px;
+  line-height:1;font-size:9px;font-weight:800;text-shadow:none;
+}
+.poker-symmetric-table .spect-table .spect-own-character .poker-private {
+  position:static;transform:none;flex:none;gap:2px;padding:2px 3px;border:0;
+  background:none;box-shadow:none;
+}
+.poker-symmetric-table .spect-own-character .poker-private .spect-stage-label {display:none}
+.poker-symmetric-table .spect-own-character .poker-bubble {
+  top:calc(100% + 6px);bottom:auto;left:50%;transform:translateX(-50%);
+}
+.poker-symmetric-table .spect-own-character .poker-bubble::before {
+  top:-4px;left:calc(50% - 3px);right:auto;transform:rotate(135deg);
+}
+@media (max-width:820px),(max-height:640px) {
+  .poker-symmetric-table .spect-table {width:80%;height:57%;margin-bottom:20px;border-width:3px}
+  .poker-symmetric-table .poker-felt-brand {top:13%;font-size:7px;gap:3px;letter-spacing:.12em}
+  .poker-symmetric-table .poker-felt-brand svg{width:9px;height:9px}
+  .poker-symmetric-table .spect-community {gap:2px}
+  .poker-symmetric-table .spect-table .spect-seat {gap:3px;padding:2px 3px;max-width:96px}
+  .poker-symmetric-table .spect-table .spect-seat-0 {max-width:none;padding:3px;gap:4px}
+  .poker-symmetric-table .poker-seat-turn,.poker-symmetric-table .poker-dock-kicker {font-size:7px}
+}
+@media (max-width:450px) {
+  .poker-symmetric-table .spect-table .spect-seat {max-width:70px}
+  .poker-symmetric-table .spect-table .spect-seat-0 {max-width:none}
+  .poker-symmetric-table .spect-table .spect-seat > .poker-seat-portrait {width:18px;height:18px}
+  .poker-symmetric-table .spect-table .spect-seat-0 > .poker-seat-portrait {width:23px;height:23px}
+  .poker-symmetric-table .spect-seat-meta {gap:0}
+  .poker-symmetric-table .poker-felt-brand {display:none}
+}
+.poker-symmetric-table .spect-table .spect-seat {width:max-content}
+.poker-symmetric-table .spect-table .spect-seat > .poker-seat-turn {color:#482531}
+@media (max-width:370px) {
+  .poker-symmetric-table .spect-community {transform:translateY(-3px)}
+  .poker-symmetric-table .spect-table .spect-seat-0 {top:calc(100% + 4px)}
+}
+@media (max-width:370px) {
+  .poker-symmetric-table .spect-table .spect-seat-1,
+  .poker-symmetric-table .spect-table .spect-seat-5 {top:66%}
+}
+@media (max-width:370px) {
+  .poker-symmetric-table .poker-voice-trigger{width:30px;justify-content:center;padding-inline:0}
+  .poker-symmetric-table .poker-voice-trigger span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media (min-width:600px) and (max-height:460px){
+  .poker-symmetric-table .poker-felt-brand{display:none}
+  .poker-symmetric-table .spect-community{transform:translateY(-6px)}
+  .poker-symmetric-table .spect-community .spect-cards span,
+  .poker-symmetric-table .spect-community .poker-card-slot{width:20px;height:24px;font-size:10px}
+  .poker-symmetric-table .spect-table .spect-seat-0{top:calc(100% + 5px)}
+}
+@media (min-width:600px) and (max-height:460px){
+  .poker-symmetric-table .spect-table .spect-seat-3{top:-10px}
+  .poker-symmetric-table .spect-table .spect-seat:not(.spect-own-character)>.poker-seat-portrait{width:18px;height:18px}
+}

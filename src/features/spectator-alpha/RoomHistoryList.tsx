@@ -11,11 +11,14 @@ export function RoomHistoryList({filter,search}: {filter:string;search:string}) 
   if (!list.length) return <p className="collection-empty" role="status">{entries.length ? 'No matching rooms in your history.' : 'Rooms you join or host will appear here.'}</p>
   return list.map(entry=>{
     const owned = entry.role==='Host'
-    const canResume = owned && entry.key===`host:${watchRooms.hosting?.instance}`
+    const poker = owned && watchRooms.pokerRooms.find(room=>entry.key===`host:poker:${room.instance}`)
+    const hosted = owned && watchRooms.hosted.find(room=>entry.key===`host:${room.instance}`)
+    const canResume = owned && (poker || hosted)
     const access = owned ? null : watchRooms.entry(entry.id)
     const closed = owned ? !canResume : access?.status==='Ended'
     function open() {
-      if (canResume) watchRooms.resumeHost()
+      if (poker) watchRooms.resumePoker(poker.instance)
+      else if (hosted) watchRooms.resumeHost(hosted)
       else if (!owned && !closed && isWatchRoom(entry.id)) watchRooms.enter(entry.id)
     }
     const Role = entry.role==='Host' ? Crown : entry.role==='Spectator' ? Eye : Gamepad2

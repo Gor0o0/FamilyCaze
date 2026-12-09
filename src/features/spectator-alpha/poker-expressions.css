@@ -1,0 +1,158 @@
+/* The felt and seats share one flat plane. Portraits stay UI, not scenery. */
+.spect-stage.poker-classic {
+  background:radial-gradient(ellipse at 50% 40%,#4b273f,#241626 76%);
+  justify-content:center;
+}
+.poker-classic .spect-table {
+  width:min(73%,740px); height:49%; min-height:65px; max-height:350px;
+  margin-bottom:clamp(28px,6vh,70px); border-radius:42% / 49%;
+  background:repeating-linear-gradient(45deg,#f8ffdd06 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 50% 43%,#365f51,#204a3e 74%,#18372e);
+  border-color:#a66b48; box-shadow:0 0 0 2px #e6bb75,inset 0 0 0 4px #21392f,
+    inset 0 0 0 6px #b88d5799,0 13px 22px #190e20;
+}
+.poker-classic .spect-seat-0 {top:100%;left:50%}
+.poker-classic .spect-seat-1 {top:1%;left:34%}
+.poker-classic .spect-seat-2 {top:49%;left:100%}
+.poker-classic .spect-seat-3 {top:81%;left:85%}
+.poker-classic .spect-seat-4 {top:1%;left:67%}
+.poker-classic .spect-seat-5 {top:49%;left:0%}
+.poker-classic .spect-seat:has(.poker-bubble) {z-index:2}
+.poker-classic .spect-seat b {max-width:100%;background:#221520e8;padding:1px 4px;border-radius:3px}
+.poker-private {
+  position:absolute;bottom:7px;left:8px;display:grid;justify-items:center;gap:3px;
+  background:#281728ed;border:1px solid #a36976;border-radius:5px;padding:4px 8px;
+}
+.poker-private .spect-cards span {width:clamp(18px,2.4vw,36px);height:clamp(24px,3.2vw,48px);font-size:clamp(10px,1.3vw,16px)}
+.poker-private .spect-stage-label {font-size:9px}
+.poker-bubble {
+  position:absolute;top:3px;left:calc(50% + 33px);width:max-content;max-width:min(146px,26vw);
+  background:#fff1df;color:#55203d;border:1px solid #a75782;border-radius:5px;
+  box-shadow:0 2px 6px #210c24a0;padding:5px 8px;font-size:12px;
+  text-shadow:none;white-space:normal;line-height:1.2;animation:poker-say .15s ease-out;
+}
+.poker-bubble::before {
+  content:'';position:absolute;top:9px;left:-4px;width:6px;height:6px;
+  background:inherit;border-left:1px solid #a75782;border-bottom:1px solid #a75782;transform:rotate(45deg)
+}
+.poker-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes poker-say {from {transform:translateY(4px);opacity:0}}
+@media(max-width:820px),(max-height:540px) {
+  .poker-classic .spect-table {margin-bottom:20px}
+  .poker-classic .spect-seat-0 {top:96%}
+  .poker-bubble {left:calc(50% + 17px);padding:3px 4px;font-size:9px}
+  .poker-private {left:4px;bottom:3px;padding:3px 4px}
+  .poker-private .spect-stage-label {font-size:7px}
+}
+@media(prefers-reduced-motion:reduce) {.poker-bubble {animation:none}}
+.poker-card-slot {
+  box-sizing:border-box;width:clamp(26px,3.8vw,52px);height:clamp(36px,5.2vw,68px);
+  border:1px dashed #dbb873a3;border-radius:4px;
+}
+@media(min-width:821px) and (min-height:641px) {
+  .poker-private {left:50%;bottom:clamp(9px,3.4vh,36px);transform:translateX(-50%)}
+  .poker-classic .spect-seat-1 {left:27%}
+  .poker-classic .spect-seat-4 {left:73%}
+}
+@media(max-width:820px) {
+  .poker-card-slot {width:22px;height:29px}
+  .spect-room-view:has(.poker-classic) {grid-template-rows:minmax(152px,1fr) minmax(0,43%);}
+}
+@media(max-width:420px) and (max-height:650px) {
+  .poker-classic .spect-table {margin-bottom:5px}
+  .poker-classic .spect-seat-1,.poker-classic .spect-seat-4 {top:8%}
+}
+.poker-classic .spect-seat-1 .poker-bubble {
+  bottom:calc(100% + 6px);top:auto;left:50%;transform:translateX(-50%);
+}
+.poker-classic .spect-seat-1 .poker-bubble::before {
+  top:auto;bottom:-4px;left:calc(50% - 3px);transform:rotate(-45deg);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .poker-classic .spect-seat-1 .poker-bubble {animation:poker-say-centered .15s ease-out}
+}
+@keyframes poker-say-centered {from {transform:translate(-50%,4px);opacity:0}}
+@media(min-width:600px) and (max-height:540px) {
+  .poker-classic .spect-seat-1,.poker-classic .spect-seat-4 {top:18%}
+  .poker-classic .spect-seat-1 .poker-bubble {
+    bottom:auto;top:3px;left:calc(50% + 24px);transform:none;
+    animation-name:poker-say;
+  }
+  .poker-classic .spect-seat-1 .poker-bubble::before {
+    top:9px;bottom:auto;left:-4px;transform:rotate(45deg);
+  }
+  .poker-classic .spect-seat>span {width:27px;height:27px}
+  .poker-classic .spect-seat .spect-avatar {width:23px;height:23px}
+  .poker-classic .spect-seat {font-size:8px}
+}
+.poker-classic .spect-seat[data-folded=true] > span {opacity:.45}
+.poker-last-move {color:#71364f}
+
+/* Low pop-up: attached to the table button without resizing the board. */
+.poker-voice {
+  --voice-inset:12px;
+  position:absolute;inset:0;pointer-events:none;z-index:4;
+}
+.poker-voice-trigger {
+  position:absolute;bottom:var(--voice-inset);right:var(--voice-inset);
+  pointer-events:auto;display:inline-flex;align-items:center;gap:7px;
+  padding:4px 10px;color:#ffefe8;border:1px solid #aa709b;border-radius:4px;
+  background:linear-gradient(#724066,#4b294e);
+  box-shadow:inset 0 1px #e6a9c969,0 2px 6px #170e28;
+}
+.poker-voice-trigger svg {color:#ffd4af;flex:none}
+.poker-voice-trigger:is(:hover,[aria-expanded=true]) {background:linear-gradient(#875078,#63375c)}
+.poker-voice-popover {
+  position:absolute;right:var(--voice-inset);bottom:calc(var(--voice-inset) + 40px);
+  width:min(216px,calc(100% - 2 * var(--voice-inset)));
+  max-height:calc(100% - var(--voice-inset) - 46px);overflow:auto;
+  pointer-events:auto;border:1px solid #b4759e;border-radius:5px;
+  color:#fff1e5;background:#3c233f;box-shadow:0 6px 16px #160d1dbf;
+}
+.poker-voice-heading {
+  display:flex;align-items:center;gap:7px;padding:4px 7px;border-bottom:1px solid #a26893;
+  font-size:11px;background:linear-gradient(#7e4775,#593155);
+}
+.poker-voice-heading img {width:23px;height:23px;object-fit:cover;border:1px solid #c38ba8;border-radius:3px}
+.poker-voice-popover ul {list-style:none;padding:4px;margin:0;display:grid;gap:2px}
+.spect-page button.poker-voice-line {
+  display:block;width:100%;min-height:26px;padding:3px 6px;text-align:left;
+  color:#ffe9df;border:1px solid transparent;border-radius:3px;background:transparent;
+}
+.spect-page button.poker-voice-line:is(:hover,:focus-visible) {background:#6d4164;border-color:#bc83a5}
+.spect-page .poker-voice button:focus-visible {outline:1px solid #ffdb9a;outline-offset:-2px}
+@media (max-width:820px),(max-height:540px) {
+  .poker-voice {--voice-inset:5px}
+  .poker-voice-popover {bottom:calc(var(--voice-inset) + 34px);max-height:calc(100% - 42px)}
+  .spect-page button.poker-voice-trigger {min-height:30px}
+  .poker-voice-heading img {width:16px;height:16px}
+}
+
+/* Table-focus trial: one public number in the felt, private cards tethered to the seat. */
+.poker-felt-pot {
+  display:inline-flex;justify-self:center;align-items:center;gap:5px;padding:3px 8px;
+  color:#fff0c8;background:#183731;border:1px solid #d5ab729e;border-radius:4px;
+  font-size:clamp(10px,1.05vw,15px);line-height:1.15;white-space:nowrap;box-shadow:0 2px 3px #162c2b8a;
+}
+.poker-felt-pot svg{color:#edc385;flex:none}
+.poker-felt-pot b{font-variant-numeric:tabular-nums}
+.poker-focus-table .spect-own-character .poker-private {
+  top:calc(100% + 4px);bottom:auto;left:50%;transform:translateX(-50%);
+  position:absolute;box-shadow:0 2px 6px #180f1aaa;
+}
+.poker-focus-table .poker-private .spect-stage-label{letter-spacing:.09em}
+@media (max-width:820px),(max-height:640px) {
+  .poker-focus-table .spect-table{margin-bottom:clamp(22px,6vh,42px)}
+  .poker-focus-table .spect-community{gap:3px}
+  .poker-felt-pot{font-size:9px;padding:1px 5px}
+  .poker-felt-pot svg{width:10px;height:10px}
+  .poker-focus-table .spect-own-character .poker-private{gap:0;padding:2px 3px}
+  .poker-focus-table .poker-private .spect-cards span{height:20px;width:15px}
+}
+@media (min-width:600px) and (max-height:460px){
+  .poker-focus-table .spect-own-character .poker-private{
+    top:50%;left:calc(100% + 7px);transform:translateY(-50%);
+  }
+  .poker-focus-table .spect-own-character .poker-bubble{left:auto;right:calc(50% + 23px)}
+  .poker-focus-table .spect-own-character .poker-bubble::before{left:auto;right:-4px;transform:rotate(225deg)}
+}

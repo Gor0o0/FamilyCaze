@@ -1,0 +1,84 @@
+/* Only the controls rail changes. The table and victory scene retain their layout. */
+.poker-control-panel{
+  flex:0 0 auto;min-width:0;overflow:hidden;border:1px solid #6f324c;border-radius:6px;
+  color:#ffefeb;background:linear-gradient(155deg,#533047,#3a2137 80%);
+  box-shadow:inset 0 0 0 1px #bc839261,0 2px 6px #75455b44;
+}
+.poker-control-panel h2{
+  display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid #be7756;
+  color:#fff1e0;background:linear-gradient(#aa4c70,#6a2749);
+  font-size:clamp(11px,1vw,14px);line-height:1.15;text-shadow:0 1px #3a1830;
+}
+.poker-control-panel h2 svg{color:#ffd59c;flex:none}
+.poker-control-panel h2 small{margin-left:auto;font-size:10px;font-weight:600;white-space:nowrap;color:#ffe1c9}
+.poker-control-body{display:grid;gap:8px;padding:8px}
+.poker-street-track{
+  list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  margin:0;padding:0;position:relative;
+}
+.poker-street-track:before{content:'';position:absolute;inset:5px 12.5% auto;border-top:1px solid #aa789168}
+.poker-street-track li{position:relative;display:grid;justify-items:center;gap:2px;color:#edc8da;font-size:10px;line-height:1.2}
+.poker-street-track li span{width:7px;height:7px;margin:2px;border-radius:1px;background:#603a55;border:1px solid #bb8da4;transform:rotate(45deg)}
+.poker-street-track li[data-passed=true] span{background:#b97b84;border-color:#e4abac}
+.poker-street-track li[aria-current=step]{color:#ffdc94;font-weight:800}
+.poker-street-track li[aria-current=step] span{background:#ffd183;border-color:#fff1bd;box-shadow:0 0 7px #fbc26785}
+.poker-turn-ticket{
+  display:flex;align-items:center;gap:8px;min-height:42px;padding:5px 7px;
+  border:1px solid #946481;border-radius:4px;background:linear-gradient(110deg,#5b3554,#41243d);
+}
+.poker-control-panel[data-your-turn=true] .poker-turn-ticket{
+  border-color:#ce995a;background:linear-gradient(105deg,#78523d,#5c354b);
+  box-shadow:inset 2px 0 #f7c777,inset 0 1px #ffcf8a38;
+}
+.poker-turn-ticket img,.poker-turn-ticket>svg{
+  flex:none;width:29px;height:29px;border:1px solid #c79277;border-radius:4px;object-fit:cover;color:#ffca88;
+}
+.poker-turn-ticket>svg{padding:4px}
+.poker-turn-ticket div{display:grid;min-width:0;line-height:1.2}
+.poker-turn-ticket strong{font-size:clamp(12px,1.3vw,17px);color:#fff3dc}
+.poker-turn-ticket small{font-size:10px;color:#f5d7c6;overflow-wrap:anywhere}
+.poker-control-body .poker-counters>div{
+  min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'icon label' 'icon amount';column-gap:5px;row-gap:0;
+  padding:4px 5px;border-color:#90676e;background:linear-gradient(140deg,#322435,#291c2e);color:#ffefd7;box-shadow:inset 0 1px #201220,
+  inset 0 -1px #89576660;
+}
+.poker-counters svg{grid-area:icon;color:#eabe7e}
+.poker-counters dt{grid-area:label;color:#f2c5ce;font-size:9px;white-space:nowrap}
+.poker-counters dd{grid-area:amount;font-size:16px;line-height:1.05;font-variant-numeric:tabular-nums}
+.poker-control-body .poker-actions button,.poker-control-body .poker-wager-tray button{min-width:0;padding-inline:5px;line-height:1.12}
+.poker-actions svg{flex:none}
+.poker-control-body .poker-actions .poker-call{
+  color:#432729;text-shadow:none;background:linear-gradient(#fff0ba,#ebac65);
+  border-color:#ba784c;box-shadow:inset 0 1px #fff3cc,0 2px #24142499;
+}
+.poker-control-body button:not(:disabled):hover{filter:brightness(1.09)}
+.poker-control-body button:not(:disabled):active{transform:translateY(1px)}
+.poker-control-body :is(button,input):focus-visible{outline:2px solid #ffdb9a;outline-offset:1px}
+.poker-control-body .poker-wager-tray{
+  padding:6px;border:1px solid #966680;border-radius:4px;background:linear-gradient(#5f3b56,#4b2b47);
+}
+.poker-wager-tray small{display:flex;justify-content:space-between;color:#efc9d7;font-size:10px}
+.poker-wager-tray label{color:#ffefdf}
+@media (max-width:820px),(max-height:600px){
+  .poker-control-panel h2{padding:4px 6px}
+  .poker-control-body{gap:4px;padding:5px}
+  .poker-turn-ticket{min-height:34px;padding:2px 5px}
+  .poker-turn-ticket img,.poker-turn-ticket>svg{width:23px;height:23px}
+  .poker-control-body .poker-counters>div{padding-block:2px}
+  .poker-counters dd{font-size:13px}
+}
+
+/* The compact rail leaves bank, chip stack and avatar emphasis on the felt. */
+.poker-action-hint{
+  display:flex;align-items:center;gap:6px;min-height:23px;padding:3px 6px;
+  color:#efd3e5;background:#3c233b;border:1px solid #9a6a87;border-radius:4px;
+  font-size:clamp(10px,1vw,13px);line-height:1.15;
+}
+.poker-action-hint>span{
+  flex:none;width:6px;height:6px;border:1px solid #c799ba;border-radius:50%;
+}
+.poker-control-panel[data-your-turn=true] .poker-action-hint{border-color:#b68966;color:#ffe4ae}
+.poker-control-panel[data-your-turn=true] .poker-action-hint>span{background:#ffcf80;border-color:#fff1b8}
+@media (max-width:820px),(max-height:600px){
+  .poker-action-hint{min-height:18px;padding:2px 4px}
+}

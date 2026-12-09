@@ -121,7 +121,7 @@
   transform:none;
   transition:none;
 }
-.desktop-shell:has(.spa-switch-dialog[open][data-room-flight=true]) .main-content > .spa-room {
+.desktop-shell:has(.spa-switch-dialog[open][data-room-flight=true]) .main-content > :is(.spa-room,[data-hosted-poker]) {
   visibility:hidden;
 }
 .spa-switch-dialog[open][data-room-flight=true]:not([data-zooming]) .spa-window[data-current=true] {

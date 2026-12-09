@@ -1,0 +1,55 @@
+/* A single XP-style command strip attached to the window title, not floating buttons. */
+.spect-page .room-console{
+  flex:0 0 auto;min-width:0;margin-top:-8px;display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(0,1fr);
+  gap:clamp(4px,1vw,12px);padding:4px 7px;
+  border:1px solid #aa5a75;border-top:0;border-radius:0 0 5px 5px;
+  background:linear-gradient(180deg,#fbddeb,#f2c8da 64%,#edbbd0);
+  box-shadow:inset 0 1px #fff3fa,inset 0 -1px #ffcfe2,0 1px 2px #94305a33;
+}
+.room-console .room-console-back{
+  display:inline-flex;align-items:center;justify-self:start;gap:4px;
+  min-height:31px;max-width:100%;padding:2px 6px 2px 1px;border-radius:4px;
+  color:#61243e;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;
+}
+.room-console-back svg{flex:none;color:#99436b}
+.room-console .room-console-back:hover{background:#fff1f6}
+.room-console .room-console-back:focus-visible{outline:2px solid #953b78;outline-offset:1px}
+.room-console-mode{
+  display:flex;align-items:center;justify-content:center;min-width:0;gap:5px;border:1px solid #b27b83;
+  color:#ffefdb;background:linear-gradient(135deg,#593149,#432937);
+  box-shadow:inset 0 1px #6b4051,0 1px #fff0ef;
+  padding:3px 8px;border-radius:4px;font-size:11px;line-height:1.2;
+}
+.room-console-mode svg{flex:none;color:#edc791}
+.room-console-mode b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.room-console-mode small{color:#f3c8d6;padding-left:6px;border-left:1px solid #e6b5c377;white-space:nowrap}
+.room-console-end{justify-self:end;min-width:0}
+.room-console-end .spa-room-session-key{
+  display:flex;align-items:center;justify-content:center;min-height:31px;gap:5px;padding:3px 5px 3px 7px;
+  color:#fff1e0;border-color:#873a5a;font-size:11px;line-height:1;
+  background:linear-gradient(#b86488,#8b365b 49%,#782b4e 53%,#923f64);
+  box-shadow:inset 0 1px #e4a5bd,0 1px #fff2f8;
+}
+.room-console-end .spa-room-session-key:hover{filter:brightness(1.1)}
+.room-console-end .spa-room-session-key:active{filter:brightness(.93)}
+.room-console-end .spa-room-session-key svg{color:#f8cc95;flex:none}
+.room-console-end kbd{
+  min-width:22px;padding:3px 4px;border:1px solid #e7ae94;border-bottom-width:2px;border-radius:3px;
+  color:#5f2742;background:linear-gradient(#fff8eb,#f3d9d3);font-size:10px;font-weight:800;
+}
+@media (max-width:820px) {
+  .spect-page .room-console{margin-top:-5px;padding:3px 5px}
+}
+@media (max-width:490px) {
+  .spect-page .room-console{gap:4px;grid-template-columns:auto minmax(0,1fr) auto}
+  .room-console-mode{justify-self:center;max-width:100%;padding-inline:5px}
+  .room-console-mode small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
+  .room-console .room-console-back{font-size:10px;padding-right:2px}
+  .room-console .room-console-back svg,.room-console-end .spa-room-session-key svg{width:12px}
+  .room-console-end .spa-room-session-key{font-size:10px;gap:4px;padding-inline:4px}
+}
+@media (max-height:500px) and (min-width:600px){
+  .spect-page .room-console{padding-block:2px}
+  .room-console .room-console-back,.room-console-end .spa-room-session-key{min-height:26px}
+}

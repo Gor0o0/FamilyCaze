@@ -1,0 +1,141 @@
+/* A quick character special on the table, not a notification or a modal. */
+.poker-cut-in {
+  --ink:#290d32;--accent:#f087cf;--shade:#7e3769;--special-angle:-6deg;
+  position:absolute;z-index:5;inset:0;pointer-events:none;overflow:hidden;
+}
+.poker-cut-in[data-character="goro-rey"] {--accent:#ffcb78;--shade:#96333d}
+.poker-cut-in[data-character="milo"] {--accent:#a9ded5;--shade:#315b69}
+.poker-cut-in::before {
+  content:'';position:absolute;inset:0;background:#160b20aa;
+  animation:poker-cut-veil var(--special-time) linear both;
+}
+.poker-cut-slice {
+  position:absolute;top:50%;inset-inline:-4%;height:clamp(92px,56%,310px);
+  overflow:hidden;isolation:isolate;
+  transform:translateY(-50%) skewY(var(--special-angle));
+}
+.poker-cut-body {
+  position:absolute;inset:0;overflow:hidden;background:var(--ink);
+  animation:poker-cut-body var(--special-time) linear both;
+}
+.poker-cut-frame {
+  position:absolute;inset:-12% 0;overflow:hidden;
+  transform:skewY(calc(-1 * var(--special-angle)));
+  background:linear-gradient(112deg,var(--ink),var(--shade) 55%,var(--ink));
+}
+.poker-cut-frame img {
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:50% 39%;
+}
+.poker-cut-in[data-character="goro-rey"] .poker-cut-frame {
+  background:#380820;container:caze-goro-art / size;
+}
+.poker-cut-in[data-character="goro-rey"] .poker-cut-frame img {
+  object-fit:contain;object-position:center 44%;
+}
+/* Wide banners crop vertically instead of leaving bars at either end. */
+@container caze-goro-art (min-aspect-ratio: 23 / 10) {
+  .poker-cut-in[data-character="goro-rey"] .poker-cut-frame img {
+    object-fit:cover;object-position:center 20%;
+  }
+}
+.poker-cut-in:not([data-character="goro-rey"]) .poker-cut-frame img {
+  width:78%;object-position:center 42%;
+  mask-image:linear-gradient(90deg,#000 66%,transparent);
+}
+.poker-cut-body::after {
+  content:'';position:absolute;z-index:1;inset:0;
+  background:linear-gradient(0deg,#1d0a22dd,transparent 46%);
+}
+.poker-cut-edge {
+  position:absolute;z-index:3;inset-inline:0;height:clamp(5px,1.3vw,12px);overflow:hidden;
+  background:color-mix(in srgb,var(--accent) 45%,var(--ink));
+  animation:poker-cut-rail var(--special-time) linear both;
+}
+.poker-cut-edge::after {
+  content:'';position:absolute;inset:0 -240px;
+  background:repeating-linear-gradient(90deg,transparent 0 16px,var(--accent) 18px 34px,
+    #fff0c8 35px 89px,transparent 91px 135px,var(--accent) 137px 168px,transparent 171px 224px);
+  animation:poker-cut-edge .36s linear infinite;
+}
+.poker-cut-edge-top {top:0;transform-origin:left center;box-shadow:0 2px 8px #2c091da8}
+.poker-cut-edge-bottom {bottom:0;transform-origin:right center;box-shadow:0 -2px 8px #2c091da8}
+.poker-cut-edge-bottom::after {animation-direction:reverse;animation-duration:.46s}
+.poker-cut-copy {
+  position:absolute;z-index:2;inset-inline:5%;bottom:clamp(10px,8%,24px);
+  display:grid;justify-items:center;gap:3px;text-align:center;color:#fff4df;
+  transform:skewY(calc(-1 * var(--special-angle))) rotate(-4deg);
+  animation:poker-cut-type var(--special-time) both;
+}
+.poker-cut-copy small {
+  padding:1px 5px;background:#220e27c9;border-radius:3px;
+  font-size:clamp(9px,1.16vw,14px);font-weight:bold;line-height:1.15;
+}
+.poker-cut-copy strong {
+  color:#fff6d8;-webkit-text-stroke:clamp(1.5px,.22vw,3px) #6b1939;paint-order:stroke fill;
+  font:900 italic clamp(26px,5.25vw,74px)/.93 Tahoma,sans-serif;
+  text-shadow:2px 4px #611634;
+}
+/* The exit mirrors the entrance: retract the art, then trace the rails back. */
+/* In a 1970ms special, the extra second is all hold; entrance and exit retain their original pacing. */
+@keyframes poker-cut-veil {
+  0%,100% {opacity:0}
+  12.31%,87.69% {opacity:1}
+}
+@keyframes poker-cut-rail {
+  0% {transform:scaleX(0);animation-timing-function:cubic-bezier(.19,.62,.34,1)}
+  7.39%,92.61% {transform:scaleX(1)}
+  92.61% {animation-timing-function:cubic-bezier(.66,0,.81,.38)}
+  100% {transform:scaleX(0)}
+}
+@keyframes poker-cut-body {
+  0%,7.88%,92.12%,100% {clip-path:inset(0 100% 0 0);visibility:hidden}
+  7.93% {clip-path:inset(0 100% 0 0);visibility:visible;animation-timing-function:cubic-bezier(.2,.6,.35,1)}
+  17.73%,82.27% {clip-path:inset(0);visibility:visible}
+  82.27% {animation-timing-function:cubic-bezier(.65,0,.8,.4)}
+  92.07% {clip-path:inset(0 100% 0 0);visibility:visible}
+}
+@keyframes poker-cut-type {
+  0%,10.34%,89.66%,100% {opacity:0}
+  17.73%,82.27% {opacity:1}
+}
+@keyframes poker-cut-edge {to {transform:translateX(224px)}}
+@media(max-width:600px) {
+  .poker-cut-in {--special-angle:-8deg}
+  .poker-cut-in:not([data-character="goro-rey"]) .poker-cut-frame img {
+    width:100%;mask-image:none;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .poker-cut-in::before,.poker-cut-body,.poker-cut-copy,
+  .poker-cut-edge,.poker-cut-edge::after {animation:none}
+}
+
+/* Keep the longer game callouts inside the same diagonal slice. */
+.poker-cut-in[data-game-special] .poker-cut-copy strong {
+  font-size:clamp(18px,4.35vw,62px);
+}
+.poker-cut-in:is([data-character="blackjack"],[data-character="dice"],[data-character="mines"]) {
+  --accent:#ffcb78;--shade:#96333d;
+}
+.poker-cut-in:is([data-character="mahjong"],[data-character="roulette"],[data-character="crash"]) {
+  --accent:#a9ded5;--shade:#315b69;
+}
+.poker-cut-in[data-game-special] .poker-cut-frame {
+  background:repeating-linear-gradient(124deg,transparent 0 25px,#fff1db10 26px 28px,transparent 29px 57px),
+    linear-gradient(112deg,var(--ink),var(--shade) 55%,var(--ink));
+}
+.poker-cut-in[data-game-special] .poker-cut-frame img {
+  width:min(71%,650px);
+  object-position:center 21%;
+  mask-image:linear-gradient(90deg,#000 58%,transparent);
+}
+.poker-cut-mark {
+  position:absolute;right:9%;top:50%;transform:translateY(-56%) rotate(-7deg);
+  color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--accent) 54%,transparent);
+  font:900 italic clamp(38px,11vw,168px)/1 Tahoma,sans-serif;
+  letter-spacing:-.08em;
+}
+@media (max-width:600px) {
+  .poker-cut-in[data-game-special] .poker-cut-frame img {width:83%}
+}

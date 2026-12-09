@@ -1,0 +1,18 @@
+.holdem-funds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+.holdem-funds>div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;border:1px solid #d5a1b7;border-radius:4px;background:#fff2eb}
+.holdem-funds dt{font-size:.77em}
+.holdem-funds dd{margin:0;font:700 .95em Tahoma,sans-serif}
+.holdem-wager{display:grid;gap:4px}
+.holdem-wager label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;font-size:.86em;font-weight:750}
+.holdem-wager input{min-width:0;width:100%;height:28px;padding:2px 6px;border:1px solid #c383a2;border-radius:4px;color:#522140;background:#fff7ef}
+.holdem-wager>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.holdem-wager small{color:#72465c;font-size:.8em}
+.holdem-seat-chips{display:flex;align-items:center;justify-content:center;gap:3px;color:#ffe7b6;background:#221420cf;border-radius:3px;padding:1px 3px;white-space:nowrap;line-height:1.13}
+.holdem-seat-chips em{font-style:normal;color:#312232;background:#f2d594;border-radius:3px;padding:0 2px;text-shadow:none}
+.holdem-payouts{display:grid;gap:4px;padding:5px 7px;color:#54223e;background:#fff2eb;border:1px solid #d5a1b7;border-radius:4px;font-size:12px}
+.holdem-payouts>span{display:inline-block}
+@media (max-width:480px),(max-height:540px){
+  .poker-classic .holdem-seat-chips{position:absolute;top:17px;left:calc(50% + 13px);font-size:7px;gap:2px}
+  .poker-classic .spect-seat-2 .holdem-seat-chips{left:auto;right:calc(50% + 13px)}
+  .poker-classic[data-poker-seats="6"] .spect-seat-3 .holdem-seat-chips{left:auto;right:calc(50% + 13px)}
+}

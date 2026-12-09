@@ -30,3 +30,7 @@ Keep existing Sessions behavior and its desktop/mobile layouts. Once the main fl
 3. **Later layout and character pass:** the main stage and its secondary roster/audience controls stay separate, with a consistent role and back bar. A future Inventory → Characters flow must equip a hosted Poker representation independently of the profile portrait. Measure room for art before requesting a cutout. Final art stays with jpwein. Do not equate any scripted demo values with final rules.
 
 Do not treat mock bots, short timers, sizes, seed data, assisted reactions, or the absence of a backend as production game rules.
+
+## Character selection prototype (#39)
+
+Inventory → Characters is the only equipment picker. The equipped character ID is stored locally in the browser, defaults to Goro Rey, and drives both the portrait in Profile and the host's seat in owned Poker. Change Character on Profile opens the same Inventory tab. This prototype does not change public rooms, guest portraits, or other games. Existing portrait assets are stand-ins; the seat slot is separate from the cards and the action panel.
