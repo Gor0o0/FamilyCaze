@@ -228,9 +228,20 @@ function MailboxPage({ openDetails }: { openDetails: () => void }) {
   const [selected, setSelected] = useState(0)
   const [page, setPage] = useState(1)
   const filtered = mailItems.filter(item => tab.startsWith('Inbox') || item[3] === tab)
+  const messagesPerPage = 4
+  const pageCount = Math.max(1, Math.ceil(filtered.length / messagesPerPage))
+  const currentPage = Math.min(page, pageCount)
+  const pageStart = (currentPage - 1) * messagesPerPage
+  const pageMessages = filtered.slice(pageStart, pageStart + messagesPerPage)
   const message = filtered[selected] ?? filtered[0]
   const isDailyReward = message === mailItems[0]
   const detail = useRef<HTMLDivElement>(null)
+
+  function changePage(nextPage: number) {
+    const next = Math.min(pageCount, Math.max(1, nextPage))
+    setPage(next)
+    setSelected(Math.min((next - 1) * messagesPerPage, Math.max(0, filtered.length - 1)))
+  }
 
   function selectMessage(index: number) {
     setSelected(index)
@@ -240,8 +251,23 @@ function MailboxPage({ openDetails }: { openDetails: () => void }) {
   }
   return <div className="reference-page mailbox-reference-page"><div className="mailbox-window">
     <header className="mailbox-title"><span><Star size={20} fill="currentColor"/>Mailbox</span><WindowActions/></header>
-    <Tabs className="mailbox-tabs" items={['Inbox (3)','System','Rewards','Invites','Archive']} value={tab} onChange={value => {setTab(value);setSelected(0)}}/>
-    <div className="mailbox-workspace"><Panel title={<><Mail size={18}/>{tab}</>} className="mailbox-list-panel" action={<a className="detail-jump" href="#message-details">Message details</a>}><div data-caze-scroll="" className="mail-list-scroll">{filtered.map((item,index)=><button className={`mail-list-row ${selected===index?'selected':''}`} key={item[0]} aria-pressed={selected === index} onClick={() => selectMessage(index)}><span className="mail-unread-dot"/><span className="mail-type-icon">{index%3===0?<Gift size={27}/>:index%3===1?<Volume2 size={26}/>:<Mail size={27}/>}</span><span className="mail-summary"><b>{item[0]}</b><small>{item[1]}</small></span><time>{item[2]}</time><Star size={21}/></button>)}{!filtered.length && <p className="collection-empty">No messages in this folder.</p>}</div><div className="mail-pagination"><button aria-label="Previous page" onClick={() => setPage(Math.max(1,page-1))}><ChevronLeft size={20}/></button><b>{page} / 5</b><button aria-label="Next page" onClick={() => setPage(Math.min(5,page+1))}><ChevronRight size={20}/></button></div></Panel>
+    <Tabs className="mailbox-tabs" items={['Inbox (3)','System','Rewards','Invites','Archive']} value={tab} onChange={value => {setTab(value);setSelected(0);setPage(1)}}/>
+    <div className="mailbox-workspace"><Panel title={<><Mail size={18}/>{tab}</>} className="mailbox-list-panel" action={<a className="detail-jump" href="#message-details">Message details</a>}>
+      <div data-caze-scroll="" className="mail-list-scroll">
+        {pageMessages.map((item,index)=>{
+          const messageIndex = pageStart + index
+          return <button className={`mail-list-row ${selected===messageIndex?'selected':''}`} key={item[0]} aria-pressed={selected === messageIndex} onClick={() => selectMessage(messageIndex)}>
+            <span className="mail-unread-dot"/><span className="mail-type-icon">{messageIndex%3===0?<Gift size={27}/>:messageIndex%3===1?<Volume2 size={26}/>:<Mail size={27}/>}</span><span className="mail-summary"><b>{item[0]}</b><small>{item[1]}</small></span><time>{item[2]}</time><Star size={21}/>
+          </button>
+        })}
+        {!filtered.length && <p className="collection-empty">No messages in this folder.</p>}
+      </div>
+      <div className="mail-pagination">
+        <button aria-label="Previous page" disabled={currentPage <= 1} onClick={() => changePage(currentPage - 1)}><ChevronLeft size={20}/></button>
+        <b>{currentPage} / {pageCount}</b>
+        <button aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => changePage(currentPage + 1)}><ChevronRight size={20}/></button>
+      </div>
+    </Panel>
       <Panel title={<><Mail size={19}/>{message?.[0] ?? 'Message details'}</>} className="mailbox-detail-panel" id="message-details" action={message && <div className="mail-meta"><span>From: Caze.exe System</span><span>Date: {message[2]}, 09:00</span></div>}>
         <div className="mail-detail-content" ref={detail} tabIndex={-1}>
           {isDailyReward && <PlaceholderBanner className="mail-reward-banner"/>}
