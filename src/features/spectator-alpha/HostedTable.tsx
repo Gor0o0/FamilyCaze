@@ -3,21 +3,22 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, Coins, Gem, LogOut, Play, Settings, Spade, Star, Users } from 'lucide-react'
 import { useEquippedCharacter } from '../characters/EquippedCharacter'
 import { RoomNav } from './RoomNav'
-import { PokerLines, pokerSpecialArt, riverCue, usePokerExpressions } from './PokerExpressions'
+import { PokerLines, handPayoutCue, pokerSpecialArt, riverCue, usePokerExpressions } from './PokerExpressions'
 import { GameSpecial, gameSpecialArt, useGameSpecial } from './GameSpecial'
-import { blackjackSpecial, mahjongSpecial } from './gameSpecialEvents'
+import { mahjongSpecial } from './gameSpecialEvents'
 import { communityCount, displayPokerCard, pokerStreets, shufflePokerDeck } from './pokerDemo'
-import { blindsFor, livePot, nextDealer, playHoldem, startHoldem, startingChips, type HoldemAction, type HoldemHand } from './holdem'
+import { blindsFor, livePot, nextDealer, playHoldem, startHoldem, startingChips, pokerMatchWinner, type HoldemAction, type HoldemHand } from './holdem'
 import './holdem.css'
 import { PokerControls } from './PokerControls'
 import { PokerJournal } from './PokerJournal'
 import { normalizePokerSetup, pokerBotCharacters, pokerBotLevels, pokerRules, type PokerBot, type PokerRoomSetup } from './pokerRoom'
 import { PokerRoomSettings } from './PokerRoomSettings'
-import { PokerResult } from './PokerResult'
+import { PokerHandSummary, PokerResult } from './PokerResult'
 import { MahjongFelt, MahjongPanel } from './MahjongPractice'
 import {mahjongDiscard,mahjongPass,mahjongWall,mahjongWin,startMahjong,type MahjongHand} from './mahjongRules'
 import { emptyBlackjackScore, playBlackjack, shuffleBlackjack, startBlackjack, summarizeBlackjack, type BlackjackHand, type BlackjackRoundSummary, type BlackjackScore } from './blackjack'
-import { BlackjackFelt, BlackjackPanel } from './BlackjackPractice'
+import { BlackjackFelt, BlackjackActions, BlackjackJournal } from './BlackjackPractice'
+import { BlackjackPracticeSpecial } from './BlackjackWinSpecial'
 import './poker-symmetric.css'
 
 const guests = [
@@ -41,7 +42,7 @@ export type TableHost = { id:keyof typeof hostedTableConfig; instance:number; na
 
 export const tableCapacity = (r:TableHost) => r.pokerSetup?.seats ?? hostedTableConfig[r.id].capacity
 const botCount = (r:TableHost) => r.pokerSetup?.bots.length ?? 0
-const matchOver = (r:TableHost) => !!r.pokerLedger && (r.pokerLedger.stacks[0]===0 || r.pokerLedger.stacks.filter(chips=>chips>0).length<2)
+const matchOver = (r:TableHost) => !!r.pokerLedger && pokerMatchWinner(r.pokerLedger.stacks)!==null
 const canStart = (r: TableHost) => r.live && r.phase==='waiting' && (r.pokerLedger ? !matchOver(r) : r.guests+botCount(r)>=hostedTableConfig[r.id].minGuests && r.ready===r.guests)
 export const finishHoldem = (r:TableHost,poker:HoldemHand):TableHost => poker.result
   ? {...r,poker,phase:'result',pokerLedger:{stacks:poker.stacks,button:poker.button,bigSeat:poker.bigSeat}}
@@ -118,29 +119,35 @@ export function HostedTable({room, update}: {
   const rules = room.id==='poker' ? pokerRules[room.pokerSetup?.rule ?? 'holdem'] : undefined
   const poker = room.poker
   const classicPoker = !!poker && inRound
-  const symmetricTable=classicPoker && (query.get('table')===null || query.get('table')==='symmetric')
-  const focusTable=classicPoker && (query.get('table')==='focus' || symmetricTable)
+  const pokerPresentation=!!poker&&(inRound||phase==='result')
+  const symmetricTable=pokerPresentation && (query.get('table')===null || query.get('table')==='symmetric')
+  const focusTable=pokerPresentation && (query.get('table')==='focus' || symmetricTable)
   const street = poker?.street ?? 0
   const visibleCards = poker?.board.slice(0,communityCount[street]) ?? []
   const {say,speech,lines,reset} = usePokerExpressions(character)
+  const bots = botCount(room)
+  const occupied = room.guests+bots+1
+  const capacity = tableCapacity(room)
+  const showingPokerHand = room.id==='poker' && pokerPresentation
+  const displaySeats = showingPokerHand ? poker.cards.length : occupied
+  const players = tablePlayers(room,displaySeats-1-bots)
+  const displayedPlayers=players.map((p,i)=>({name:i===0?character.name:p.name,portrait:i===0?character.portrait:p.portrait,banner:victoryBanner(i===0?character.id:p.avatar)}))
+  const champion=poker?.result?pokerMatchWinner(poker.stacks):null
+  const payout=poker?.result && champion===null && priorPhase.current==='round' ? poker.result : null
+  const paidPlayer=payout?displayedPlayers[payout.winners[0]]:null
   const cue=room.id==='poker'
-    ? classicPoker && street===3 && !poker.folded.includes(0) ? riverCue(character) : null
-    : room.id==='blackjack' ? blackjackSpecial(room.hand,room.blackjack)
+    ? payout ? handPayoutCue(payout) : classicPoker && street===3 && !poker.folded.includes(0) ? riverCue(character) : null
+    : room.id==='blackjack' ? null
     : mahjongSpecial(room.hand,room.mahjong?.phase!=='done' && !!room.mahjong?.readyOnDiscard)
   const special=useGameSpecial(`${room.id}:${room.instance}:${room.hand}`,cue,
-    room.id==='poker'?pokerSpecialArt(character):gameSpecialArt(room.id),room.live && (room.id==='poker'?classicPoker:room.id!=='mahjong' || inRound))
+    room.id==='poker' ? payout&&paidPlayer ? {...pokerSpecialArt(character),image:paidPlayer.portrait,name:payout.won.filter(chips=>chips>0).length===1?paidPlayer.name:undefined} : pokerSpecialArt(character) : gameSpecialArt(room.id),
+    room.live && (room.id==='poker'?pokerPresentation:room.id!=='mahjong' || inRound))
   function playerAction(action:HoldemAction){
     update(r=>{
       if (!r.live || r.phase!=='round' || !poker || r.poker!==poker || poker.turn!==0) return r
       return finishHoldem(r,playHoldem(poker,0,action))
     })
   }
-  const bots = botCount(room)
-  const occupied = room.guests+bots+1
-  const capacity = tableCapacity(room)
-  const showingPokerHand = room.id==='poker' && (inRound || phase==='result') && !!poker
-  const displaySeats = showingPokerHand ? poker.cards.length : occupied
-  const players = tablePlayers(room,displaySeats-1-bots)
   const positions = (symmetricTable?symmetricSeats:pokerSeatPositions)[capacity]
   const title = phase==='closed' ? 'Стол закрыт' : phase==='result' ? `Итог раздачи ${room.hand}` : inRound ? `Раздача ${room.hand}` : `Лобби ${game.label}`
   const ended = matchOver(room)
@@ -203,7 +210,7 @@ export function HostedTable({room, update}: {
   }
   function close(){update(r => r.live && r.phase!=='round' ? {...r,live:false,leaving:false} : r)}
 
-  const ownCards=classicPoker ? <div className="poker-private" data-rule={poker.rule}>
+  const ownCards=pokerPresentation && !!poker.cards[0].length ? <div className="poker-private" data-rule={poker.rule}>
     <span className="spect-stage-label">ТВОИ КАРТЫ</span><CommunityCardsForHand cards={poker.cards[0].map(displayPokerCard)}/>
   </div> : null
   const tabletop = (
@@ -212,14 +219,14 @@ export function HostedTable({room, update}: {
             <div className="spect-community">
                 <span className="spect-stage-label">{(classicPoker || poker?.result) ? pokerStreets[street].toUpperCase() : inRound ? game.boardLabel : 'ПОДГОТОВКА К РАУНДУ'}</span>
                 {(inRound || poker?.result) && <CommunityCards cards={visibleCards} showSlots/>}
-                {focusTable && <span className="poker-felt-pot"><Coins size={14} aria-hidden="true"/> Банк <b>{livePot(poker)} ф.</b></span>}
+                {focusTable && <span className="poker-felt-pot"><Coins size={14} aria-hidden="true"/> Банк <b>{poker.result?.total??livePot(poker)} ф.</b></span>}
             </div>
             {Array.from({length:capacity},(_,i)=>{
               const p = players[i]
               const seated = i<displaySeats && !!p
               const isBot = seated && !!p.bot
               const chips = room.id==='poker' && seated ? (showingPokerHand ? poker.stacks[i] : room.pokerLedger?.stacks[i] ?? startingChips) : undefined
-              const isOut = classicPoker && poker.opening[i]===0 || !showingPokerHand && chips===0
+              const isOut = classicPoker && poker.opening[i]===0 || !classicPoker && chips===0
               const label = isOut ? 'Выбыл' : classicPoker && poker.folded.includes(i) ? 'Сбросил карты' : classicPoker && poker.turn===i ? 'Сейчас ходит' : i===0 ? 'Хозяин' : !seated ? 'Свободно' : isBot ? pokerBotLevels.find(level=>level.id===p.bot?.level)?.label ?? 'Бот' : room.leaving && i===occupied-1 ? 'Уйдёт после раунда' : i-bots<=room.ready ? 'Готов' : 'Ожидает'
               const ownCharacter = room.id === 'poker' && i === 0
               const position = room.id==='poker' ? positions[i] : i
@@ -249,16 +256,18 @@ export function HostedTable({room, update}: {
     <header className="spect-titlebar"><div><game.Icon size={22}/><div><h1 id="spect-title">{room.name}</h1><p>{game.label}{rules && ' · '+rules.short} · Локальная тренировка</p></div></div><b>ХОЗЯИН</b></header>
     <RoomNav game={game.label} role="Хозяин" rule={rules}/>
     <div className="spect-grid"><div className="spect-room-view">
-      <section className={`spect-stage spect-poker spect-table-${room.id}${classicPoker ? ' poker-classic'+(focusTable?' poker-focus-table':'')+(symmetricTable?' poker-symmetric-table':'') : isBlackjack ? ' bj-practice' : ''}`} aria-labelledby="host-table-stage" data-poker-seats={room.id==='poker' ? capacity : undefined}>
+      <section className={`spect-stage spect-poker spect-table-${room.id}${pokerPresentation ? ' poker-classic'+(focusTable?' poker-focus-table':'')+(symmetricTable?' poker-symmetric-table':'') : isBlackjack ? ' bj-practice' : ''}`} aria-labelledby="host-table-stage" data-poker-seats={room.id==='poker' ? capacity : undefined}>
         <div className="spect-stage-top">
           <h2 id="host-table-stage" className="spect-tag spect-poker-phase" ref={stageHeading} tabIndex={-1}><game.Icon size={14}/>{title}</h2>
           <span className="spect-tag">{isBlackjack || isMahjong ? <><game.Icon size={14}/> {seatingPreview?'Макет · 5 мест':'Тренировка'}</> : <><Users size={14}/>{room.live ? occupied : 0} / {capacity} мест</>}</span>
         </div>
         {phase==='closed' ? <div className="spect-finish"><game.Icon size={30}/><small>Локальная тренировка завершена.</small><Link className="spect-secondary" to="/rooms/practice">К тренировкам</Link></div> :
           isMahjong ? <MahjongFelt hand={room.mahjong} onDiscard={index=>mahjongAction(hand=>mahjongDiscard(hand,index))}/> :
-          isBlackjack ? <BlackjackFelt preview={seatingPreview} hand={room.blackjack} portrait={character.portrait} name={character.name}/> :
-          phase==='result' && poker?.result ? <PokerResult animate={priorPhase.current==='round'} underlay={tabletop} poker={{...poker,result:poker.result}} cards={visibleCards} players={players.map((p,i)=>({name:i===0 ? character.name : p.name,portrait:i===0 ? character.portrait : p.portrait,banner:victoryBanner(i===0 ? character.id : p.avatar)}))}/> :
+          isBlackjack ? <><BlackjackFelt preview={seatingPreview} hand={room.blackjack} portrait={character.portrait} name={character.name}/><BlackjackActions hand={room.blackjack} onDeal={dealBlackjack} onAction={blackjackAction} onClose={closeBlackjack}/></> :
+          phase==='result' && poker?.result && champion!==null ? <PokerResult animate={priorPhase.current==='round'} underlay={tabletop} poker={{...poker,result:poker.result}} cards={visibleCards} players={displayedPlayers}
+            champion={{seat:champion,hands:room.hand,chips:poker.stacks[champion]}}/> :
           tabletop}
+        {isBlackjack&&phase!=='closed'&&<BlackjackPracticeSpecial key={room.instance} round={room.hand} hand={room.blackjack} name={character.name} character={character.id} portrait={character.portrait}/>}
         {special && <GameSpecial event={special}/>}
         {!focusTable && ownCards}
         {classicPoker && <PokerLines key={room.instance} character={character} lines={lines} onSay={say}/>}
@@ -266,7 +275,7 @@ export function HostedTable({room, update}: {
       </section>
       {phase!=='closed' && <div className="spect-side">
         {isMahjong ? <MahjongPanel hand={room.mahjong} onDeal={dealMahjong} onWin={()=>mahjongAction(mahjongWin)} onPass={()=>mahjongAction(mahjongPass)} onClose={closeMahjong}/> :
-          isBlackjack ? <BlackjackPanel hand={room.blackjack} score={room.blackjackScore} history={room.blackjackHistory} onDeal={dealBlackjack} onAction={blackjackAction} onClose={closeBlackjack}/> : phase==='waiting' ? <>
+          isBlackjack ? <BlackjackJournal score={room.blackjackScore} history={room.blackjackHistory}/> : phase==='waiting' ? <>
           <section className="spect-panel"><h2><Users size={15}/> Места за столом</h2><div className="spect-panel-body">
             <div className="spect-queue-state" role="status">{lobbyStatus}</div>
              {!room.pokerLedger && <small>Готовы: {room.ready} из {room.guests} гостей</small>}
@@ -291,17 +300,13 @@ export function HostedTable({room, update}: {
           <PokerControls compact={symmetricTable && query.get('rail')!=='full'} hand={poker} players={players.map((p,i)=>i===0?character:p)} onAction={playerAction}/>
         : <><section className="spect-panel"><h2><Check size={15}/> Что дальше</h2><div className="spect-panel-body">
           <p>{ended ? room.pokerLedger?.stacks[0]===0 ? 'У тебя закончились фишки. Можно сыграть новую партию.' : 'Ты собрал все фишки и выиграл партию!' :
-            room.id==='poker' ? 'Фишки переходят в следующую раздачу. Дилер меняется по кругу.' :
+            room.id==='poker' ? room.pokerLedger?.stacks[0]===0 ? 'У тебя закончились фишки. Можно посмотреть, как остальные доиграют.' : 'Фишки переходят в следующую раздачу. Дилер меняется по кругу.' :
             'Перед следующим раундом гости снова отмечают готовность.'}</p>
           <button type="button" className="spect-primary" onClick={ended?restartMatch:returnToLobby}><ArrowLeft size={15}/> {ended?'Новая партия':'Вернуться в лобби'}</button>
           <button type="button" className="spect-reset" onClick={close}><LogOut size={14}/> Закрыть стол</button>
         </div></section>
-        {poker?.result && <section className="spect-panel"><h2>Распределение банка</h2><div className="spect-panel-body">
-          <div className="holdem-payouts" aria-label="Распределение банка">
-            <span>Банк: <b>{poker.result.total}</b> ф.</span>
-            {poker.result.won.map((amount,i)=>amount>0 && <span key={i}>{i===0?character.name:players[i].name} +{amount}</span>)}
-            {poker.result.pots.length>1 && <span>Боковых банков: {poker.result.pots.length-1}</span>}
-          </div>
+        {poker?.result && champion===null && <section className="spect-panel"><h2>Итог раздачи</h2><div className="spect-panel-body">
+          <PokerHandSummary result={poker.result} players={displayedPlayers} cards={poker.cards}/>
         </div></section>}</>}
         {showingPokerHand && <PokerJournal hand={poker} round={room.hand} players={players.map((p,i)=>i===0?character:p)}/>}
       </div>}

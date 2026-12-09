@@ -29,8 +29,22 @@ function ResultCards({cards,label}:{cards:string[];label:string}) {
   })}</div>
 }
 
-export function PokerResult({poker,cards,players,animate,underlay,privateHands=false}:{
-  poker:FinishedPoker;cards:string[];players:Player[];animate:boolean;underlay:ReactNode;privateHands?:boolean
+export function PokerHandSummary({result,players,cards}:{result:NonNullable<HoldemHand['result']>;players:Player[];cards:string[][]}) {
+  const paid=result.won.flatMap((amount,i)=>amount>0?[`${players[i]?.name??'Игрок'} +${amount} ф.`]:[])
+  const returned=result.returned.flatMap((amount,i)=>amount>0?[`${players[i]?.name??'Игрок'} ${amount} ф.`]:[])
+  const seats=Object.keys(result.scores).map(Number)
+  return <section className="poker-hand-inline" aria-label="Итог раздачи">
+    <p><b>Банк:</b> {paid.join(' · ')}{result.reason==='last-player'?' · без вскрытия':''}</p>
+    {!!returned.length&&<p>Возврат: {returned.join(' · ')}</p>}
+    {!!seats.length&&<details><summary>Вскрытие и банки</summary><ul aria-label="Вскрытые руки">
+      {seats.map(i=><li key={i}><b>{players[i]?.name??'Игрок'}</b> · {handNames[result.scores[i][0]]} · {cards[i]?.map(displayPokerCard).join(' ')}</li>)}
+    </ul>{result.pots.length>1&&<ul aria-label="Распределение основного и боковых банков">{result.pots.map((pot,i)=>
+      <li key={i}>{i===0?'Основной банк':'Боковой банк '+i}: {pot.amount} ф. · {pot.winners.map(seat=>players[seat]?.name??'Игрок').join(', ')}</li>)}</ul>}</details>}
+  </section>
+}
+
+export function PokerResult({poker,cards,players,animate,underlay,champion,privateHands=false}:{
+  poker:FinishedPoker;cards:string[];players:Player[];animate:boolean;underlay:ReactNode;champion:{seat:number;hands:number;chips:number};privateHands?:boolean
 }) {
   const [beat,setBeat] = useState<'prelude'|'reveal'|'settled'>(()=>
     animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'prelude' : 'settled')
@@ -55,7 +69,6 @@ export function PokerResult({poker,cards,players,animate,underlay,privateHands=f
   const sidePots=result.pots.length>1
   const showdown = result.reason==='showdown'
   const first = winnerIds[0]
-  const winners = winnerIds.map(i=>players[i])
   const openSeats = Object.keys(result.scores).map(Number)
     .sort((a,b)=>comparePokerScores(result.scores[b],result.scores[a])||a-b)
   return <>
@@ -69,15 +82,15 @@ export function PokerResult({poker,cards,players,animate,underlay,privateHands=f
     </div>}
     <div className="poker-victory-scene" data-intro={intro} hidden={prelude}
       onAnimationEnd={event=>{if(event.target===event.currentTarget && event.animationName==='poker-result-open') setBeat('settled')}}>
-    <div className="poker-victory-art" data-tied={tied} aria-hidden="true">
-      {winners.map((player,i)=><img key={winnerIds[i]} src={player.banner} alt=""/>)}
+    <div className="poker-victory-art" aria-hidden="true">
+      <img src={players[champion.seat]?.banner} alt=""/>
     </div>
     <div className="poker-victory-rail poker-victory-rail-top" aria-hidden="true"/>
     <div className="poker-victory-rail poker-victory-rail-bottom" aria-hidden="true"/>
     <section className="poker-hand-result" tabIndex={0} aria-labelledby="poker-result-title">
       <header className="poker-result-verdict">
-        <h3 id="poker-result-title">{tied ? <Club/> : <Trophy/>}{tied ? 'Ничья!' : 'Победа!'}</h3>
-        <p className="poker-result-names">{winners.map(i=>i.name).join(' · ')}</p>
+        <h3 id="poker-result-title"><Trophy/> Победа в партии!</h3>
+        <p className="poker-result-names">{players[champion.seat]?.name} · {champion.chips} ф. · раздач: {champion.hands}</p>
       </header>
       <div className="poker-result-statistics">
         <div className="poker-result-top">

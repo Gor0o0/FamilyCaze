@@ -147,6 +147,13 @@ function finish(hand:HoldemHand,active:number[],showdown:boolean):HoldemHand {
 
 export const livePot=(hand:HoldemHand)=>sum(hand.paid)
 
+// A hand winner is not necessarily the match winner. Zero chips means elimination.
+export function pokerMatchWinner(stacks:readonly number[]):number|null {
+  const funded=stacks.flatMap((chips,seat)=>chips>0?[seat]:[])
+  return funded.length===1 ? funded[0] : null
+}
+
+
 type BotLevel='rookie'|'regular'|'expert'
 
 // Estimate the share against unknown hands using only the bot's own cards and exposed board.

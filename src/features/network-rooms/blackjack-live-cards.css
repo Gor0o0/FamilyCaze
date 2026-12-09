@@ -1,0 +1,58 @@
+.bj-card-lane{
+  --bj-card-max:clamp(20px,3vw,40px);--bj-card-h:clamp(25px,6.8vh,53px);--bj-step-max:31px;
+  position:relative;container-type:inline-size;display:flex;justify-content:center;inline-size:100%;block-size:var(--bj-card-h);
+  min-inline-size:0;overflow:hidden;
+}
+.bj-card-lane.bj-dealer-cards{
+  --bj-card-max:clamp(23px,3.8vw,46px);--bj-step-max:48px;
+  width:min(clamp(105px,38vw,320px),100%);
+}
+.bj-card-fan{
+  --bj-card-w:min(var(--bj-card-max),calc(100cqw / (.45 * var(--bj-n) + .55)));
+  --bj-step:min(var(--bj-step-max),calc((100cqw - var(--bj-card-w)) / max(1,var(--bj-n) - 1)));
+  display:flex;flex:none;flex-wrap:nowrap;block-size:100%;
+  inline-size:calc(var(--bj-card-w) + (var(--bj-n) - 1) * var(--bj-step));
+}
+.bj-fan-slot{flex:0 0 var(--bj-step);position:relative;min-inline-size:0}
+.bj-fan-slot:last-child{flex-basis:var(--bj-card-w)}
+.bj-fan-card{
+  position:absolute;inset:0 auto 0 0;inline-size:var(--bj-card-w);box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1;
+  padding:clamp(1px,.5vw,4px) min(clamp(1px,.4vw,4px),max(0px,calc((var(--bj-step) - 5px) * .3)));
+  border:1px solid #d5ab73;border-radius:4px;
+  background:linear-gradient(145deg,#fff8e4,#ecd5a8);color:#263738;
+  box-shadow:-1px 1px 2px #142c3266;font-size:min(clamp(8px,1.15vw,15px),max(2px,calc((var(--bj-step) - 1px) * .70)));
+  animation:bj-card-in 260ms cubic-bezier(.2,.8,.25,1) var(--bj-card-delay,0ms) both;
+}
+.bj-fan-card[data-red=true]{color:#a62349}
+.bj-fan-card b{line-height:1}
+.bj-fan-card i{font-style:normal}
+.bj-fan-slot:last-child .bj-fan-card{font-size:min(clamp(8px,1.15vw,15px),calc(var(--bj-card-w) * .55))}
+.bj-fan-slot:last-child .bj-fan-card::after{
+  position:absolute;right:9%;bottom:5%;font-size:1.55em;opacity:.22;content:attr(data-suit);
+}
+.bj-fan-card.bj-live-back{justify-content:center;align-items:center;background:repeating-linear-gradient(45deg,#81324d 0 4px,#542337 4px 8px);color:#ffc884}
+.bj-fan-card.bj-card-reveal{animation:bj-card-flip 290ms ease-out both}
+.bj-fan-leaving{position:absolute;inset-block:0;inset-inline-start:50%;transform:translateX(-50%);pointer-events:none}
+.bj-fan-leaving .bj-fan-card{animation:bj-card-out 235ms ease-in calc(var(--bj-card-delay,0ms) * .55) both}
+@keyframes bj-card-in{
+  from{transform:translateY(-55%) scale(.94);opacity:0}
+  to{transform:translateY(0) scale(1);opacity:1}
+}
+@keyframes bj-card-out{
+  from{transform:translateY(0);opacity:1}
+  to{transform:translateY(55%) scale(.94);opacity:0}
+}
+@keyframes bj-card-flip{
+  from{transform:rotateY(90deg);opacity:.28}
+  to{transform:rotateY(0);opacity:1}
+}
+@media(max-width:600px){
+  .bj-card-lane{--bj-card-max:clamp(17px,5.1vw,23px);--bj-card-h:clamp(22px,5vh,30px);--bj-step-max:18px}
+  .bj-card-lane.bj-dealer-cards{--bj-card-max:clamp(20px,5.8vw,30px);--bj-step-max:31px}
+  .bj-fan-slot:last-child .bj-fan-card{font-size:min(9px,calc(var(--bj-card-w) * .55))}
+}
+@media(prefers-reduced-motion:reduce){
+  .bj-fan-card,.bj-fan-card.bj-card-reveal{animation:none}
+  .bj-fan-leaving{display:none}
+}

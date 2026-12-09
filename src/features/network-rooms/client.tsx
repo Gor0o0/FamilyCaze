@@ -9,8 +9,8 @@ export type RoomRow={id:string; name:string; game:Game; rule:PokerRule|null; vis
 type Seat={id:string;name:string;character:string;ready:boolean;leaving:boolean;chips:number;botLevel?:PokerBotLevel}
 export type RoomView=RoomRow & {
   state:GameState|null;pokerTempo?:'runout'|'settling'|'autoplay'|'paused'|null;owner:string;inviteKey?:string;serial:number;revision:number;turnDeadline:number|null;serverNow:number;role:'visitor'|'owner'|'player'|'spectator';seat:number;seats:(Seat|null)[];
-  session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
-  hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];street:number;board:string[];shownCards:string[][];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;smallSeat:number;bigSeat:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
+  session:{completed:number;unit:'chips'|'pts';scores:{name:string;score:number;rounds?:number}[]};watchers:number;messages:{id:string;sender:string;name:string;text:string;at:number;character?:string;line?:boolean;mine?:boolean}[];reactions:{id:string;name:string;symbol:string}[];queued:number;offered:number|null;canSit:boolean;canStart:boolean;
+  hand:{players:({name:string;character:string}|null)[];journal:ReturnType<typeof recentPokerEvents>;result:HoldemHand['result'];matchWinner:number|null;matchWinnerChips?:number;street:number;board:string[];shownCards:string[][];ownCards:string[];pot:number;turn:number|null;folded:number[];bets:number[];button:number;bigBlind:number;smallSeat:number;bigSeat:number;winners:string[];legal:ReturnType<typeof legalHoldem>}|null
 }
 export type SeatOffer={id:string;name:string;until:number}
 type Directory={serverNow:number;account?:string|null;clockOffset:number;offers:SeatOffer[];invites:Pick<RoomRow,'id'|'name'|'game'|'rule'>[];rooms:RoomRow[];history:Pick<RoomRow,'id'|'name'|'game'|'rule'>[]}
@@ -46,6 +46,7 @@ export async function roomApi<T>(suffix:string,body?:object):Promise<T>{
   }
 }
 export const roomPath=(id:string)=>'/rooms/live/'+id
+export const isRoomConflict=(error:unknown)=>error instanceof ApiError && error.status===409
 export const isRoomUnavailable=(error:unknown)=>error instanceof ApiError && (error.status===404||error.status===403)
 export const isConnectionError=(error:unknown)=>!(error instanceof ApiError)||error.status>=500||error.status===408||error.status===429||error.status===401
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Room server unavailable'

@@ -75,8 +75,14 @@ function soloPlay(room,b,random,check){
   s.history=[{round:++s.round,result,points},...s.history].slice(0,10)
 }
 
-function startBlackjackTable(room,random) {
+const blackjackDealMs=300, blackjackFlipMs=520, blackjackDealerMs=640
+function startBlackjackTable(room,random,at) {
   const deck=shuffleBlackjack(random),hands=room.seats.map(()=>[]),dealer=[]
+  if(room.blackjackPaced){
+    const steps=room.seats.flatMap((id,seat)=>id?[seat]:[]).concat(null)
+    return {deck,hands,dealer,pending:[],done:false,outcomes:[],doubled:[],
+      stage:'dealing',dealSteps:[...steps,...steps],cardAt:at+blackjackDealMs,dealerHidden:false}
+  }
   for(let pass=0;pass<2;pass++){
     room.seats.forEach((id,i)=>{if(id)hands[i].push(deck.pop())})
     dealer.push(deck.pop())
@@ -88,8 +94,14 @@ function startBlackjackTable(room,random) {
 }
 function finishBlackjack(s) {
   if(s.pending.length)return
-  if(s.hands.some(h=>h.length && !isNatural(h) && cardTotal(h)<=21))
+  if(blackjackDealerMustPlay(s))
     while(cardTotal(s.dealer)<17 && s.deck.length)s.dealer.push(s.deck.pop())
+  scoreBlackjack(s)
+}
+function blackjackDealerMustPlay(s){
+  return s.hands.some(h=>h.length && !isNatural(h) && cardTotal(h)<=21)
+}
+function scoreBlackjack(s) {
   s.done=true
   const dealer=cardTotal(s.dealer)
   s.outcomes=s.hands.map(h=>{
@@ -100,7 +112,39 @@ function finishBlackjack(s) {
     return dealer>21||mine>dealer?'player':mine===dealer?'draw':'dealer'
   })
 }
-function playBlackjack(s,seat,body,check){
+function blackjackDealerTurn(s,at){
+  s.stage='dealer'
+  s.cardAt=at+blackjackFlipMs
+}
+export function advanceBlackjackCards(room,at){
+  const s=room.state
+  if(!s || !['dealing','dealer'].includes(s.stage) || at<s.cardAt)return false
+  if(s.stage==='dealing'){
+    const seat=s.dealSteps.shift()
+    if(seat===null){
+      s.dealer.push(s.deck.pop())
+      s.dealerHidden=s.dealer.length===2
+    }else s.hands[seat].push(s.deck.pop())
+    if(s.dealSteps.length)s.cardAt=at+blackjackDealMs
+    else{
+      s.pending=room.dealt.flatMap((id,i)=>id&&!isNatural(s.hands[i])&&!isNatural(s.dealer)?[i]:[])
+      if(s.pending.length){s.stage='player'; s.cardAt=null}
+      else blackjackDealerTurn(s,at)
+    }
+  }else if(s.dealerHidden){
+    s.dealerHidden=false
+    s.cardAt=at+blackjackDealerMs
+  }else if(blackjackDealerMustPlay(s) && cardTotal(s.dealer)<17 && s.deck.length){
+    s.dealer.push(s.deck.pop())
+    s.cardAt=at+blackjackDealerMs
+  }else{
+    scoreBlackjack(s)
+    s.stage='result'
+    s.cardAt=null
+  }
+  return true
+}
+function playBlackjack(s,seat,body,check,at){
   check(s.pending[0]===seat && ['hit','stand','double'].includes(body.kind),'Wait for your blackjack turn')
   if(body.kind==='double'){
     check(s.hands[seat].length===2,'Double is available on the opening two cards only')
@@ -111,7 +155,8 @@ function playBlackjack(s,seat,body,check){
     if(body.kind==='hit' && cardTotal(s.hands[seat])<21 && s.deck.length)return
   }
   s.pending.shift()
-  finishBlackjack(s)
+  if(!s.stage)finishBlackjack(s)
+  else if(!s.pending.length)blackjackDealerTurn(s,at)
 }
 function chiPairs(tiles,tile){
   if(tile>=27)return []
@@ -174,14 +219,14 @@ function mahjongAction(s,seat,b,check){
 export function tableTurn(room){
   if(!room.state || room.state.done)return null
   if(room.game==='mahjong')return activeClaim(room.state)?.seat??room.state.hand.turn
-  if(room.game==='blackjack')return room.state.pending[0]??null
+  if(room.game==='blackjack')return !room.state.stage||room.state.stage==='player'?room.state.pending[0]??null:null
   return null
 }
-export function startTable(room,random){
+export function startTable(room,random,at=Date.now()){
   room.dealt=[...room.seats]
   room.dealtNames=room.seats.map(id=>room.members.get(id)?.name)
   room.serial++
-  room.state=room.game==='mahjong'?{hand:startMahjong(mahjongWall(random),(room.serial-1)%4),claims:[],melds:[[],[],[],[]],done:false}:startBlackjackTable(room,random)
+  room.state=room.game==='mahjong'?{hand:startMahjong(mahjongWall(random),(room.serial-1)%4),claims:[],melds:[[],[],[],[]],done:false}:startBlackjackTable(room,random,at)
 }
 function clock(room,number){
   const state=room.state, roulette=room.game==='roulette', activeMs=roulette?12000:9000
@@ -230,7 +275,7 @@ function timedPlay(room,id,b,check) {
   }
   entries.set(id,mine)
 }
-export function otherPlay(room,id,body,random,check){
+export function otherPlay(room,id,body,random,check,at=Date.now()){
   if(timed.includes(room.game)){recordCompletedGame(room);return timedPlay(room,id,body,check)}
   check(body.revision===room.revision,'State changed. Try again.')
   if(solos.includes(room.game)){
@@ -239,18 +284,18 @@ export function otherPlay(room,id,body,random,check){
   }else{
     const seat=room.seats.indexOf(id)
     check(seat>=0 && tableTurn(room)===seat,'It is not your turn',403)
-    if(room.game==='blackjack')playBlackjack(room.state,seat,body,check)
+    if(room.game==='blackjack')playBlackjack(room.state,seat,body,check,at)
     else mahjongAction(room.state,seat,body,check)
   }
 }
 export function settleDepartures(room,remove,check){
   if(!room.state || !shared.includes(room.game))return
   // Mahjong players can finish their own turns before the seat is released.
-  while(room.game==='blackjack' && !room.state.done && room.leaving.has(room.seats[tableTurn(room)]))
+  while(room.game==='blackjack' && !room.state.stage && !room.state.done && room.leaving.has(room.seats[tableTurn(room)]))
     playBlackjack(room.state,tableTurn(room),{kind:'stand'},check)
   if(room.state.done){
     for(const id of [...room.leaving])remove(room,id)
-    room.ready.clear()
+    if(!room.state.stage)room.ready.clear()
   }
 }
 export function clockRoster(room){
@@ -279,9 +324,20 @@ export function otherView(room,id){
   }
   if(!s)return null
   const seat=room.dealt.indexOf(id), mine=seat>=0 && room.seats[seat]===id
-  if(room.game==='blackjack')
-    return {round:room.serial,done:s.done,turn:tableTurn(room),ownCards:mine?s.hands[seat]:[],
-      dealer:s.done?s.dealer:s.dealer.slice(0,1),canDouble:mine&&tableTurn(room)===seat&&s.hands[seat].length===2,outcomes:s.outcomes.map((outcome,i)=>({name:room.dealtNames[i],outcome})).filter(row=>row.outcome)}
+  if(room.game==='blackjack'){
+    const turn=tableTurn(room)
+    // Hands on the blackjack table are face up; never send the deck or dealer hole card.
+    const players=s.hands.map((cards,i)=>{
+      if(!cards.length)return null
+      const member=room.members.get(room.dealt[i])
+      return {id:room.dealt[i],name:room.dealtNames[i],character:member?.character,bot:!!member?.botLevel,
+        cards,pending:s.pending.includes(i),
+        ...(s.done?{outcome:s.outcomes[i]}:{})}
+    })
+    return {round:room.serial,done:s.done,turn,players,ownCards:mine?s.hands[seat]:[],
+      ...(s.stage?{stage:s.stage,dealerHidden:s.dealerHidden,botThinking:s.stage==='player'&&!!room.members.get(room.seats[turn])?.botLevel,nextDealAt:room.blackjackNextDealAt??null}:{}),
+      dealer:(s.stage?!s.dealerHidden:s.done)?s.dealer:s.dealer.slice(0,1),canDouble:mine&&turn===seat&&s.hands[seat].length===2,outcomes:s.outcomes.map((outcome,i)=>({name:room.dealtNames[i],outcome})).filter(row=>row.outcome)}
+  }
   const h=s.hand,melds=s.melds??[[],[],[],[]]
   const claim=mine&&h.phase==='claim'&&activeClaim(s)?.seat===seat?activeClaim(s):null
   return {round:room.serial,done:s.done,turn:tableTurn(room),discards:h.discards,wallCount:h.wall.length,melds,

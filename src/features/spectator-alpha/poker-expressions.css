@@ -156,3 +156,9 @@
   .poker-focus-table .spect-own-character .poker-bubble{left:auto;right:calc(50% + 23px)}
   .poker-focus-table .spect-own-character .poker-bubble::before{left:auto;right:-4px;transform:rotate(225deg)}
 }
+
+.poker-voice-reactions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px}
+.spect-page .poker-voice-reactions>button{display:grid;place-items:center;min-height:31px;padding:2px;border:1px solid #a477a4;border-radius:4px;background:#563056;color:#ffe5ef;font-size:16px;line-height:1}
+.spect-page .poker-voice-reactions>button:is(:hover,:focus-visible){background:#794960}
+.poker-voice-reactions+.poker-voice-heading{border-top:1px solid #a26893}
+.poker-reaction-announcer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}

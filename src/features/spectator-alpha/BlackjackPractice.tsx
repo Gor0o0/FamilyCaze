@@ -2,7 +2,7 @@ import {ArrowRight,BookOpen,Club,LogOut,Plus,ShieldCheck,Spade,UserRound} from '
 import {cardTotal,emptyBlackjackScore,isNatural,type BlackjackHand,type BlackjackRoundSummary,type BlackjackScore,type Card} from './blackjack'
 import './blackjack-practice.css'
 
-const outcomeText={player:'Ты выиграл',dealer:'Дилер выиграл',draw:'Ничья'}
+const outcomeText={player:'Ты выиграл раздачу',dealer:'Дилер выиграл раздачу',draw:'Ничья'}
 function reasonText(hand:Pick<BlackjackHand,'reason'|'outcome'>) {
   if(hand.reason==='naturals') return hand.outcome==='draw'?'Блэкджек у обоих':hand.outcome==='player'?'Блэкджек у тебя':'Блэкджек у дилера'
   if(hand.reason==='player-bust') return 'У тебя перебор'
@@ -15,7 +15,7 @@ function Hand({name,cards=[],hidden=false,portrait,role,active=false}:{name:stri
   const total=cardTotal(visible)
   return <section className={`bj-hand bj-main-seat bj-${role}`} aria-label={name} data-many={visible.length>7} data-active={active}>
     <h3><img src={portrait} alt=""/><span><b>{name}</b><small>{role==='dealer'?'Автодилер':active?'Твой ход':'Твоё место'}</small></span>
-      {visible.length>0 && <em>{!hidden && isNatural(visible)?'Блэкджек':total>21?`${total} · перебор`:`${total}${hidden?' + ?':''}`}</em>}
+      {visible.length>0 && <em>{!hidden && isNatural(visible)?'21 · блэкджек':total>21?`${total} · перебор`:`${total}${hidden?' + ?':''}`}</em>}
     </h3>
     <div className="bj-cards">
       {visible.map(card=><span key={card} data-red={/[♥♦]/.test(card)}><b>{card.slice(0,-1)}</b>{card.slice(-1)}</span>)}
@@ -52,27 +52,26 @@ export function BlackjackFelt({hand,portrait,name,preview=false}:{hand?:Blackjac
   </div>
 }
 
-export function BlackjackPanel({hand,score=emptyBlackjackScore,history=[],onDeal,onAction,onClose}:{hand?:BlackjackHand;score?:BlackjackScore;history?:readonly BlackjackRoundSummary[];onDeal:()=>void;onAction:(action:'hit'|'stand')=>void;onClose:()=>void}) {
-  return <>
-    <section className="bj-controls" aria-labelledby="bj-control-title">
-      <h2 id="bj-control-title"><Spade size={15}/> {hand?.outcome?'Итог раздачи':hand?'Твой ход':'Тренировочный стол'}</h2>
-      <div className="bj-control-body">
-        {hand?.outcome ? <div className="bj-outcome" role="status" data-outcome={hand.outcome}><strong>{outcomeText[hand.outcome]}</strong><small>{reasonText(hand)}</small></div> :
-          hand ? <p>У тебя <b>{cardTotal(hand.player)}</b>. Возьми карту или оставь руку как есть.</p> :
-          <p>Классический блэкджек против дилера. Без ставок.</p>}
-        {hand && !hand.outcome ? <div className="bj-actions">
-          <button type="button" className="spect-primary" onClick={()=>onAction('hit')}><Plus size={14}/> Взять карту</button>
-          <button type="button" className="spect-secondary" onClick={()=>onAction('stand')}><ShieldCheck size={14}/> Остановиться</button>
-        </div> : <div className="bj-actions">
-          <button type="button" className="spect-primary" onClick={onDeal}><ArrowRight size={14}/> {hand?'Следующая раздача':'Раздать карты'}</button>
-          <button type="button" className="spect-secondary" onClick={onClose}><LogOut size={14}/> Закрыть стол</button>
-        </div>}
-      </div>
-    </section>
+export function BlackjackActions({hand,onDeal,onAction,onClose}:{hand?:BlackjackHand;onDeal:()=>void;onAction:(action:'hit'|'stand')=>void;onClose:()=>void}) {
+  return <section className="bj-practice-dock" aria-label="Управление блэкджеком">
+    <strong role="status">{hand?.outcome?outcomeText[hand.outcome]:hand?'Твой ход':'Ожидание раздачи'}</strong>
+    {hand?.outcome && <small>{reasonText(hand)}</small>}
+    {hand && !hand.outcome ? <div className="bj-actions">
+      <button type="button" className="spect-primary" onClick={()=>onAction('hit')}><Plus size={14}/> Взять карту</button>
+      <button type="button" className="spect-secondary" onClick={()=>onAction('stand')}><ShieldCheck size={14}/> Остановиться</button>
+    </div> : <div className="bj-actions">
+      <button type="button" className="spect-primary" onClick={onDeal}><ArrowRight size={14}/> {hand?'Следующая раздача':'Раздать карты'}</button>
+      <button type="button" className="spect-secondary" onClick={onClose}><LogOut size={14}/> Закрыть стол</button>
+    </div>}
+  </section>
+}
+
+export function BlackjackJournal({score=emptyBlackjackScore,history=[]}:{score?:BlackjackScore;history?:readonly BlackjackRoundSummary[]}) {
+  return (
     <section className="spect-panel bj-score bj-journal" aria-labelledby="bj-journal-title">
       <h2 id="bj-journal-title"><BookOpen size={15} aria-hidden="true"/> Журнал стола</h2>
-      <dl aria-label="Счёт стола">
-        <div><dt>Победы</dt><dd>{score.player}</dd></div>
+      <dl aria-label="Счёт раздач">
+        <div><dt>Выиграно</dt><dd>{score.player}</dd></div>
         <div><dt>Ничьи</dt><dd>{score.draw}</dd></div>
         <div><dt>Поражения</dt><dd>{score.dealer}</dd></div>
       </dl>
@@ -86,5 +85,5 @@ export function BlackjackPanel({hand,score=emptyBlackjackScore,history=[],onDeal
       </div>
       <p className="bj-journal-foot">Дилер берёт до 17 и останавливается на любой 17.</p>
     </section>
-  </>
+  )
 }

@@ -45,3 +45,6 @@ References: [Poker TDA, §§ 17–21, 34, 45, 49, 56, 60](https://www.pokertda.c
 ### Live poker tables with bots
 
 In online Hold’em and Omaha, each bot takes one visible turn. The server waits about 0.9–1.7 seconds before its action, and a larger call adds 0.45 seconds. With no more betting, an all-in runout opens the flop, turn and river on separate beats before the verdict. The server tracks the timing and protects folded cards; observers see the same sequence without affecting play. When the host has no chips left and at least two funded bots remain without other funded human players, the bots deal the next hand after a result pause. The host can pause between hands, restart a finished hand's match or close the room. Normal human turn deadlines do not run during a bot's decision or locked runout.
+
+### A hand is not a match
+In both online poker and local practice, a regular hand ends with the short bank-payout cut-in, and the same table stays visible. The next hand keeps the remaining stacks; the short cut-in is not replayed when reopening an already finished hand. The victory scene is reserved for a settled match with exactly one funded seat, including when a bot wins. Other games keep their own round and scoring rules; none uses the poker match-victory scene.

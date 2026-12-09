@@ -4,7 +4,7 @@ import type {RoomView} from './client'
 type Reaction=RoomView['reactions'][number]
 type Flight=Reaction & {lane:number}
 
-export function ReactionFlights({reactions}:{reactions:Reaction[]}){
+export function ReactionFlights({reactions,announce=false}:{reactions:Reaction[];announce?:boolean}){
   const previous=useRef(new Set(reactions.map(item=>item.id)))
   const serial=useRef(0)
   const timers=useRef(new Set<number>())
@@ -23,7 +23,8 @@ export function ReactionFlights({reactions}:{reactions:Reaction[]}){
     timers.current.add(timer)
   },[reactions])
   useEffect(()=>()=>{timers.current.forEach(timer=>window.clearTimeout(timer));timers.current.clear()},[])
-  return <div className="spect-floats network-reaction-flights" aria-hidden="true">
+  const last=flights.at(-1)
+  return <><div className="spect-floats network-reaction-flights" aria-hidden="true">
     {flights.map(item=><span key={item.id} style={{'--lane':item.lane} as CSSProperties}>{item.symbol}</span>)}
-  </div>
+  </div>{announce&&<div className="poker-reaction-announcer" aria-live="polite" aria-atomic="true">{last&&<span key={last.id}>{last.name} {last.symbol}</span>}</div>}</>
 }

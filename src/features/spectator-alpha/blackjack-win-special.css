@@ -1,0 +1,225 @@
+/* One narrow, full-height cut-in per winning seat. Empty seats keep their lane. */
+.bj-win-layer{
+  --bj-win-inset:calc(clamp(8px,2.4vw,36px) + 11px);
+  --bj-win-angle:3deg;
+  --bj-rail-in:cubic-bezier(.15,.55,.31,1);--bj-rail-out:cubic-bezier(.33,.06,.65,.76);
+  --bj-restore-ease:cubic-bezier(.36,.14,.3,1);
+  position:absolute;z-index:5;inset:0 0 var(--bj-win-clearance,0px);pointer-events:none;overflow:hidden;contain:layout paint;
+}
+.bj-win-layer::before{
+  content:'';position:absolute;inset:0;background:#160b2059;
+  mask-image:linear-gradient(to bottom,#000 46%,transparent 53%);
+  mask-size:100% 240%;mask-position:0 0;mask-repeat:no-repeat;
+  animation:bj-win-veil-in 240ms ease-out both,
+    bj-win-veil-clear var(--bj-restore-time) var(--bj-restore-ease) var(--bj-restore-delay) forwards;
+}
+.bj-win-track{
+  position:relative;display:grid;grid-template:100% / repeat(var(--bj-win-lanes),minmax(0,1fr));
+  justify-items:center;gap:clamp(3px,1vw,12px);margin-inline:auto;
+  width:min(calc(100% - var(--bj-win-inset) * 2),930px);height:100%;
+}
+.bj-win-track[data-lanes="1"]{max-width:185px}
+.bj-win-track[data-lanes="2"]{max-width:370px}
+.bj-win-special{
+  --bj-win-ink:#29152e;--bj-win-color:#f5aed6;--bj-win-shade:#73395f;
+  position:relative;grid-row:1;align-self:stretch;width:min(78%,116px);margin-block:-12px;
+  --bj-win-skew:calc(-1 * var(--bj-win-lean) * var(--bj-win-angle));
+  transform:skewX(var(--bj-win-skew));
+  isolation:isolate;
+}
+.bj-win-special[data-character="goro-rey"]{
+  --bj-win-ink:#260d23;--bj-win-color:#ffd183;--bj-win-shade:#a43441;
+  --bj-win-pattern:repeating-linear-gradient(90deg,transparent 0 12px,#ffd18318 12px 14px,transparent 14px 22px);
+}
+.bj-win-special[data-character="velvet"]{
+  --bj-win-ink:#210e37;--bj-win-color:#f8a5ff;--bj-win-shade:#85479e;
+  --bj-win-pattern:repeating-linear-gradient(42deg,transparent 0 17px,#fdd7ff24 18px 20px,transparent 21px 34px),
+    repeating-linear-gradient(-42deg,transparent 0 17px,#fdd7ff24 18px 20px,transparent 21px 34px);
+}
+.bj-win-special[data-character="milo"]{
+  --bj-win-ink:#102331;--bj-win-color:#a9ecde;--bj-win-shade:#275d7b;
+  --bj-win-pattern:radial-gradient(circle,#d0fff877 0 1px,transparent 1.8px) 2px 3px/27px 39px,
+    radial-gradient(circle,#b8deff55 0 1px,transparent 1.8px) 14px 16px/37px 54px;
+}
+.bj-win-art{
+  position:absolute;inset:0;overflow:hidden;
+  background:repeating-linear-gradient(154deg,transparent 0 28px,#f9dbff16 29px 30px,transparent 31px 56px),
+    linear-gradient(180deg,var(--bj-win-ink),var(--bj-win-shade) 45%,var(--bj-win-ink));
+  animation:bj-win-art var(--bj-win-time) linear var(--bj-win-delay) both;
+}
+.bj-win-wash{position:absolute;inset:-5%;width:110%;height:110%;object-fit:cover;opacity:.34;filter:blur(16px) saturate(1.3)}
+.bj-win-portrait{
+  position:absolute;top:50%;left:0;transform:translateY(-55%) skewX(calc(var(--bj-win-lean) * var(--bj-win-angle)));
+  width:100%;height:auto;max-height:65%;aspect-ratio:1 / 1.34;
+  object-fit:cover;object-position:center 38%;
+  mask-image:linear-gradient(180deg,transparent,#000 17%,#000 84%,transparent);
+}
+.bj-win-special:is([data-character="velvet"],[data-character="milo"]) .bj-win-portrait{
+  mask-image:linear-gradient(180deg,transparent 16%,#000 32%,#000 88%,transparent);
+}
+.bj-win-symbol{position:absolute;top:43%;inset-inline:0;text-align:center;color:#ffdfaf;font-size:clamp(24px,5vw,62px)}
+.bj-win-art::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(0deg,#1d0a22bd,transparent 42%),repeating-linear-gradient(154deg,transparent 0 52px,#ffe7bf24 54px 56px,transparent 58px 105px);
+}
+.bj-win-special[data-styled=true] .bj-win-art::after{
+  background:linear-gradient(180deg,var(--bj-win-ink) 2%,transparent 34%,transparent 63%,var(--bj-win-ink) 96%),
+    var(--bj-win-pattern);
+}
+.bj-win-crest{
+  position:absolute;z-index:1;inset:13% 0 auto;display:grid;justify-items:center;gap:8px;
+  color:var(--bj-win-color);text-align:center;text-shadow:0 2px 6px var(--bj-win-ink);
+  transform:skewX(calc(-1 * var(--bj-win-skew)));
+  animation:bj-win-type var(--bj-win-time) linear var(--bj-win-delay) both;
+}
+.bj-win-crest span{
+  width:clamp(21px,4vw,47px);aspect-ratio:1;display:grid;place-items:center;
+  border:1px solid color-mix(in srgb,var(--bj-win-color) 66%,transparent);border-radius:50%;
+  background:color-mix(in srgb,var(--bj-win-ink) 78%,transparent);
+  box-shadow:0 0 16px color-mix(in srgb,var(--bj-win-color) 30%,transparent);
+  font-size:clamp(12px,2.4vw,27px);line-height:1;
+}
+.bj-win-crest small{
+  text-transform:uppercase;max-width:96%;font-weight:900;font-size:clamp(7px,1vw,12px);letter-spacing:.07em;
+}
+.bj-win-type{
+  position:absolute;z-index:1;inset:auto 0 23%;display:grid;justify-items:center;gap:3px;line-height:1;text-align:center;
+  color:#fff1d2;text-shadow:1px 2px #4b1537;
+  transform:skewX(calc(var(--bj-win-lean) * var(--bj-win-angle)));
+  animation:bj-win-type var(--bj-win-time) linear var(--bj-win-delay) both;
+}
+.bj-win-type b{font:900 italic clamp(9px,1.42vw,20px)/1 Tahoma,sans-serif}
+.bj-win-type small{font-size:clamp(7px,.8vw,11px);font-weight:800}
+.bj-win-rail{
+  position:absolute;z-index:2;inset-block:0;width:clamp(3px,.5vw,7px);overflow:hidden;
+  background:color-mix(in srgb,var(--bj-win-color) 45%,var(--bj-win-ink));
+  transform-origin:center bottom;
+  animation:bj-win-rail var(--bj-win-time) linear var(--bj-win-delay) both;
+}
+.bj-win-rail-left{left:0;box-shadow:2px 0 7px #2c091d90}
+.bj-win-rail-right{right:0;box-shadow:-2px 0 7px #2c091d90}
+.bj-win-rail::after{
+  content:'';position:absolute;inset:-224px 0;
+  background:repeating-linear-gradient(0deg,transparent 0 16px,var(--bj-win-color) 18px 34px,
+    #fff0c8 35px 89px,transparent 91px 135px,var(--bj-win-color) 137px 168px,transparent 171px 224px);
+  animation:bj-win-rush .27s linear infinite;
+}
+.bj-win-rail-right::after{animation-duration:.34s}
+/* A continuous, narrow fall of sparks outside each rail, even while the
+   portrait is fully on screen. Only two animated strips per winner. */
+.bj-rail-sparks{
+  --bj-spark-width:clamp(15px,4.2vw,49px);
+  position:absolute;z-index:3;inset-block:0;width:var(--bj-spark-width);
+  pointer-events:none;overflow:hidden;
+  animation:bj-spark-window var(--bj-win-time) linear var(--bj-win-delay) both;
+}
+.bj-rail-sparks--left{right:100%;margin-right:1px;scale:-1 1}
+.bj-rail-sparks--right{left:100%;margin-left:1px}
+.bj-rail-particle{
+  position:absolute;inset-inline:0;height:0;opacity:0;--bj-particle-peak:.92;
+  animation:bj-gold-particle var(--bj-particle-time) linear var(--bj-particle-phase) infinite;
+}
+.bj-rail-particle[data-height=middle]{--bj-particle-peak:.66}
+.bj-rail-particle[data-height=bottom]{--bj-particle-peak:.47}
+.bj-rail-particle::after{
+  content:'';position:absolute;top:0;left:0;width:var(--bj-particle-length);height:1.2px;border-radius:100%;
+  transform-origin:left center;transform:rotate(var(--bj-particle-angle));
+  background:linear-gradient(90deg,#ff982700,#ffa943 53%,#fff0b8 94%);
+  animation:bj-gold-particle-tail var(--bj-particle-time) linear var(--bj-particle-phase) infinite;
+}
+@keyframes bj-gold-particle{
+  0%,9% {translate:0 0;opacity:0}
+  17% {opacity:var(--bj-particle-peak)}
+  39% {translate:calc(var(--bj-particle-spread)*.53) calc(var(--bj-particle-fall)*.36 + var(--bj-particle-bend));opacity:calc(var(--bj-particle-peak)*.74)}
+  72%,100% {translate:var(--bj-particle-spread) var(--bj-particle-fall);opacity:0}
+}
+@keyframes bj-gold-particle-tail{
+  0%,9% {scale:.28 1}
+  32% {scale:1.12 1}
+  72%,100% {scale:.23 1}
+}
+@keyframes bj-spark-window{
+  0% {clip-path:inset(100% 0 0);opacity:0;animation-timing-function:var(--bj-rail-in)}
+  10%,77% {clip-path:inset(0);opacity:1}
+  77% {animation-timing-function:var(--bj-rail-out)}
+  100% {clip-path:inset(0 0 100%);opacity:0}
+}
+/* Rotate the Poker special's reveal axis: rails first, then art, both from the bottom. */
+@keyframes bj-win-rail{
+  0% {transform:scaleY(0);clip-path:inset(0);animation-timing-function:var(--bj-rail-in)}
+  10%,77% {transform:scaleY(1);clip-path:inset(0)}
+  77% {animation-timing-function:var(--bj-rail-out)}
+  100% {transform:scaleY(1);clip-path:inset(0 0 100%)}
+}
+@keyframes bj-win-art{
+  0%,8% {clip-path:inset(100% 0 0);visibility:hidden;transform:translateY(12px)}
+  8.1% {clip-path:inset(100% 0 0);visibility:visible;transform:translateY(12px);animation-timing-function:cubic-bezier(.14,.64,.31,1)}
+  22%,70% {clip-path:inset(0);visibility:visible;transform:translateY(0)}
+  70% {animation-timing-function:cubic-bezier(.33,.04,.62,.75)}
+  91%,100% {clip-path:inset(0 0 100%);visibility:visible;transform:translateY(-56px)}
+}
+@keyframes bj-win-type{
+  0%,10.5% {opacity:0}
+  21%,72% {opacity:1}
+  88%,100% {opacity:0}
+}
+@keyframes bj-win-rush{to{transform:translateY(-224px)}}
+@media(max-width:600px),(max-height:520px){
+  .bj-win-layer{--bj-win-inset:16px;--bj-win-angle:2deg}
+  .bj-rail-sparks{--bj-spark-width:clamp(13px,5vw,25px)}
+  .bj-rail-particle::after{max-width:7px}
+  .bj-win-special{width:min(78%,100px)}
+  .bj-win-type b{font-size:clamp(8px,2.1vw,13px)}
+  .bj-win-type small{font-size:clamp(6px,1.6vw,8px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .bj-win-layer::before,.bj-win-special,.bj-win-art,.bj-win-type,.bj-win-crest,.bj-win-rail,.bj-win-rail::after{animation:none}
+}
+
+/* Shared entrance and exit waves, independent of how many seats win. */
+.bj-win-pulse{
+  position:absolute;inset:auto -3% -17%;width:106%;height:62%;overflow:visible;
+  fill:none;opacity:0;
+}
+.bj-win-pulse--intro{
+  --bj-glint-time:320ms;--bj-glint-delay:0ms;
+  animation:bj-win-pulse var(--bj-glint-time) cubic-bezier(.15,.55,.3,1) both;
+}
+.bj-win-pulse--restore{
+  z-index:1;
+  --bj-glint-time:var(--bj-restore-time);--bj-glint-delay:var(--bj-restore-delay);
+  animation:bj-win-restore var(--bj-restore-time) var(--bj-restore-ease) var(--bj-restore-delay) both;
+}
+.bj-win-pulse-glow{stroke:#ffd69b;stroke-width:19px;opacity:.52;filter:blur(11px)}
+.bj-win-pulse-edge{stroke:#fff1cd;stroke-width:5px;opacity:.6;filter:blur(4px)}
+.bj-win-glint{
+  opacity:0;
+  fill:#ffe4ad;stroke:#fff1cf;stroke-width:var(--bj-glint-size);stroke-linejoin:round;
+  filter:drop-shadow(0 0 2px #ffc772);
+  animation:bj-win-glint var(--bj-glint-time) ease-out var(--bj-glint-delay) both;
+}
+@keyframes bj-win-glint{
+  0%,13% {opacity:0;transform:translate(0,-5px) scale(.3)}
+  30% {opacity:.85}
+  56% {opacity:.38}
+  79%,100% {opacity:0;transform:translate(var(--bj-glint-x),var(--bj-glint-lag)) scale(.5)}
+}
+@keyframes bj-win-veil-in{from{opacity:0}to{opacity:1}}
+/* Clear the veil from the bottom up with the tail of the returning arc. */
+@keyframes bj-win-veil-clear{to{mask-position:0 100%}}
+@keyframes bj-win-restore{
+  0% {transform:translateY(38%) scaleX(.72);opacity:0}
+  18% {opacity:.68}
+  63% {opacity:.34}
+  100% {transform:translateY(-164%) scaleX(1.04);opacity:0}
+}
+@keyframes bj-win-pulse{
+  0% {transform:translateY(38%) scaleX(.72);opacity:0}
+  28% {opacity:.72}
+  100% {transform:translateY(-56%) scaleX(1.04);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .bj-win-pulse,.bj-rail-sparks{display:none}
+  .bj-win-pulse,.bj-win-glint,.bj-rail-sparks,.bj-rail-particle,.bj-rail-particle::after{animation:none}
+  .bj-win-layer::before{mask-image:none}
+}

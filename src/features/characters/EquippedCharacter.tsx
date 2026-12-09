@@ -1,11 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
-const art = '/assets/desktop-art/'
-export const playableCharacters = [
-  { id: 'goro-rey', name: 'Goro Rey', portrait: art + 'profileAvatar.jpg' },
-  { id: 'velvet', name: 'Velvet', portrait: art + 'character1.jpg' },
-  { id: 'milo', name: 'Milo', portrait: art + 'character2.jpg' },
-] as const
+import {playableCharacters} from './roster'
+export {playableCharacters} from './roster'
 
 type Character = typeof playableCharacters[number]
 const key = 'caze-equipped-character-v1'

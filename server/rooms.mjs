@@ -1,6 +1,8 @@
-import {solos,timed,shared,supported,initGame,otherPlay,otherView,startTable,startTimedRound,tableTurn,settleDepartures,clockRoster,sessionProgress,recordCompletedGame} from './games.mjs'
+import {isPlayableCharacter} from '../src/features/characters/roster.ts'
+import {MAX_BLACKJACK_PLAYERS} from '../src/features/spectator-alpha/blackjack.ts'
+import {solos,timed,shared,supported,initGame,otherPlay,otherView,advanceBlackjackCards,startTable,startTimedRound,tableTurn,settleDepartures,clockRoster,sessionProgress,recordCompletedGame} from './games.mjs'
 import { randomBytes, randomUUID, randomInt } from 'node:crypto'
-import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor, holdemBotAction } from '../src/features/spectator-alpha/holdem.ts'
+import { startHoldem, playHoldem, legalHoldem, livePot, nextDealer, startingChips, blindsFor, holdemBotAction, pokerMatchWinner } from '../src/features/spectator-alpha/holdem.ts'
 import {recentPokerEvents} from '../src/features/spectator-alpha/pokerJournalEvents.ts'
 import {pokerBotCharacters,pokerBotLevels} from '../src/features/spectator-alpha/pokerRoom.ts'
 import {blackjackBotMove,mahjongBotMove} from './tableBots.mjs'
@@ -15,10 +17,16 @@ function requireThat(condition, message, status) {
 const random = () => randomInt(2 ** 32) / 2 ** 32
 const running = room => room.game==='poker' ? Boolean(room.hand && (!room.hand.result || room.pokerReveal)) : shared.includes(room.game) && !!room.state && !room.state.done
 const occupied = room => room.seats.filter(Boolean)
+const readySeats = room => room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || !!room.members.get(who)?.botLevel || room.ready.has(who))
+const blackjackAutoMs=3500
+const blackjackPresent = (room,at) => room.seats.some(id=>id && !room.leaving.has(id) && !room.members.get(id)?.botLevel && at-(room.seen.get(id)??-Infinity)<30000)
+const blackjackCanRedeal = (room,at) => !room.closed && occupied(room).length>0 && !room.offer && readySeats(room) && blackjackPresent(room,at)
+
 const reactions = ['♥', '👏', '✨', '👍']
 const membership = (room, id) => room.members.has(id)
 const canView = (room,user) => room.visibility!=='private'||membership(room,user.id)||user.invites.has(room.id)
-const canSeat = room => !running(room) && room.seats.includes(null)
+const finishedPoker = room => room.game==='poker' && room.hand?.result && !room.pokerReveal && pokerMatchWinner(room.hand.stacks)!==null
+const canSeat = room => !running(room) && !finishedPoker(room) && room.seats.includes(null) && (room.game!=='blackjack'||occupied(room).length<MAX_BLACKJACK_PLAYERS)
 function phase(room) {
   if(timed.includes(room.game))return clockRoster(room).phase
   if(solos.includes(room.game) && (room.state.pending || room.game==='mines' && !room.state.banked && room.state.opened.length && room.state.hit===null && room.state.opened.length<22))return 'round'
@@ -58,6 +66,11 @@ function settle(room, at=Date.now()) {
   if(room.game!=='poker'){
     recordCompletedGame(room)
     settleDepartures(room,remove,requireThat)
+    if(room.game==='blackjack' && room.state?.stage){
+      updateOffer(room)
+      if(room.state.done && blackjackCanRedeal(room,at))room.blackjackNextDealAt??=at+blackjackAutoMs
+      return
+    }
     // Each draw, discard, claim or pass reduces the remaining actions of the hand.
     while(running(room)){
       const seat=tableTurn(room), id=room.seats[seat], bot=room.members.get(id)?.botLevel
@@ -158,11 +171,59 @@ function advancePoker(room,at,turnMs){
   }
   return advanced
 }
+function dealBlackjack(room,at){
+  room.blackjackActionAt=null
+  room.blackjackNextDealAt=null
+  startTable(room,random,at)
+}
+function advanceBlackjack(room,at,turnMs){
+  if(room.closed || room.game!=='blackjack' || !room.blackjackPaced || !room.state?.stage)return false
+  let advanced=false
+  if(room.state.done){
+    updateOffer(room)
+    if(!blackjackCanRedeal(room,at)){
+      if(room.blackjackNextDealAt==null)return false
+      room.blackjackNextDealAt=null
+      return true
+    }
+    if(room.blackjackNextDealAt==null){
+      room.blackjackNextDealAt=at+blackjackAutoMs
+      return true
+    }
+    if(at<room.blackjackNextDealAt)return false
+    dealBlackjack(room,at)
+    advanced=true
+  }else if(advanceBlackjackCards(room,at)){
+    room.blackjackActionAt=null
+    settle(room,at)
+    advanced=true
+  }else if(room.state.stage==='player'){
+    const seat=tableTurn(room),id=room.seats[seat],bot=room.members.get(id)?.botLevel
+    const leaving=room.leaving.has(id)
+    if(!bot&&!leaving)return false
+    const key=`${room.serial}:${seat}:${room.state.hands[seat].length}:${leaving}`
+    if(room.blackjackActionAt?.key!==key){
+      room.blackjackActionAt={key,at:at+(leaving?320:randomInt(880,1551))}
+      return true
+    }
+    if(at<room.blackjackActionAt.at)return false
+    const move=leaving?{kind:'stand'}:blackjackBotMove(room.state,seat,bot,random)
+    room.blackjackActionAt=null
+    otherPlay(room,id,{...move,revision:room.revision},random,requireThat,at)
+    settle(room,at)
+    advanced=true
+  }
+  if(advanced){
+    room.revision++
+    resetTurnDeadline(room,at,turnMs)
+  }
+  return advanced
+}
 const humanTurn = room => {
   if(room.closed || !running(room))return null
   const seat=room.game==='poker'?room.hand.turn:tableTurn(room)
   const id=room.seats[seat]
-  return id&&!room.members.get(id)?.botLevel?id:null
+  return id&&!room.members.get(id)?.botLevel&&!(room.state?.stage&&room.game==='blackjack'&&room.leaving.has(id))?id:null
 }
 function resetTurnDeadline(room, now, turnMs){
   const next=humanTurn(room)?now+turnMs:null
@@ -186,7 +247,7 @@ function expireTurn(room, now, turnMs){
     const move=room.game==='blackjack'?{kind:'stand'}:hand.phase==='claim'?{kind:'pass'}:{
       kind:'discard',index:Math.max(0,hand.hands[seat].lastIndexOf(hand.drawnTile)),
     }
-    otherPlay(room,id,{...move,revision:room.revision},random,requireThat)
+    otherPlay(room,id,{...move,revision:room.revision},random,requireThat,now)
   }
   settle(room,now)
   room.revision++
@@ -206,6 +267,7 @@ function project(room, id) {
   const reveal=room.pokerReveal
   const visibleStreet=reveal?.street??hand?.street
   const result=reveal?null:hand?.result
+  const matchWinner=result?pokerMatchWinner(hand.stacks):null
   const tabled=hand?.result?.reason==='showdown' ? hand.result.scores : null
   const roomScores=reveal?{...room,hand:{...hand,result:null,stacks:hand.opening.map((chips,i)=>chips-hand.paid[i])}}:room
   return { ...summary(room,id), owner: room.owner, serial:room.serial, revision:room.revision,
@@ -216,14 +278,14 @@ function project(room, id) {
     seat, seats:room.seats.map((who,i)=> who ? {id:who,...room.members.get(who), ready:!!room.members.get(who)?.botLevel||room.ready.has(who),
       leaving:room.leaving.has(who), chips:running(room) && hand ? roomScores.hand.stacks[i] : room.stacks[i]} : null),
     session:sessionProgress(roomScores),
-    watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.messages,
+    watchers:[...room.seen].filter(([who,seen])=>!playing.includes(who) && room.members.has(who) && Date.now()-seen<30000).length, reactions:room.reactions, messages:room.game==='blackjack'?room.messages.map(m=>({...m,mine:m.sender===id})):room.messages,
     queued:room.queue.indexOf(id)+1, offered:room.offer?.id === id ? room.offer.until : null,
-    canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !room.offer && !(botFinale(room)&&!room.pokerPaused) &&
+    canSit:canSeat(room) && !room.queue.length, canStart:!running(room) && !finishedPoker(room) && !room.offer && !(botFinale(room)&&!room.pokerPaused) && !(room.game==='blackjack'&&room.state?.stage) &&
       (room.game==='mahjong' ? occupied(room).length===4 : room.game==='blackjack' ? occupied(room).length>=1 : room.seats.filter((who,i)=>who && room.stacks[i]>0).length >= 2) &&
-      room.seats.every((who,i)=>!who || room.stacks[i]===0 || who===room.owner || !!room.members.get(who)?.botLevel || room.ready.has(who)),
+      readySeats(room),
     state:room.state?{kind:room.game,...otherView(room,id)}:null,
     hand: !hand ? null : { journal:recentPokerEvents(reveal?{...hand,street:visibleStreet}:hand), players:room.dealtProfiles,
-      result:result??null,
+      result:result??null,matchWinner,...(matchWinner===null?{}:{matchWinnerChips:hand.stacks[matchWinner]}),
       // Only tabled hands are public. Folded cards never enter the room feed.
       shownCards:hand.cards.map((cards,seat)=>tabled && Object.hasOwn(tabled,seat) ? cards : []),
       street:visibleStreet, board:hand.board.slice(0,communityCount[visibleStreet]),
@@ -232,14 +294,14 @@ function project(room, id) {
       winners:result ? result.winners.map(i=>room.dealtNames[i]) : [],
       legal:dealt ? legalHoldem(hand,seat) : null } }
 }
-function createRoom(body, user) {
+function createRoom(body, user, blackjackPacing, at) {
   const {name,game,visibility='public'}=body
   requireThat(supported.includes(game),'Unknown game',400)
   requireThat(visibility==='public'||visibility==='private','Unknown room visibility',400)
   const capacity=game==='mahjong'?4:solos.includes(game)||timed.includes(game)?1:body.capacity
   const rule=game==='poker'?body.rule:null
   requireThat(typeof name==='string' && name.trim().length>=2 && name.trim().length<=32,'Choose a 2–32 character room name',400)
-  requireThat((game!=='poker'||['holdem','omaha'].includes(rule)) && Number.isInteger(capacity) && capacity>=(game==='poker'?2:1) && capacity<=6,'Invalid table settings',400)
+  requireThat((game!=='poker'||['holdem','omaha'].includes(rule)) && Number.isInteger(capacity) && capacity>=(game==='poker'?2:1) && capacity<=(game==='blackjack'?MAX_BLACKJACK_PLAYERS:6),'Invalid table settings',400)
   const bots=body.bots===undefined?[]:body.bots
   requireThat(Array.isArray(bots)&&bots.length<=capacity-1&&(game==='poker'||shared.includes(game)||!bots.length),'Too many bots for this table',400)
   const choices=bots.map(bot=>{
@@ -250,6 +312,7 @@ function createRoom(body, user) {
   const room={game,state:initGame(game),id:randomUUID(),name:name.trim(),owner:user.id,rule,visibility,inviteKey:visibility==='private'?randomBytes(24).toString('base64url'):null,seats:Array(capacity).fill(null),
     stacks:Array(capacity).fill(0),members:new Map([[user.id,profile(user,body)]]),ready:new Set(),
     leaving:new Set(),releasing:new Set(),seen:new Map(),queue:[],offer:null,hand:null,serial:0,revision:0,dealer:-1,reactions:[],messages:[]}
+  if(game==='blackjack'){room.blackjackPaced=blackjackPacing; room.seen.set(user.id,at)}
   sit(room,user.id)
   choices.forEach(({character,level},i)=>{
     // Bots are seat records, never browser identities and never able to authenticate.
@@ -260,7 +323,7 @@ function createRoom(body, user) {
   return room
 }
 function profile(user,body) {
-  const character=['goro-rey','velvet','milo'].includes(body.character)?body.character:'goro-rey'
+  const character=isPlayableCharacter(body.character)?body.character:'goro-rey'
   return {name:user.name,character}
 }
 function mutate(room,user,body,at,pokerPacing) {
@@ -288,9 +351,12 @@ function mutate(room,user,body,at,pokerPacing) {
       break
     case 'start':
       requireThat(id===room.owner,'Only the owner can deal',403)
-      requireThat(body.revision===room.revision && project(room,id).canStart,'Wait for ready players and resolve seat offers')
+      const pacedStart=room.game==='blackjack'&&room.blackjackPaced
+      const current=pacedStart?(body.serial===undefined||body.serial===room.serial):body.revision===room.revision
+      requireThat(current && project(room,id).canStart,'Wait for ready players and resolve seat offers')
       requireThat(room.game==='poker' || shared.includes(room.game),'This game has no deal action')
-      if(room.game!=='poker'){startTable(room,random);settle(room);break}
+      if(pacedStart){dealBlackjack(room,at);break}
+      if(room.game!=='poker'){startTable(room,random,at);settle(room,at);break}
       dealPoker(room,at,pokerPacing)
       break
     case 'move': {
@@ -306,8 +372,9 @@ function mutate(room,user,body,at,pokerPacing) {
     }
     case 'play':
       requireThat(room.game!=='poker','Choose a poker move')
-      otherPlay(room,id,body,random,requireThat)
-      if(shared.includes(room.game))settle(room)
+      requireThat(!room.state?.stage||room.game!=='blackjack'||!room.leaving.has(id),'You released this seat',403)
+      otherPlay(room,id,body,random,requireThat,at)
+      if(shared.includes(room.game))settle(room,at)
       if(timed.includes(room.game))return
       break
     case 'queue':
@@ -348,7 +415,8 @@ function mutate(room,user,body,at,pokerPacing) {
     case 'message': {
       const message=typeof body.text==='string'?body.text.trim():''
       requireThat(message.length>0 && message.length<=200,'Messages must contain 1–200 characters',400)
-      room.messages=[...room.messages.slice(-29),{id:randomUUID(),sender:id,name:user.name,text:message,at:Date.now()}]
+      room.messages=[...room.messages.slice(-29),{id:randomUUID(),sender:id,name:user.name,text:message,at:Date.now(),
+        ...(room.game==='blackjack'?{character:room.members.get(id)?.character,line:body.line===true&&seat>=0&&running(room)}:{})}]
       return
     }
     case 'react':
@@ -387,7 +455,7 @@ async function jsonBody(req) {
   requireThat(body && typeof body==='object' && !Array.isArray(body),'Invalid request',400)
   return body
 }
-export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,pokerPacing=background,secureCookies=false,accountIdentity}={}) {
+export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false,pokerPacing=background,blackjackPacing=true,secureCookies=false,accountIdentity}={}) {
   let {rooms,sessions}=store?.load()??{rooms:new Map(),sessions:new Map()}
   function persist(){
     if(!store)return
@@ -398,7 +466,8 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
     const at=now()
     let changed=false
     for(const room of rooms.values()){
-      const advanced=advancePoker(room,at,turnMs)
+      if(room.game==='blackjack')room.blackjackPaced=blackjackPacing
+      const advanced=advancePoker(room,at,turnMs)||advanceBlackjack(room,at,turnMs)
       if(advanced || expireTurn(room,at,turnMs))changed=true
     }
     if(changed)persist()
@@ -457,7 +526,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
           return send(200,{serverNow:Date.now(),account:account?.name??null,offers,invites:[...user.invites.values()].reverse(),rooms:[...rooms.values()].filter(r=>canView(r,user)).map(r=>summary(r,user.id)),history:[...user.history.values()].reverse()})
         }
         limit()
-        const room=createRoom(body,user)
+        const room=createRoom(body,user,blackjackPacing,now())
         rooms.set(room.id,room); record(room)
         return send(201,{...project(room,user.id),serverNow:now()})
       }
@@ -480,7 +549,7 @@ export function roomMiddleware(store,{now=Date.now,turnMs=45000,background=false
         if(room.closed) {rooms.delete(room.id);return send(200,{closed:true})}
       }
       requireThat(canView(room,user),'Room is closed or does not exist',404)
-      if(membership(room,user.id))room.seen.set(user.id,Date.now())
+      if(membership(room,user.id))room.seen.set(user.id,room.game==='blackjack'?now():Date.now())
       return send(200,{...project(room,user.id),serverNow:now()})
     } catch(error) {
       if(!(error instanceof RoomError)) console.error(error)

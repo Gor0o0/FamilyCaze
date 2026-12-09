@@ -282,3 +282,10 @@
 
 .poker-result-showdown .poker-result-pot-list {grid-template-columns:1fr}
 .poker-result-showdown .poker-result-pot-list li {grid-template-columns:minmax(0,1fr) minmax(0,2fr);font-size:11px;overflow-wrap:anywhere}
+
+.poker-hand-inline{display:grid;min-width:0;gap:4px;padding-block:2px}
+.poker-hand-inline p{margin:0}
+.poker-hand-inline details{font-size:.75rem}
+.poker-hand-inline ul{list-style:none;padding-inline-start:8px;margin:4px 0 0}
+.poker-dock .poker-hand-inline{min-width:0;text-align:center}
+.poker-dock .poker-hand-inline details[open]{max-height:120px;overflow:auto;text-align:left;background:#3e2940;padding:4px 7px;border-radius:4px}

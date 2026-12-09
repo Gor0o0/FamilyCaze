@@ -55,7 +55,7 @@ for(const rule of ['holdem','omaha']){
         const serialized=JSON.stringify(view)
         for(const card of hidden)assert.ok(!serialized.includes(JSON.stringify(card)))
         assert.equal(view.hand.board.length,[0,3,4,5][view.hand.street])
-        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','journal','street','board','shownCards','ownCards','pot','turn','folded','bets','button','bigBlind','smallSeat','bigSeat','winners','legal'].sort())
+        assert.deepEqual(Object.keys(view.hand).sort(),['players','result','matchWinner','journal','street','board','shownCards','ownCards','pot','turn','folded','bets','button','bigBlind','smallSeat','bigSeat','winners','legal'].sort())
         observations.push({serialized,visible:view.hand.board})
       }
       const actor=host.hand.legal?owner:guest
@@ -126,10 +126,15 @@ for(const game of ['dice','slots','mines','wheel-of-fortune']){
   })
 }
 for(const game of ['blackjack','mahjong']){
-  test(game+' shared table, ready seats, complete human round and filtered hands',async t=>{
-    const person=await service(t)
+  test(game+' shared table, ready seats, complete human round and projected hands',async t=>{
+    const person=await service(t,{blackjackPacing:false})
     const players=await Promise.all(Array.from({length:game==='mahjong'?4:3},person))
     const viewer=await person(),owner=players[0]
+    if(game==='blackjack'){
+      await owner.request('',{game,capacity:6,name:'Too many players'},400)
+      const max=await owner.request('',{game,capacity:5,name:'Five places'},201)
+      assert.equal(max.capacity,5)
+    }
     let room=await owner.request('',{game,capacity:3,name:'Shared table'},201)
     const path='/'+room.id
     for(const p of players.slice(1)){
@@ -148,8 +153,11 @@ for(const game of ['blackjack','mahjong']){
       if(game==='blackjack'){
         assert.deepEqual(visible.ownCards,[])
         assert.equal(visible.dealer.length,1)
+        assert.deepEqual(visible.players.filter(Boolean).map(seat=>seat.id),players.map(p=>p.id))
+        assert.ok(visible.players.filter(Boolean).every(seat=>seat.cards.length===2 && !('outcome' in seat)))
         assert.ok(mine.ownCards.length>=2)
-        for(const card of mine.ownCards)assert.ok(!JSON.stringify(visible).includes(JSON.stringify(card)))
+        assert.deepEqual(visible.players[visible.turn].cards,mine.ownCards)
+        assert.ok(!('deck' in visible))
       }else{
         assert.deepEqual(visible.ownTiles,[])
         assert.ok(mine.ownTiles.length>=13)
@@ -164,7 +172,13 @@ for(const game of ['blackjack','mahjong']){
     assert.equal(room.session.scores.length,players.length)
     assert.ok(room.session.scores.every(row=>row.rounds===1))
     if(game==='mahjong')assert.ok(turns>=80)
-    else assert.equal(room.state.outcomes.length,3)
+    else {
+      assert.equal(room.state.outcomes.length,3)
+      const visible=(await viewer.request(path)).state
+      assert.deepEqual(visible.ownCards,[])
+      assert.ok(visible.dealer.length>=2)
+      assert.ok(visible.players.filter(Boolean).every(seat=>seat.cards.length===2 && seat.outcome))
+    }
   })
 }
 for(const game of ['roulette','crash']){
@@ -296,7 +310,7 @@ test('room creation rejects incompatible or invalid bots',async t=>{
 
 for(const [game,rule] of [['poker','holdem'],['poker','omaha'],['blackjack'],['mahjong']]){
   test(game+' '+(rule??'')+' actual bots play while an open seat remains for a human',async t=>{
-    const people=await service(t), owner=await people(), guest=await people(), watcher=await people()
+    const people=await service(t,{blackjackPacing:false}), owner=await people(), guest=await people(), watcher=await people()
     const bots=[{character:'velvet',level:'expert'},...(game==='mahjong'?[{character:'milo',level:'rookie'}]:[])]
     const room=await owner.request('',{game,rule,name:'Mixed room',capacity:3,bots},201)
     const path='/'+room.id
@@ -386,7 +400,7 @@ test('poker reconnect preserves identity and the deadline; stale moves cannot be
 for(const game of ['blackjack','mahjong']){
   test(game+' timeout makes a legal safe move and preserves the seat',async t=>{
     let time=100_000
-    const person=await service(t,{now:()=>time,turnMs:45_000})
+    const person=await service(t,{now:()=>time,turnMs:45_000,blackjackPacing:false})
     const owner=await person()
     const seats=game==='mahjong'?4:2
     const others=await Promise.all(Array.from({length:seats-1},()=>person()))
@@ -537,6 +551,7 @@ test('paced all-in reveals each street and an eliminated owner can watch bots ke
   time+=1200
   const complete=await host.request(path)
   assert.equal(complete.hand.result.reason,'showdown')
+  assert.equal(complete.hand.matchWinner,null)
   assert.equal(complete.pokerTempo,'autoplay')
   assert.equal(complete.seats[0].chips,0)
   assert.equal(complete.canStart,false)
@@ -559,4 +574,30 @@ test('paced all-in reveals each street and an eliminated owner can watch bots ke
   await host.request(path,{action:'close'})
   time+=10000
   await viewer.request(path,undefined,404)
+})
+
+test('poker crowns the only funded seat, locks the finished match, and resets explicitly',async t=>{
+  const memory={rooms:new Map(),sessions:new Map()}
+  const people=await service(t,{}, {load:()=>memory,save(){}})
+  const [host,guest,viewer]=await Promise.all([people(),people(),people()])
+  const initial=await host.request('',{game:'poker',name:'One survivor',capacity:3,rule:'holdem'},201)
+  const path='/'+initial.id
+  await guest.request(path,{action:'join'})
+  await guest.request(path,{action:'ready',value:true})
+  const opened=await host.request(path,{action:'start',revision:(await host.request(path)).revision})
+  assert.equal(opened.hand.matchWinner,null)
+  // Seed the same legal preflop position with a deterministic deal: AA beats KK.
+  const cards='K♠ A♠ K♥ A♥ 4♣ 3♦ 5♠ 9♣ 6♥ J♦ Q♥ 2♥'.split(' ')
+  memory.rooms.get(initial.id).hand=startHoldem([300,300,0],0,cards,10)
+  const raised=await host.request(path,{action:'move',revision:opened.revision,move:{kind:'raise',to:300}})
+  const ended=await guest.request(path,{action:'move',revision:raised.revision,move:{kind:'call'}})
+  assert.equal(ended.hand.matchWinner,0)
+  assert.equal(ended.hand.matchWinnerChips,600)
+  assert.equal(ended.canStart,false)
+  assert.equal((await viewer.request(path)).canSit,false)
+  await viewer.request(path,{action:'join'},409)
+  const reset=await host.request(path,{action:'newMatch'})
+  assert.equal(reset.hand,null)
+  assert.equal(reset.phase,'lobby')
+  assert.equal((await viewer.request(path)).canSit,true)
 })

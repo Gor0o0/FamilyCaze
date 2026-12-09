@@ -5,6 +5,8 @@ import { SessionTaskbar } from '../features/session-alpha/DemoSessions'
 import {useNetworkRooms} from '../features/network-rooms/client'
 import { InviteNotifications } from '../features/spectator-alpha/RoomInvites'
 import { navItems } from '../data'
+import {useWallet} from '../features/shop/Wallet'
+import {formatCoins} from '../features/shop/catalog'
 import './DesktopReference.css'
 import './DesktopReferencePages.css'
 import './DesktopReferenceLayout.css'
@@ -28,7 +30,7 @@ const headerCopy: Record<string, string> = {
   '/friends': 'Play together, share rewards and keep in touch! ♡',
   '/mailbox': 'Messages, rewards and important notices! ♡',
   '/inventory': 'Your items, cosmetics and rewards — all in one place! ♡',
-  '/shop': 'Get new characters, cosmetics and exclusive items! ♡',
+  '/shop': 'Try on avatar frames and profile banners. ♡',
   '/premium': 'More rewards, exclusive content and special perks! ♡',
   '/battle-pass': 'Complete tasks, level up and claim rewards! ♡',
   '/events': 'Limited-time events, unique rewards and special games! ♡',
@@ -70,6 +72,7 @@ export function WindowPanel({ title, children, className = '', action }: { title
 
 export default function Shell() {
   const {directory,error}=useNetworkRooms()
+  const {wallet}=useWallet()
   const location = useLocation()
   const [openDisclosure, setOpenDisclosure] = useState<{ kind: 'navigation' | 'account' | 'notifications'; key: string } | null>(null)
   const active = openDisclosure?.key === location.key ? openDisclosure.kind : null
@@ -126,7 +129,7 @@ export default function Shell() {
       <div className="masthead-mascot art-placeholder" aria-hidden="true"/>
       <div className="masthead-callout"><strong>{location.pathname === '/profile' ? 'Welcome back to Caze.exe! ♡' : location.pathname === '/tasks' ? 'Daily Rewards' : title}</strong><span>{headerCopy[location.pathname]}</span></div>
       <div className="header-right">
-        <button className="currency-chip"><span className="coin-icon">C</span><b>12,580</b><Plus size={15}/></button>
+        <NavLink to="/shop" className="currency-chip" aria-label="Game coins · Open shop" title="Game coins · Open shop" onClick={followLink}><span className="coin-icon" aria-hidden="true">C</span><b>{wallet?formatCoins(wallet.coins):'—'}</b></NavLink>
         <button className="gem-chip"><Gem size={17} fill="currentColor"/><b>320</b><Plus size={14}/></button>
         <NavLink className="header-icon" to="/mailbox" aria-label="Mailbox"><Mail/><i>3</i></NavLink>
         <InviteNotifications open={active==='notifications'} toggle={()=>toggle('notifications')} container={notifications} trigger={notificationsToggle} followLink={followLink}/>

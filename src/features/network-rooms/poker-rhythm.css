@@ -30,3 +30,88 @@
 @media(prefers-reduced-motion:reduce){.poker-rhythm-cards>span,.poker-pocket-deal>span,.poker-pot-signal,.poker-recent-action,.poker-seat-bet{animation:none}}
 
 .poker-bot-last{display:block;color:#ffdfae;font-size:10px;font-weight:700;line-height:1.2}
+
+/* Controls belong to the same playing surface, not another window. */
+.spect-stage.network-poker-screen{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;justify-content:stretch}
+.poker-playfield{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.poker-dock{min-width:0;color:#fae3d2;padding:0 10px clamp(7px,1.3vh,15px);z-index:2}
+.poker-dock[data-live=true]{min-height:109px}
+.poker-dock-fields{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;width:min(100%,720px);min-inline-size:0;padding:0;margin-inline:auto!important}
+.poker-dock-fields p{margin:0;font-size:.81rem}
+.poker-dock-status{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-width:0;color:#e5c4d2}
+.poker-dock-status [role=status]{min-width:0;overflow-wrap:anywhere}
+.poker-dock[data-your-turn=true] .poker-dock-status [role=status]{color:#ffdc95;font-weight:700}
+.poker-dock-status .network-turn-clock{white-space:nowrap;font-size:.74rem;color:#ffe8b7;border:1px solid #856674;border-radius:20px;padding:2px 6px}
+.poker-dock-fields>button{padding-inline:10px}
+.poker-dock .poker-decision{position:relative;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);grid-template-areas:"hint hint" "buttons price";align-items:center;gap:6px 14px;width:min(100%,665px)}
+.poker-dock .poker-decision[data-raises=false]{grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "buttons";max-width:290px}
+.poker-dock .poker-decision-hint[data-owed]{grid-area:hint;text-align:center;padding:0;background:none;border:0;color:#ead6dc;font-size:.73rem}
+.poker-dock .poker-decision-buttons{grid-area:buttons}
+.poker-dock .poker-fold-note{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
+.poker-dock .poker-size-panel{grid-area:price;border-top:0;border-left:1px solid #ab82935e;padding:0 0 0 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,auto);grid-template-areas:"amount submit" "slider submit" "caption submit";align-items:center;gap:3px 8px}
+.poker-dock .poker-size-entry{grid-area:amount}
+.poker-dock .poker-size-entry label{grid-template-columns:auto minmax(40px,4.2rem);align-items:center;justify-content:start;gap:5px}
+.poker-dock .poker-size-entry input{outline-offset:1px;background:#392a38;color:#ffe9cf;border:1px solid #aa8798;border-radius:4px;padding:2px 4px;box-shadow:none}
+.poker-dock .poker-size-panel input[type=range]{grid-area:slider;min-width:0;accent-color:#e6ad68}
+.poker-dock .poker-size-panel>small{grid-area:caption;font-size:.69rem;line-height:1.13;color:#ffdc9d}
+.poker-dock .poker-size-panel>button{grid-area:submit;align-self:stretch}
+.poker-dock .poker-decision-buttons>button,.poker-dock .poker-size-panel>button{min-height:35px;padding-inline:5px;white-space:nowrap;font-weight:700}
+.poker-dock .poker-decision-buttons>.spect-primary{background:linear-gradient(#ffdf9a,#dcaa67);border-color:#ffe0a2;color:#3b2330}
+.poker-dock .poker-decision-buttons>.spect-secondary{background:#3e2b3d;color:#f6deec;border-color:#a47b90}
+.poker-dock .poker-size-panel>.spect-primary{background:linear-gradient(#8a465f,#59283e);color:#fff3dc;border-color:#c9957d}
+.poker-dock button:focus-visible,.poker-dock input:focus-visible{outline:2px solid #ffe2a2;outline-offset:2px}
+
+@media(max-width:820px){
+ .spect-room-view.network-poker-layout:has(.poker-classic){grid-template-rows:minmax(0,1fr) clamp(65px,16vh,138px)}
+ .network-poker-layout>.spect-side{max-height:none}
+ .poker-dock{padding:0 6px 5px}
+ .poker-dock-fields{gap:4px 6px}
+ .poker-dock-status{gap:5px}
+ .poker-dock-status p,.poker-dock-status .network-turn-clock{font-size:.67rem}
+ .poker-dock .poker-size-entry span{min-width:0}
+}
+@media(min-width:650px) and (max-width:820px) and (max-height:490px) {
+ .spect-room-view.network-poker-layout:has(.poker-classic){grid-template-columns:minmax(0,1fr) minmax(155px,26%);grid-template-rows:minmax(0,1fr)}
+}
+@media(max-width:500px){
+ .poker-dock[data-live=true]{min-height:94px}
+ .poker-dock .poker-decision{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:4px 6px}
+ .poker-dock .poker-decision-hint[data-owed]{font-size:.67rem}
+ .poker-dock .poker-size-panel{padding-left:5px;grid-template-columns:minmax(0,1fr) minmax(59px,auto);gap:2px 4px}
+ .poker-dock .poker-size-entry{font-size:.64rem;align-items:center}
+ .poker-dock .poker-size-entry span{display:none}
+ .poker-dock .poker-size-entry label{grid-template-columns:minmax(0,1fr) minmax(38px,3rem)}
+ .poker-dock .poker-size-panel>small{font-size:.64rem}
+ .poker-dock .poker-decision-buttons{gap:3px}
+ .poker-dock .poker-decision-buttons>button,.poker-dock .poker-size-panel>button{min-height:34px;padding-inline:3px}
+}
+@media(min-height:641px){
+ .network-poker-screen .poker-playfield>.spect-table,
+ .network-poker-screen .poker-victory-underlay .spect-table{
+  align-self:end;height:69%;margin-bottom:clamp(47px,7vh,76px)
+ }
+}
+@media(min-height:641px) and (max-width:820px){
+ .network-poker-screen .poker-playfield>.spect-table,
+ .network-poker-screen .poker-victory-underlay .spect-table{height:64%;margin-bottom:46px}
+}
+
+/* Table actions open over the felt, anchored to their spectator counter. */
+.poker-table-tools{position:absolute;inset:0;pointer-events:none;z-index:12;display:flex;justify-content:flex-end;align-items:flex-start;padding:9px}
+.spect-page .poker-table-trigger{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 8px;white-space:nowrap;border:1px solid #a87b92;border-radius:20px;background:#301c2fee;color:#ffe9cf;font-size:11px;font-weight:700;line-height:1.15}
+.spect-page .poker-table-trigger[aria-expanded=true]{background:#663650;border-color:#ffc77e}
+.poker-table-trigger small{border-left:1px solid #be8ba5b0;padding-left:5px;font-size:.95em;color:#e5c4d2}
+.poker-table-trigger[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.poker-table-popover{pointer-events:auto;position:absolute;top:44px;right:9px;width:min(310px,calc(100% - 18px));max-height:calc(100% - 54px);overflow:auto;overscroll-behavior:contain;color:#54243d;scrollbar-width:thin;background:linear-gradient(145deg,#fff1f4,#ead3e8);border-color:#b891bb;box-shadow:0 12px 30px #120915be,0 0 0 1px #593758}
+.poker-table-popover>h2{position:sticky;top:0;z-index:1;justify-content:flex-start;background:#5e385e;color:#ffeaf6}
+.spect-page .poker-table-popover-close{margin-left:auto;min-height:23px;min-width:25px;padding:2px;display:grid;place-items:center;border:1px solid #d5abce;border-radius:3px;color:#fff4fb;background:#683e66}
+.poker-table-popover .network-invite,.poker-table-popover form,.poker-table-popover input{min-width:0}
+.poker-table-popover .network-invite input{width:100%}
+.poker-table-popover [aria-label=Reactions]{display:flex;flex-wrap:wrap;gap:3px}
+.poker-table-popover .poker-table-popover-close:focus-visible,.poker-table-trigger:focus-visible{outline:2px solid #ffd795;outline-offset:2px}
+@media(max-width:820px){
+ .poker-table-tools{padding:5px}
+ .spect-page .poker-table-trigger{min-height:25px;gap:4px;padding-inline:5px;font-size:9px}
+ .poker-table-trigger svg{width:11px;height:11px}
+ .poker-table-popover{top:35px;right:5px;width:min(285px,calc(100% - 10px));max-height:calc(100% - 42px)}
+}

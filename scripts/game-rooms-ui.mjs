@@ -39,6 +39,8 @@ try {
   await click(host,'Create Poker room')
   await host.getByRole('heading',{name:'Evening table'}).waitFor()
   const id=new URL(host.url()).pathname.split('/').pop()
+  const tableTools=page=>page.getByRole('button',{name:/^Table · \d+ watching/})
+  await tableTools(host).click()
   const invite=await host.getByLabel('Invitation link').inputValue()
   await guest.goto(origin+'/rooms')
   await guest.getByText('No rooms yet. Create a room to start.').waitFor()
@@ -78,9 +80,18 @@ try {
   assert.equal(again.seats[again.seat].id,g.seats[g.seat].id)
   assert.deepEqual(again.hand.ownCards,g.hand.ownCards)
   await click(viewer,'Join queue')
-  await click(viewer,'👏')
+  await click(viewer,'Реплики')
+  const spectatorPalette=viewer.getByRole('group',{name:'Реплики и реакции'})
+  assert.equal(await spectatorPalette.locator('.poker-voice-line').count(),0)
+  await spectatorPalette.getByRole('button',{name:'Аплодисменты',exact:true}).click()
   await host.locator('.network-reaction-flights').getByText('👏').waitFor()
-  await host.getByText(/Player \d+ 👏/).waitFor()
+  await host.locator('.poker-reaction-announcer').getByText(/Player \d+ 👏/).waitFor()
+  await click(host,'Реплики')
+  const playerPalette=host.getByRole('group',{name:'Реплики и реакции'})
+  const line=playerPalette.locator('.poker-voice-line').first()
+  const phrase=await line.innerText()
+  await line.click()
+  await host.locator('.poker-bubble').getByText(phrase,{exact:true}).waitFor()
   await host.getByRole('button',{name:/^Call /}).click()
   await click(guest,'Check')
   await host.getByText('Флоп',{exact:true}).waitFor()
@@ -88,6 +99,7 @@ try {
   assert.match(new URL(viewer.url()).pathname,/profile$/)
   const offer=viewer.getByRole('region',{name:'Seat offer for Evening table'})
   assert.equal(await offer.count(),0)
+  await tableTools(guest).click()
   await click(guest,'Leave after hand')
   await offer.waitFor()
   assert.ok(!(await offer.evaluate(el=>getComputedStyle(el).animationName)).includes('invite-fade'))
@@ -102,8 +114,9 @@ try {
   await click(viewer,'Ready')
   await viewer.setViewportSize({width:1440,height:900})
   assert.equal((await state(viewer,id)).role,'player')
-  await click(host,'Deal hand')
+  await click(host,'Следующая раздача')
   await host.getByLabel('Your private cards').waitFor()
+  await tableTools(host).click()
   await click(host,'Close room')
   await click(host,'Keep playing')
   assert.equal((await state(host,id)).phase,'round')
@@ -156,12 +169,16 @@ try {
     const room=await create(game,game+' online')
     ids.push(room)
     const otherPlayers=game==='mahjong'?[guest,viewer,fourth]:[guest]
+    if(game==='blackjack')await tableTools(host).click()
+    const tableInvite=await host.getByLabel('Invitation link').inputValue()
+    if(game==='blackjack')await host.keyboard.press('Escape')
     for(const page of otherPlayers){
-      await page.goto(await host.getByLabel('Invitation link').inputValue())
+      await page.goto(tableInvite)
       await click(page,'Join as player')
       await click(page,'Ready')
     }
-    await host.waitForFunction(expected=>Array.from(document.querySelectorAll('.network-roster .spect-tag')).filter(n=>n.textContent.includes('✓')).length===expected,otherPlayers.length)
+    if(game==='mahjong')
+      await host.waitForFunction(expected=>Array.from(document.querySelectorAll('.network-roster .spect-tag')).filter(n=>n.textContent.includes('✓')).length===expected,otherPlayers.length)
     const [deal]=await Promise.all([host.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(room)),click(host,game==='mahjong'?'Deal tiles':'Deal hand')])
     assert.equal(deal.status(),200,await deal.text())
     if(game==='mahjong'){
@@ -179,10 +196,10 @@ try {
       ])
       assert.equal(played.status(),200,await played.text())
     }else{
-      for(let n=0;n<5;n++){
+      for(let n=0;n<90;n++){
         const v=await state(host,room)
         if(v.phase==='result')break
-        if(!v.state){await new Promise(r=>setTimeout(r,150));continue}
+        if(v.state?.stage!=='player'||v.state.turn===null){await new Promise(r=>setTimeout(r,150));continue}
         const actor=v.state.turn===0?host:guest
         const [stand]=await Promise.all([actor.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith(room)),click(actor,'Stand')])
         assert.equal(stand.status(),200,await stand.text())

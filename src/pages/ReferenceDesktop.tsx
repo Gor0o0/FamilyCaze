@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {MAX_BLACKJACK_PLAYERS} from '../features/spectator-alpha/blackjack'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Archive, Award, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Clock3, Coins, Crown, Dice5, Gift, Gamepad2, Heart, Info, Mail, Music,
-  Plus, Search, Settings, Shield, ShoppingBag, SlidersHorizontal, Sparkles, Star, Store, Ticket,
+  Plus, Search, Settings, Shield, SlidersHorizontal, Sparkles, Star, Store, Ticket,
   Trophy, Users, Volume2, X,
 } from 'lucide-react'
 import { playableCharacters, useEquippedCharacter } from '../features/characters/EquippedCharacter'
 import '../features/characters/characters.css'
-import { FrameInventory, ProfilePortrait } from '../features/profile-frames/ProfileFrames'
-import { profileFrames } from '../features/profile-frames/frameCatalog'
+import { FrameInventory, ProfilePortrait, ownedFrames } from '../features/profile-frames/ProfileFrames'
+import {BannerInventory,CosmeticsShop} from '../features/shop/Shop'
+import {useWallet} from '../features/shop/Wallet'
+import {findShopItem,formatCoins,shopCatalog} from '../features/shop/catalog'
 import { navItems } from '../data'
 import { GamePreviewPage } from './GamePreview'
 import {gameLabels,isTimed,type Game} from '../features/network-rooms/games'
@@ -67,6 +70,8 @@ const profileNews = [
 ] as const
 
 function ProfilePage() {
+  const {wallet}=useWallet()
+  const banner=findShopItem(wallet?.banner)
   const {character} = useEquippedCharacter()
   const [claimedDays, setClaimedDays] = useState([true, true, false, false, false, false, false])
   const [doneTasks, setDoneTasks] = useState([false, false, false])
@@ -103,12 +108,12 @@ function ProfilePage() {
       <div className="profile-main">
         <Panel title="My Profile" className="profile-overview">
           <div className="profile-overview-grid"><div className="profile-avatar-wrap"><ProfilePortrait src={character.portrait} name={character.name}/><Link className="action-button soft" to="/inventory?tab=characters"><Gamepad2 size={14}/>Change Character</Link></div>
-            <div className="profile-identity"><div className="profile-name-row"><h1>OGoroSeracapO</h1><button aria-label="Edit profile"><Settings size={19}/></button></div><div className="level-line"><Star size={21} fill="currentColor"/><b>Level 42</b><span>26,480 / 30,000 XP</span></div><Meter value={88} label="Level experience"/><div className="profile-stat-line"><b>Balance:</b><span><Coins size={22}/>12,580</span><Action tone="soft" aria-label="Add coins"><Plus size={18}/></Action></div><div className="profile-stat-line"><b>Tickets:</b><span><Ticket size={22}/>320</span><Action tone="soft" aria-label="Add gems"><Plus size={18}/></Action></div><div className="profile-premium-line"><b>Premium:</b><strong><Crown size={22} fill="currentColor"/>Active (29 days)</strong></div></div>
+            <div className="profile-identity"><div className="profile-name-row"><h1>OGoroSeracapO</h1><button aria-label="Edit profile"><Settings size={19}/></button></div><div className="level-line"><Star size={21} fill="currentColor"/><b>Level 42</b><span>26,480 / 30,000 XP</span></div><Meter value={88} label="Level experience"/><div className="profile-stat-line"><b>Balance:</b><span><Coins size={22}/><b aria-label="Game coin balance">{wallet?formatCoins(wallet.coins):'—'}</b></span><Link to="/shop" className="action-button soft" aria-label="Open shop"><Store size={17}/></Link></div><div className="profile-stat-line"><b>Tickets:</b><span><Ticket size={22}/>320</span><Action tone="soft" aria-label="Add gems"><Plus size={18}/></Action></div><div className="profile-premium-line"><b>Premium:</b><strong><Crown size={22} fill="currentColor"/>Active (29 days)</strong></div></div>
             <section className="premium-summary"><Placeholder label="Premium membership image placeholder"/><div className="premium-summary-copy"><strong>Premium</strong><span>XP & coin boost · Exclusive cosmetics</span></div><Action>Manage Subscription<ChevronRight size={15}/></Action></section>
           </div>
         </Panel>
         <div className="profile-info-row">
-          <Panel title="About Me" className="profile-about" action={<WindowActions/>}><div className="profile-about-note"><p>Just a regular player trying to get lucky. <span aria-hidden="true">♡</span></p></div></Panel>
+          <Panel title="About Me" className="profile-about" action={<WindowActions/>}><div className="profile-about-note" data-shop-banner={banner?.id} style={banner?{'--shop-banner':'url("'+banner.art+'")'} as CSSProperties:undefined}><p>Just a regular player trying to get lucky. <span aria-hidden="true">♡</span></p></div></Panel>
           <Panel title="Status" className="profile-status"><button className="status-select" onClick={() => setPresence(presence === 'Online' ? 'Away' : 'Online')}><i/>{presence}<ChevronDown size={15}/></button><button className="status-select"><Gamepad2 size={16}/>Playing Slots <Heart size={14}/></button></Panel>
           <Panel title={<>Achievements <small>(68 / 120)</small></>} className="profile-achievements"><div className="profile-badges">{[Award, Dice5, Crown, Sparkles].map((Icon, index) => <span className={`profile-badge badge-${index}`} key={index}><Icon size={27}/></span>)}<button aria-label="Show all achievements" onClick={() => navigate('/achievements')}>•••</button></div></Panel>
         </div>
@@ -289,27 +294,41 @@ function MailboxPage({ openDetails }: { openDetails: () => void }) {
   </div></div>
 }
 
-const inventoryItems = ['Wolf’s Prestige Frame','Night City Banner','Golden Frame','Cherry Charm','Heart Effect','Vintage Shades','Caze Mug','Ace Cards','Royal Crown','Lucky Cat','Paw Print','Lucky Token','Velvet Bow','Star Effects','Red Rose','Spade Chip','Dice Pair']
-
 function InventoryPage() {
-  const [tab, setTab] = useState('All Items (142)')
+  const {wallet}=useWallet()
   const [query, setQuery] = useSearchParams()
   const {character, equip} = useEquippedCharacter()
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState(inventoryItems[0])
+  const [selected, setSelected] = useState<string|null>(null)
   const [view, setView] = useState('Grid')
-  const list = inventoryItems.filter(item => item.toLowerCase().includes(search.toLowerCase()))
+  const [order,setOrder]=useState('Name A–Z')
   const characters = query.get('tab') === 'characters'
   const frames = query.get('tab') === 'frames'
-  const framesLabel = `Frames (${profileFrames.length})`
-  const inventoryTabs = <Tabs items={['All Items (142)','Characters',framesLabel,'Banners (12)','Effects (10)','Consumables (24)']} value={characters ? 'Characters' : frames ? framesLabel : tab} onChange={value => {
+  const banners=query.get('tab')==='banners'
+  const frameItems=ownedFrames(wallet?.owned)
+  const bannerItems=shopCatalog.filter(i=>i.kind==='banner'&&wallet?.owned.includes(i.id))
+  const framesLabel = `Frames (${frameItems.length})`
+  const bannersLabel = `Banners (${bannerItems.length})`
+  const inventoryTabs = <Tabs items={['All Items','Characters',framesLabel,bannersLabel]} value={characters ? 'Characters' : frames ? framesLabel : banners ? bannersLabel : 'All Items'} onChange={value => {
     const next = new URLSearchParams(query)
     if (value === 'Characters') next.set('tab', 'characters')
     else if (value === framesLabel) next.set('tab', 'frames')
-    else { next.delete('tab'); setTab(value) }
+    else if (value === bannersLabel) next.set('tab', 'banners')
+    else next.delete('tab')
     setQuery(next, {replace:true})
   }}/>
+  const inventory=[
+    ...playableCharacters.map(i=>({...i,art:i.portrait,kind:'characters',description:'Use this character as your avatar and at the table.'})),
+    ...frameItems.map(i=>({...i,kind:'frames'})),
+    ...bannerItems.map(i=>({...i,kind:'banners'}))
+  ]
+  const list=inventory.filter(item=>item.name.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>
+    order==='Name A–Z'?a.name.localeCompare(b.name):b.name.localeCompare(a.name))
+  const detail=list.find(i=>i.id===selected)??list[0]
+  const label=(kind:string)=>kind==='characters'?'Character':kind==='frames'?'Avatar frame':'Profile banner'
+  const artwork=(item:typeof detail)=><span className="owned-item-art" data-kind={item.kind}>{item.kind==='frames'&&<img src={character.portrait} alt=""/>}<img src={item.art} alt=""/></span>
   if (frames) return <FrameInventory tabs={inventoryTabs}/>
+  if (banners) return <BannerInventory tabs={inventoryTabs}/>
   if (characters) return <div className="reference-page inventory-reference-page character-inventory">
     <div className="inventory-layout-reference">
       <div className="inventory-main-reference">
@@ -337,31 +356,20 @@ function InventoryPage() {
     </div>
   </div>
   return <div className="reference-page inventory-reference-page"><div className="inventory-layout-reference">
-    <div className="inventory-main-reference"><PlaceholderBanner className="inventory-hero"/>{inventoryTabs}<div className="inventory-toolbar"><label className="search-control"><Search size={18}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search inventory" placeholder="Search items…"/></label><b>Sort:</b><select><option>Newest</option><option>Oldest</option></select><button aria-label="List view" className={view==='List'?'selected':''} onClick={() => setView('List')}>☷</button><button aria-label="Grid view" className={view==='Grid'?'selected':''} onClick={() => setView('Grid')}>▦</button></div><Panel title="Inventory Items" className="inventory-items-panel" action={<a className="detail-jump" href="#inventory-details">Item details</a>}><div data-caze-scroll="" className={`inventory-item-grid ${view==='List'?'list-view':''}`}>{list.map((item,index)=><button className={`inventory-item ${selected===item?'selected':''}`} key={item} aria-pressed={selected === item} onClick={() => setSelected(item)}><Placeholder className={`inventory-item-art tint-${index%6}`} label={`${item} image placeholder`}/><Heart className="item-favorite" size={18} fill="currentColor"/><b>{item}</b></button>)}</div><div className="inventory-pagination"><button aria-label="Previous inventory page"><ChevronLeft size={18}/></button><b>1 / 6</b><button aria-label="Next inventory page"><ChevronRight size={18}/></button><span>Items: 142 / 500</span><button aria-label="Increase inventory size"><Plus size={19}/></button></div></Panel></div>
-    <Panel title="Item Details" className="inventory-details" id="inventory-details"><Placeholder className="inventory-detail-art" label={`${selected} image placeholder`}/><h2>{selected}</h2><div className="item-type-tags"><span>Profile Frame</span><b>★ Epic</b></div><p>A special cosmetic item for your profile.</p><Action><Check size={18}/>Equip</Action><Action tone="soft"><Heart size={18}/>Add to Favorites</Action></Panel>
-  </div></div>
-}
-
-const shopItems = [['Slot Frame','2,200'],['Night City','1,800'],['Caze Avatar','1,200'],['Heart Effect','1,500'],['Dice Charm','800'],['Cherry Drink','600']]
-
-function ShopPage({ openDetails }: { openDetails: () => void }) {
-  const [tab, setTab] = useState('Featured')
-  const [selected, setSelected] = useState('Goro Rey')
-  const characters = [['Goro Rey','7,500'],['Velvet','7,500'],['Milo','6,800']]
-  const preview = useRef<HTMLDivElement>(null)
-  const selectedIndex = characters.findIndex(([name]) => name === selected)
-  const price = characters[selectedIndex][1]
-
-  function showCharacter(name: string) {
-    setSelected(name)
-    if (preview.current?.getClientRects().length) return
-    openDetails()
-    requestAnimationFrame(() => preview.current?.focus())
-  }
-  return <div className="reference-page shop-reference-page"><div className="shop-layout-reference"><div className="shop-main-reference"><PlaceholderBanner className="shop-hero"/><Tabs items={['Featured','Characters','Avatars','Frames','Banners','Effects','Consumables']} value={tab} onChange={setTab}/>
-    <Panel title="Featured Characters" className="shop-featured-panel" action={<button className="panel-link" onClick={() => setTab('Characters')}>View All <ChevronRight size={14}/></button>}><div className="shop-character-grid">{characters.map(([name,price],index)=><article className="shop-character-card" key={name}><button aria-label={'Preview ' + name} aria-pressed={selected === name} onClick={() => showCharacter(name)}><Placeholder className={`shop-character-art tint-${index}`} label={`${name} character placeholder`}/><small>Character</small><span>♡</span></button><b>{name}</b><Action tone="gold"><Coins size={16}/>{price}</Action></article>)}<article className="shop-daily-deal"><Placeholder className="daily-deal-art" label="Daily deal image placeholder"/><div><b>Vintage Shades</b><small>Daily Deal</small></div><Action><Coins size={16}/>1,900</Action></article></div></Panel>
-    <Panel title="Popular Items" className="shop-popular-panel" action={<button className="panel-link">View All <ChevronRight size={14}/></button>}><div data-caze-scroll="" className="shop-item-grid">{shopItems.map(([name,price],index)=><article key={name}><Placeholder className={`shop-item-art tint-${index}`} label={`${name} image placeholder`}/><b>{name}</b><Action tone="gold"><Coins size={14}/>{price}</Action></article>)}</div></Panel></div>
-    <Panel title="Character Preview" className="shop-preview-panel"><div className="shop-preview-arrows" ref={preview} tabIndex={-1}><button aria-label="Previous character" onClick={() => setSelected(characters[(selectedIndex + characters.length - 1) % characters.length][0])}><ChevronLeft/></button><Placeholder className="shop-preview-art" label={`${selected} character placeholder`}/><button aria-label="Next character" onClick={() => setSelected(characters[(selectedIndex + 1) % characters.length][0])}><ChevronRight/></button></div><h2>{selected}</h2><div className="item-type-tags"><span><Gamepad2 size={15}/>Playable Character</span><b>★ Epic</b></div><p>A charismatic game host who always plays to win.</p><div className="shop-buy-row"><Action><Coins size={18}/>{price}</Action><Action tone="soft" aria-label="Add to cart"><ShoppingBag size={18}/></Action></div></Panel>
+    <div className="inventory-main-reference"><PlaceholderBanner className="inventory-hero"/>{inventoryTabs}
+      <div className="inventory-toolbar"><label className="search-control"><Search size={18}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search inventory" placeholder="Search items…"/></label>
+        <select aria-label="Sort inventory" value={order} onChange={e=>setOrder(e.target.value)}><option>Name A–Z</option><option>Name Z–A</option></select>
+        <button aria-label="List view" className={view==='List'?'selected':''} onClick={() => setView('List')}>☷</button><button aria-label="Grid view" className={view==='Grid'?'selected':''} onClick={() => setView('Grid')}>▦</button>
+      </div>
+      <Panel title="Inventory Items" className="inventory-items-panel" action={<a className="detail-jump" href="#inventory-details">Item details</a>}>
+        <div data-caze-scroll="" className={`inventory-item-grid owned-item-grid ${view==='List'?'list-view':''}`}>{list.map(item=><button type="button" className={`inventory-item ${detail?.id===item.id?'selected':''}`} key={item.id} aria-pressed={detail?.id===item.id} onClick={()=>setSelected(item.id)}>
+          {artwork(item)}<b>{item.name}</b></button>)}{list.length===0&&<p>No items match your search.</p>}</div>
+        <footer className="store-foot"><span>{inventory.length} items owned</span><Link to="/shop">Visit shop</Link></footer>
+      </Panel>
+    </div>
+    <Panel title="Item Details" className="inventory-details" id="inventory-details">
+      {detail?<><div className="inventory-detail-art">{artwork(detail)}</div><h2>{detail.name}</h2><div className="item-type-tags"><span>{label(detail.kind)}</span></div><p>{detail.description}</p><Link className="action-button soft" to={'/inventory?tab='+detail.kind}>Open {label(detail.kind).toLowerCase()} collection</Link></>:<p>Choose an item to see it here.</p>}
+    </Panel>
   </div></div>
 }
 
@@ -509,6 +517,7 @@ function RoomsPage() {
   const bots=roomBots[game]??[]
   const [failure,setFailure]=useState('')
   const [busy,setBusy]=useState(false)
+  const creating=useRef(false)
   const navigate=useNavigate()
   const {directory,error,refresh}=useNetworkRooms()
   const {character}=useEquippedCharacter()
@@ -542,10 +551,15 @@ function RoomsPage() {
     </Panel><Panel title="Practice" className="rooms-info-panel"><Link className="action-button soft" to="/rooms/practice">Local practice</Link></Panel></aside></div>
     {showCreate && <RoomCreationDialog game={game} busy={busy} disabled={busy||full||!directory||name.trim().length<2} onClose={closeCreate} onSubmit={async e=>{
         e.preventDefault()
-        if(busy || full || !directory || name.trim().length<2)return
+        if(creating.current || busy || full || !directory || name.trim().length<2)return
+        creating.current=true
         setBusy(true);setFailure('')
-        try{const r=await roomApi<RoomView>('',{name,rule,capacity,game,visibility,bots,character:character.id});await refresh();navigate(roomPath(r.id))}
-        catch(err){setFailure(errorText(err))}finally{setBusy(false)}
+        try{
+          const r=await roomApi<RoomView>('',{name,rule,capacity,game,visibility,bots,character:character.id})
+          if(game==='blackjack'){navigate(roomPath(r.id));void refresh()}
+          else{await refresh();navigate(roomPath(r.id))}
+        }
+        catch(err){setFailure(errorText(err))}finally{creating.current=false;setBusy(false)}
       }}>
         <RoomSetupDetails game={game}/>
         <section className="poker-setup-seats create-room-fields" aria-label="Room options">
@@ -556,7 +570,7 @@ function RoomsPage() {
         </select></label>
         {visibility==='private' && <p>Hidden from Public Rooms. Share the invitation link with people you want to let in.</p>}
         {game==='poker' && <label>Poker rules<select aria-label="Poker rules" value={rule} onChange={e=>setRule(e.target.value)}>{Object.entries(pokerRules).map(([id,r])=><option key={id} value={id}>{r.short}</option>)}</select></label>}
-        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:[1,2,3,4,5,6]).map(n=><option key={n} value={n} disabled={n<=bots.length}>{n}</option>)}</select></label>}
+        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:Array.from({length:MAX_BLACKJACK_PLAYERS},(_,i)=>i+1)).map(n=><option key={n} value={n} disabled={n<=bots.length}>{n}</option>)}</select></label>}
         {full && <p>Ten active sessions. Close one to create a table.</p>}{error && <p role="alert">{error}</p>}{failure && <p role="alert">{failure}</p>}
         </section>
         <RoomBotsSetup game={game} capacity={capacity} bots={bots} disabled={busy} onChange={next=>setRoomBots({...roomBots,[game]:next})}/>
@@ -573,7 +587,7 @@ function ReferencePage({ openCatalog, openDetails }: { openCatalog: () => void; 
   if (pathname === '/friends') return <FriendsPage/>
   if (pathname === '/mailbox') return <MailboxPage openDetails={openDetails}/>
   if (pathname === '/inventory') return <InventoryPage/>
-  if (pathname === '/shop') return <ShopPage openDetails={openDetails}/>
+  if (pathname === '/shop') return <CosmeticsShop openDetails={openDetails}/>
   if (pathname === '/premium') return <PremiumPage/>
   if (pathname === '/battle-pass') return <BattlePassPage/>
   if (pathname === '/events') return <EventsPage openDetails={openDetails}/>
@@ -594,7 +608,7 @@ const compactSections: Record<string, string[]> = {
   'game-preview': ['Game view', 'Game controls'],
   friends: ['Friends', 'Requests & activity'],
   mailbox: ['Messages', 'Message details'],
-  shop: ['Featured', 'Item preview', 'Popular items'],
+  shop: ['Catalog', 'Item preview'],
   'battle-pass': ['Reward track', 'Season & tasks'],
   premium: ['Benefits', 'Plan & rewards'],
   events: ['Events', 'Event details', 'Velvet Collection'],

@@ -6,7 +6,7 @@ export const roulettePredictions={
 } as const
 export const wheelPredictions={low:'Low · points 2–4',high:'High · points 5–7',peak:'Peak · exactly 7'} as const
 export const matchRules={
-  poker:'Hands share chip stacks. Each street is played to showdown or a fold.',
+  poker:'Chip stacks carry over. The match ends when only one player has chips.',
   blackjack:'Beat the dealer. A win is +2, a draw +1, and Double doubles that hand’s points.',
   mahjong:'Call Pon or Chi to open a set, or pass. Seats rotate; a win by draw is +3, on a discard +2.',
   dice:'Pick the total band, then keep the result or reroll exactly one die. Exact seven scores more.',

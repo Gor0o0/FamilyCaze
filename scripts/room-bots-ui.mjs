@@ -80,9 +80,16 @@ try{
     await submit.click()
     const deal=button(page,game==='mahjong'?'Deal tiles':'Deal hand')
     await deal.click()
-    const state=await (await page.request.get(path())).json()
+    let state=await (await page.request.get(path())).json()
     assert.equal(state.seats[1].botLevel,'rookie')
-    assert.ok(state.phase==='result'||state.state.turn===0)
+    if(game==='blackjack'){
+      assert.ok(state.state.round===1&&['dealing','player','dealer','result'].includes(state.state.stage))
+      for(let n=0;n<25&&state.state.stage==='dealing';n++){
+        await page.waitForTimeout(200)
+        state=await (await page.request.get(path())).json()
+      }
+      assert.notEqual(state.state.stage,'dealing')
+    }else assert.ok(state.phase==='result'||state.state.turn===0)
   }
   const solo=await setup(page,390,844,'dice')
   assert.equal(await button(solo,'Добавить бота').count(),0)

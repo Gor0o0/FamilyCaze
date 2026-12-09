@@ -1,3 +1,4 @@
+export const MAX_BLACKJACK_PLAYERS=5
 const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'] as const
 const suits = ['♠','♥','♦','♣'] as const
 export type Card = `${typeof ranks[number]}${typeof suits[number]}`
