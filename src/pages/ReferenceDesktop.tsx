@@ -483,20 +483,32 @@ function RoomsPage() {
   useEffect(()=>{if(openingCreate)setShowCreate(true)},[openingCreate,validGame])
   const [rule,setRule]=useState('holdem')
   const [visibility,setVisibility]=useState<'public'|'private'>('public')
-  const [seats,setSeats]=useState({poker:4,blackjack:4})
+  const [seats,setSeats]=useState({poker:4,blackjack:4,dice:1,mines:1})
   const [roomBots,setRoomBots]=useState<Partial<Record<Game,PokerBot[]>>>({})
-  const capacity=game==='poker'||game==='blackjack'?seats[game]:game==='mahjong'?4:1
+  const capacity=game==='poker'||game==='blackjack'||game==='dice'||game==='mines'?seats[game]:game==='mahjong'?4:1
   const bots=roomBots[game]??[]
   const [failure,setFailure]=useState('')
   const [busy,setBusy]=useState(false)
   const creating=useRef(false)
+  const [generating,setGenerating]=useState(false)
+  const suggestion=useRef(0)
+  async function generateRoomName(){
+    if(generating||creating.current)return
+    const ticket=++suggestion.current
+    setGenerating(true);setFailure('')
+    try{
+      const result=await roomApi<{name:string}>('/suggest-name?'+new URLSearchParams({current:name}))
+      if(ticket===suggestion.current)setName(result.name)
+    }catch(error){if(ticket===suggestion.current)setFailure(errorText(error))}
+    finally{if(ticket===suggestion.current)setGenerating(false)}
+  }
   const navigate=useNavigate()
   const {directory,error,refresh}=useNetworkRooms()
   const {character}=useEquippedCharacter()
   const full=useRoomEntry().full
   function openCreate(){setFailure('');setShowCreate(true)}
   function closeCreate(){
-    setFailure('');setShowCreate(false)
+    suggestion.current++;setGenerating(false);setFailure('');setShowCreate(false)
     if(openingCreate){
       const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true})
     }
@@ -514,16 +526,16 @@ function RoomsPage() {
         const live=directory?.rooms.find(r=>r.id===row.id)
         return <article key={row.id} className="room-list-row"><img className="room-game-art" src={'/assets/desktop-art/'+(row.game==='wheel-of-fortune'?'wheel':row.game)+'.jpg'} alt=""/>
           <div><b>{row.name}</b><small>{live?.host} · {gameLabels[row.game]} {row.rule && pokerRules[row.rule].short}</small></div>
-          <span><Users size={15}/>{live?isTimed(live.game)?live.players+' playing':live.players+' / '+live.capacity:'—'}</span><span className="room-public-pill">{live?(live.visibility==='private'?'Invite only · ':'')+live.phase:'Closed'}</span>
+          <span><Users size={15}/>{live?live.slotsAttendance?live.slotsAttendance.count+' / '+live.slotsAttendance.max:isTimed(live.game)?live.players+' playing':live.players+' / '+live.capacity:'—'}</span><span className="room-public-pill">{live?(live.visibility==='private'?'Invite only · ':'')+live.phase:'Closed'}</span>
           <div className="room-entry-action">{live && <Link className="action-button gold" to={roomPath(row.id)}>{live.joined?'Open':'Visit'}</Link>}</div></article>
       })}
       {!error&&!visible.length && <p className="collection-empty" role="status">{!directory?'Connecting…':tab==='Invites'?'No invitation links opened yet.':tab==='History'?'No visits yet.':!rows?.length?'No rooms yet. Create a room to start.':'No matching rooms.'}</p>}
     </div></Panel></div><aside className="rooms-rail-reference"><Panel title="Create Room" className="rooms-create-panel">
       <div className="rooms-create-launcher"><p>Choose a game and set up your room.</p><Action onClick={openCreate}>Open room setup <ChevronRight size={16}/></Action></div>
     </Panel><Panel title="Practice" className="rooms-info-panel"><Link className="action-button soft" to="/rooms/practice">Local practice</Link></Panel></aside></div>
-    {showCreate && <RoomCreationDialog game={game} busy={busy} disabled={busy||full||!directory||name.trim().length<2} onClose={closeCreate} onSubmit={async e=>{
+    {showCreate && <RoomCreationDialog game={game} busy={busy} disabled={busy||generating||full||!directory||name.trim().length<2} onClose={closeCreate} onSubmit={async e=>{
         e.preventDefault()
-        if(creating.current || busy || full || !directory || name.trim().length<2)return
+        if(creating.current || busy || generating || full || !directory || name.trim().length<2)return
         creating.current=true
         setBusy(true);setFailure('')
         try{
@@ -533,16 +545,25 @@ function RoomsPage() {
         }
         catch(err){setFailure(errorText(err))}finally{creating.current=false;setBusy(false)}
       }}>
-        <RoomSetupDetails game={game}/>
+        <RoomSetupDetails game={game} capacity={capacity}/>
         <section className="poker-setup-seats create-room-fields" aria-label="Room options">
-        <label>Room name<input id="room-create-name" autoFocus required minLength={2} maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
+        <div className="room-name-field">
+          <label htmlFor="room-create-name">Room name</label>
+          <div className="room-name-controls">
+            <input id="room-create-name" autoFocus required minLength={2} maxLength={32} value={name} readOnly={busy||generating} onChange={e=>{setName(e.target.value);setFailure('')}}/>
+            <button type="button" className="spect-secondary room-name-generator" disabled={busy||generating||!directory} onClick={()=>void generateRoomName()}>
+              <Sparkles size={14} aria-hidden="true"/><span>Сгенерировать новое название</span>
+            </button>
+          </div>
+          <span className="sr-only" role="status">{generating?'Подбираю название…':''}</span>
+        </div>
         <label>Game<select aria-label="Room game" value={game} onChange={e=>{const next=e.target.value as Game;setGame(next);if(name===gameLabels[game]+' table')setName(gameLabels[next]+' table')}}>{Object.entries(gameLabels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         <label>Visibility<select aria-label="Room visibility" value={visibility} onChange={e=>setVisibility(e.target.value==='private'?'private':'public')}>
           <option value="public">Public</option><option value="private">Invite only</option>
         </select></label>
         {visibility==='private' && <p>Hidden from Public Rooms. Share the invitation link with people you want to let in.</p>}
         {game==='poker' && <label>Poker rules<select aria-label="Poker rules" value={rule} onChange={e=>setRule(e.target.value)}>{Object.entries(pokerRules).map(([id,r])=><option key={id} value={id}>{r.short}</option>)}</select></label>}
-        {(game==='poker'||game==='blackjack') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:Array.from({length:MAX_BLACKJACK_PLAYERS},(_,i)=>i+1)).map(n=><option key={n} value={n} disabled={n<=bots.length}>{n}</option>)}</select></label>}
+        {(game==='poker'||game==='blackjack'||game==='dice'||game==='mines') && <label>Seats<select aria-label="Seats" value={capacity} onChange={e=>setSeats({...seats,[game]:Number(e.target.value)})}>{(game==='poker'?[2,3,4,5,6]:(game==='dice'||game==='mines')?[1,2,3,4,5,6]:Array.from({length:MAX_BLACKJACK_PLAYERS},(_,i)=>i+1)).map(n=><option key={n} value={n} disabled={n<=bots.length}>{n}</option>)}</select></label>}
         {full && <p>Ten active sessions. Close one to create a table.</p>}{error && <p role="alert">{error}</p>}{failure && <p role="alert">{failure}</p>}
         </section>
         <RoomBotsSetup game={game} capacity={capacity} bots={bots} disabled={busy} onChange={next=>setRoomBots({...roomBots,[game]:next})}/>

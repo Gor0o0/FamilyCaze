@@ -1,5 +1,6 @@
 export type DicePick='under'|'seven'|'over'
 export const diceLabels={under:'Меньше 7',seven:'Ровно 7',over:'Больше 7'}
+export const MAX_SLOTS_ROOM_ATTENDEES=8
 export const slotSymbols=['★','7','♥','◆','♣','♠'] as const
 export const wheelPoints=[5,7,4,3,6,5,4,2] as const
 export function rollDice(random=Math.random) {

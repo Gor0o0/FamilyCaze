@@ -1,0 +1,63 @@
+.spect-stage.network-game-board.spect-dice{container-type:inline-size;justify-content:flex-start;gap:7px;min-height:0}
+.spect-stage.spect-dice.network-game-board .spect-stage-top{position:relative;inset:auto;flex:none}
+.dice-room-table{flex:1 0 auto;display:grid;grid-template-rows:auto auto minmax(110px,1fr);align-content:start;gap:clamp(7px,1.2cqw,12px);width:100%;margin:0;color:#fff1df}
+.dice-room-meta{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.dice-room-mode,.dice-room-phase small,.dice-room-console header small{font-size:.68rem;letter-spacing:.11em;color:#eac085;font-weight:800}
+.dice-room-host{display:flex;align-items:center;gap:7px;max-width:65%;padding:5px 8px;border:1px solid #bc89697a;border-radius:6px;background:#351f2d}
+.dice-room-host img{width:30px;height:30px;border-radius:4px;object-fit:cover}
+.dice-room-host>span{display:grid;min-width:0;font-size:.82rem}
+.dice-room-host :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dice-room-host small{color:#edc1ae}
+.dice-room-field{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(7px,1.5cqw,15px)}
+.dice-room-tray,.dice-room-console{min-width:0;border:1px solid #b88760;border-radius:10px;padding:clamp(10px,2.1cqw,22px)}
+.dice-room-tray{min-height:clamp(155px,29cqw,330px);display:grid;justify-items:center;align-content:center;gap:clamp(9px,2cqw,24px);text-align:center;background:radial-gradient(ellipse at 42% 24%,#745226,#463328 56%,#2c2029 100%);box-shadow:inset 0 0 0 4px #4f342b,inset 0 0 0 5px #ca935f5f,inset 0 -12px 30px #1c132d88,0 8px 18px #24111a}
+.dice-room-phase{display:grid;gap:4px}.dice-room-phase strong{font-size:clamp(17px,3cqw,33px)}
+.dice-room-pair{display:flex;gap:clamp(14px,3cqw,42px);padding:4px 0}
+.dice-room-die{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;gap:3%;width:clamp(48px,12cqw,112px);aspect-ratio:1;padding:clamp(6px,1.5cqw,15px);border:1px solid #e8c499;border-radius:17%;background:linear-gradient(145deg,#fff3df,#e9ba8a);color:#542536;box-shadow:inset 0 2px 6px #fff8,0 4px #b78467,0 8px 16px #281823aa;transform:rotate(-9deg);box-sizing:border-box}
+.dice-room-die:nth-child(2){transform:rotate(9deg)}
+.dice-room-die[data-empty=false]{animation:dice-room-roll .36s backwards cubic-bezier(.16,.76,.35,1)}
+.dice-room-die[data-empty=true] span{grid-area:1/1/-1/-1;font-size:clamp(19px,5cqw,48px);font-weight:800;opacity:.5}
+.dice-room-die i{width:75%;aspect-ratio:1;border-radius:50%;visibility:hidden;background:#5d2b37;box-shadow:inset 0 1px 2px #320e2666}
+.dice-room-die i[data-lit=true]{visibility:visible}
+@keyframes dice-room-roll{from{transform:translateY(-13px) rotate(-52deg) scale(.8);opacity:.45}65%{transform:translateY(3px) rotate(13deg) scale(1.025)}}
+.dice-room-result{min-height:1.3em;font-size:.78rem;color:#ffe4ce}
+.dice-room-result[data-hit=true]{color:#ffdc81;font-weight:800}
+.dice-room-console{display:grid;align-content:center;gap:8px;background:linear-gradient(155deg,#492338,#291b2e);box-shadow:inset 0 0 0 3px #71414b77,0 8px 18px #24111a}
+.dice-room-console h2{margin:2px 0 0;font-size:clamp(15px,2.5cqw,25px)}
+.dice-room-console p,.dice-room-journal p{margin:0;color:#efd3c4;font-size:.76rem}
+.dice-room-choices,.dice-room-rerolls{display:grid;gap:4px}.dice-room-rerolls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dice-room-choices button{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:29px;padding:4px 8px;border:1px solid #c2838973;border-radius:5px;background:#573248;color:#fff0df;font:inherit;font-size:.78rem;cursor:pointer;text-align:left}
+.dice-room-choices button[aria-pressed=true]{border-color:#eebd75;background:#754543;color:#ffe7a4}
+.dice-room-choices button span{font-size:.68rem;white-space:nowrap}
+.dice-room-console :is(.spect-primary,.spect-secondary){min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding-inline:5px}
+.dice-room-journal{min-width:0;align-self:stretch;border:1px solid #aa776e90;border-radius:8px;background:linear-gradient(145deg,#442138,#29182d);box-shadow:inset 0 0 0 2px #3c233f}
+.dice-room-journal-head{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:42px;padding:4px 8px 4px 11px;background:#64364b66;border-bottom:1px solid #ab746c66;border-radius:7px 7px 0 0}
+.dice-room-journal-head h2{margin:0;font-size:clamp(13px,1.8cqw,17px);color:#ffe1b4}
+.dice-room-journal ol{display:grid;align-content:start;list-style:none;padding:1px;margin:0;gap:4px;max-height:111px;overflow:auto}
+.dice-room-journal li{display:grid;grid-template-columns:minmax(24px,auto) minmax(48px,1fr) minmax(0,auto) minmax(0,auto);align-items:center;gap:5px;min-height:29px;padding:3px 6px;border:1px solid #ab746c55;border-radius:4px;background:#512d4677;font-size:.74rem;min-width:0}
+.dice-room-journal li strong{justify-self:end;white-space:nowrap;color:#eac5ae}
+.dice-room-journal li strong[data-hit=true]{color:#ffdc81}
+.dice-journal-no,.dice-journal-method{color:#eac5ae}
+.dice-room-journal p{padding:10px 11px}
+.dice-room-footer-actions{display:flex;align-items:center;gap:6px;font-size:.72rem;white-space:nowrap}
+.dice-journal-body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:10px;padding:8px}
+.dice-journal-totals{display:grid;gap:5px;padding:6px;border:1px solid #aa776e64;border-radius:4px;background:#4f2c4577}
+.dice-journal-totals small{font-size:.64rem;letter-spacing:.07em;color:#eac085;font-weight:800}
+.dice-journal-totals>div{display:grid;grid-template-columns:minmax(0,65px) minmax(0,1fr) 12px;gap:5px;align-items:center;font-size:.67rem}
+.dice-journal-totals meter{width:100%;height:8px;min-width:0}
+.dice-journal-totals meter::-webkit-meter-bar{background:#321e32;border:0}
+.dice-journal-totals meter::-webkit-meter-optimum-value{background:#d9aa73}
+@container(max-width:550px){.dice-journal-body{grid-template-columns:1fr}}
+
+@container(max-width:420px){.dice-room-field{grid-template-columns:1fr}.dice-room-tray{min-height:128px}.dice-room-mode{font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){.dice-room-die[data-empty=false]{animation:none}}
+.dice-room-table[data-multi=true] .dice-room-meta{flex-wrap:wrap}
+.dice-multi-seats{margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;list-style:none;padding:0;margin-block:0}
+.dice-multi-seats li{display:flex;align-items:center;gap:5px;max-width:145px;border:1px solid #aa776e90;border-radius:4px;background:#351f2d;padding:3px 6px;font-size:.74rem;min-width:0}
+.dice-multi-seats li[data-placed=true]{border-color:#d6af6b}
+.dice-multi-seats li img{width:24px;height:24px;border-radius:3px;object-fit:cover}
+.dice-multi-seats li span{display:grid;min-width:0}
+.dice-multi-seats li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dice-multi-seats li small{color:#eac085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dice-room-table[data-multi=true] .dice-room-rerolls{display:flex;flex-wrap:wrap}
+.dice-room-table[data-multi=true] .dice-room-rerolls button{flex:1}

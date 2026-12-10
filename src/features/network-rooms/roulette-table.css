@@ -1,0 +1,99 @@
+.spect-stage.network-game-board.spect-roulette{gap:8px;container-type:inline-size;justify-content:flex-start;padding-block-start:8px}
+.roulette-room-table{flex:none;display:grid;grid-template-columns:minmax(155px,.72fr) minmax(0,1.3fr);gap:clamp(7px,2cqw,20px);align-items:center;width:min(100%,1000px);margin:auto;color:#fff0d6;padding:8px 0}
+.roulette-wheel-side,.roulette-felt{min-width:0}
+.roulette-wheel-side{text-align:center;display:grid;justify-items:center;gap:7px}
+.roulette-phase{display:grid;gap:3px}
+.roulette-phase small,.roulette-felt header small,.roulette-history small{color:#efc484;letter-spacing:.11em;font-weight:700;font-size:.7rem}
+.roulette-phase strong{font-size:clamp(14px,2.4cqw,24px)}
+.roulette-phase span,.roulette-felt p,.roulette-ticket,.roulette-history span{font-size:.76rem;margin:0;color:#ffebcf}
+.roulette-wheel-side svg.timed-roulette-art{display:block;width:min(100%,360px);height:auto;max-height:240px;filter:drop-shadow(0 6px 9px #0e0914)}
+.roulette-idle-wheel{opacity:.42;max-width:100%}
+.roulette-idle-wheel svg text{display:none}
+.roulette-felt{display:grid;gap:6px;border:1px solid #b6895a;border-radius:10px;padding:clamp(7px,1.6cqw,16px);background:radial-gradient(ellipse at 42% 0%,#326659,#17382f 78%);box-shadow:0 10px 24px #10081277,inset 0 0 0 3px #29463a}
+.roulette-felt header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.roulette-felt h2{margin:0;color:#fff0d6;font-size:clamp(17px,2.8cqw,28px)}
+.roulette-felt header b{font-size:.72rem;color:#ffe5a7;border:1px solid #d5ab727a;border-radius:4px;padding:4px 6px;white-space:nowrap}
+.roulette-number-mat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.roulette-number-mat button:first-child{grid-column:1/-1}
+.roulette-outside{display:grid;gap:3px}
+.roulette-outside-0{grid-template-columns:repeat(3,minmax(0,1fr))}
+.roulette-outside-1{grid-template-columns:repeat(4,minmax(0,1fr))}
+.roulette-cell{border:1px solid #e4c48789;border-radius:3px;background:#224c40;color:#fff4db;min-width:0;min-height:clamp(26px,4.2cqw,40px);padding:0 1px;font-family:inherit;font-size:clamp(10px,1.8cqw,16px);line-height:1;font-weight:700;cursor:pointer}
+.roulette-cell[data-tone=red],.roulette-history [data-tone=red]{background:#923044}
+.roulette-cell[data-tone=black],.roulette-history [data-tone=black]{background:#292636}
+.roulette-cell[data-tone=green],.roulette-history [data-tone=green]{background:#286d54}
+.roulette-cell[aria-pressed=true]{color:#fffde8;border-color:#ffe2a1;box-shadow:inset 0 0 0 2px #f7bd60;background:#794825}
+.roulette-cell:not(:disabled):hover{filter:brightness(1.25)}
+.roulette-cell:focus-visible{outline:2px solid #ffe1a3;outline-offset:1px}
+.roulette-cell:disabled{cursor:default}
+.roulette-felt footer{display:grid;gap:5px;font-size:.78rem}
+.roulette-entry-actions{display:flex;flex-wrap:wrap;gap:5px}
+.roulette-history{display:grid;gap:4px}
+.roulette-history ol{display:flex;gap:4px;padding:0;margin:0;justify-content:center;list-style:none}
+.roulette-history li{display:grid;place-items:center;min-width:24px;min-height:24px;border:1px solid #e4c48776;border-radius:4px;font-size:.78rem;font-weight:700}
+@container(max-width:680px){
+  .roulette-room-table{grid-template-columns:minmax(0,1fr);margin:0}
+  .roulette-wheel-side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);text-align:left;justify-items:start;gap:4px 10px}
+  .roulette-wheel-side svg.timed-roulette-art{width:min(100%,166px);max-height:88px}
+  .roulette-wheel-side>svg,.roulette-idle-wheel{grid-column:2;grid-row:1/span 2;justify-self:center;align-self:center}
+  .roulette-history{grid-column:1/-1;display:flex;align-items:center;gap:7px}
+  .roulette-number-mat{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@container(max-width:680px){
+  .roulette-number-mat{grid-template-columns:repeat(9,minmax(0,1fr))}
+  .roulette-phase strong{font-size:14px}
+}
+.roulette-roster{grid-column:1/-1;min-width:0;display:grid;gap:4px;padding:0 2px}
+.roulette-roster>small{font-size:.69rem;color:#efc484;letter-spacing:.11em;font-weight:700}
+.roulette-seats{display:flex;gap:6px;min-width:0;overflow:auto;list-style:none;padding:0 1px 3px;margin:0;scrollbar-width:thin}
+.roulette-seats li{flex:0 0 auto;min-width:132px;max-width:205px;display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #ac7197;border-radius:6px;background:linear-gradient(150deg,#612a54,#351d3e);color:#fff0d6}
+.roulette-seats li[data-mine=true],.roulette-seats li[data-won=true]{border-color:#e5b97c}
+.roulette-seats li[data-active=true] .roulette-seat-info>span,.roulette-seats li[data-won=true] .roulette-seat-info>span{color:#ffd590}
+.roulette-seat-portrait{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #bd8f96;background:#43264a;border-radius:4px;overflow:hidden;font-weight:700}
+.roulette-seat-portrait img{width:100%;height:100%;object-fit:cover}
+.roulette-seat-info{min-width:0;display:grid;line-height:1.2;font-size:.81rem}
+.roulette-seat-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roulette-seat-info>span,.roulette-seat-label{font-size:.63rem;color:#edc0d0;white-space:nowrap}
+.roulette-seat-label{align-self:start;padding:1px 3px;border-radius:3px;background:#1a1027a8}
+@container(max-width:680px){
+  .roulette-roster{gap:2px}
+  .roulette-seats li{min-width:94px;max-width:126px;padding:3px 4px;gap:3px}
+  .roulette-seat-portrait{width:24px;height:24px}
+  .roulette-seat-info{font-size:.71rem}
+  .roulette-seat-info>span,.roulette-seat-label{font-size:.57rem}
+  .roulette-seats li[data-mine=true] .roulette-seat-label:last-child{display:none}
+}
+
+/* Keep the original row and use an auto spacer so overflow remains scrollable. */
+.roulette-roster>small{text-align:right}
+.roulette-seats li:first-child{margin-inline-start:auto}
+
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout){display:block}
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout)>.network-game-board{height:100%;padding-block-start:8px}
+.network-game-board.spect-roulette>.spect-stage-top{position:relative;inset:auto;z-index:15;pointer-events:auto;align-items:flex-start}
+.roulette-hud{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
+.roulette-hud .poker-table-trigger{padding-inline:7px;min-height:31px;white-space:nowrap;gap:4px}
+.roulette-hud .roulette-hud-popover{top:calc(100% + 5px);right:0;width:min(310px,calc(100cqw - 4px));max-height:clamp(115px,44vh,360px)}
+.roulette-room-error{color:#ffd4d4;background:#662e48;padding:4px 8px;border-radius:4px}
+@container(max-width:450px){
+  .roulette-hud .poker-table-trigger{min-height:27px;font-size:10px;padding-inline:4px}
+  .roulette-hud .poker-table-trigger svg{display:none}
+}
+
+/* The progress and expression menus sit on the playfield; the rail is room controls and chat only. */
+.spect-room-view:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout):has(>.bj-room-side){display:grid}
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout)>.network-game-board{min-height:0}
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout) .bj-room-settings-actions{grid-template-columns:minmax(0,1fr)}
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout) .bj-room-actions{grid-template-columns:minmax(0,1fr);gap:5px}
+:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout) .bj-room-actions .network-invite input{font-size:.72rem}
+.roulette-voice{grid-column:1/-1;justify-self:end;position:relative;z-index:11}
+.roulette-voice .poker-voice,.roulette-voice .poker-voice-trigger{position:relative;inset:auto;--voice-inset:0}
+.roulette-voice .poker-voice-popover{right:0;bottom:calc(100% + 5px);width:min(224px,75vw);max-height:clamp(115px,37vh,275px)}
+.roulette-seat-info>span[data-speaking=true]{overflow:hidden;text-overflow:ellipsis;color:#ffe4a3}
+@media(max-width:820px) and (orientation:portrait){
+  .spect-room-view:is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout):has(>.bj-room-side){grid-template-rows:minmax(0,1fr) minmax(0,32%)}
+  :is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout) .bj-room-settings-actions{padding:3px}
+  :is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout)>.bj-room-side{overflow:auto}
+  :is(.network-roulette-layout,.network-dice-layout,.network-slots-layout,.network-mines-layout) .bj-room-chat{min-height:115px}
+}
+.roulette-room-table:has(.roulette-voice){row-gap:8px;padding-block:4px}

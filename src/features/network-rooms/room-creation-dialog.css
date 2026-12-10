@@ -14,3 +14,11 @@
 @media (prefers-reduced-motion:reduce){.network-room-creation::backdrop{animation:none}}
 .network-room-creation .network-bot-setup{grid-column:1/-1}
 .network-room-creation .network-bot-setup fieldset:disabled{opacity:.7}
+
+.network-room-creation .room-name-field{display:grid;min-width:0;gap:4px}
+.network-room-creation .room-name-field label{display:block}
+.network-room-creation .room-name-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,43%);align-items:stretch;gap:6px;min-width:0}
+.network-room-creation .room-name-controls input{width:100%}
+.network-room-creation .room-name-generator{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:10px;line-height:1.15;padding:4px 6px;min-width:0;min-height:30px;white-space:normal}
+.network-room-creation .room-name-generator svg{flex:none}
+.network-room-creation .room-name-field .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

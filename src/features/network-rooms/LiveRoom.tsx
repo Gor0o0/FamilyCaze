@@ -16,6 +16,7 @@ import {PokerLines,usePokerExpressions,pokerSpecialArt,riverCue,handPayoutCue} f
 import {GameSpecial,useGameSpecial} from '../spectator-alpha/GameSpecial'
 import {BlackjackRoomSidebar} from './BlackjackRoomSidebar'
 import {GameBoard} from './GameBoard'
+import {RouletteHud} from './RouletteHud'
 import {ReactionFlights} from './ReactionFlights'
 import {gameLabels,isTable,isTimed} from './games'
 import {matchRules} from './sessionScoring'
@@ -199,7 +200,11 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
           })}
         </div>
   )
-  const pokerRoom=room.game==='poker', blackjackRoom=room.game==='blackjack'
+  const pokerRoom=room.game==='poker', blackjackRoom=room.game==='blackjack', rouletteRoom=room.game==='roulette'
+  const diceRoom=room.game==='dice', slotsRoom=room.game==='slots', minesRoom=room.game==='mines', integratedRoom=rouletteRoom||diceRoom||slotsRoom||minesRoom
+  const slotsFull=slotsRoom&&!!room.slotsAttendance&&room.slotsAttendance.count>=room.slotsAttendance.max
+  const multiplayerDice=room.state?.kind==='dice'?room.state.multiplayer:undefined
+  const multiplayerMines=room.state?.kind==='mines'?room.state.minesLobby:undefined
   const blackjackState=room.state?.kind==='blackjack'?room.state:undefined
   const blackjackAuto=!!blackjackState?.stage&&blackjackState.round>0&&!room.canStart
   const nextBlackjackDeal=blackjackState?.nextDealAt
@@ -213,11 +218,12 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
   const controls=<fieldset className={pokerRoom?"poker-dock-fields":blackjackRoom?"bj-live-fields":"spect-panel-body"} disabled={controlsPaused} style={{border:0,margin:0}}>
         {pokerRoom&&active&&<div className="poker-dock-status">{turnStatus}{clock}</div>}
         {hand?.result && matchWinner===null && <PokerHandSummary result={hand.result} players={dealtPlayers} cards={hand.shownCards}/>}
-        {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{table && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10} onClick={()=>act('watch')}>Watch room</button></>}
+        {visitor && <>{sessions>=10 && <p>Ten active sessions. Close one to enter.</p>}{slotsFull&&<p role="status">Комната заполнена: {room.slotsAttendance?.count} из {room.slotsAttendance?.max} участников.</p>}{(table||multiplayerDice||multiplayerMines) && <button className="spect-primary" disabled={!room.canSit || sessions>=10} onClick={()=>act('join')}>Join as player</button>}<button className="spect-secondary" disabled={sessions>=10||slotsFull} onClick={()=>act('watch')}>Watch room</button></>}
         {outOfChips && <p>{matchWinner!==null?'У тебя закончились фишки. Партия завершена.':'У тебя закончились фишки. Можно остаться и смотреть, как доиграют остальные.'}</p>}
         {owner && botAuto && !active && <button className="spect-secondary" onClick={()=>act('pauseBots',{value:room.pokerTempo==='autoplay'})}>{room.pokerTempo==='paused'?'Продолжить игру ботов':'Пауза между раздачами'}</button>}
         {owner && table && !active && !botAuto && !blackjackAuto && matchWinner===null && <button className="spect-primary" disabled={!room.canStart} onClick={()=>act('start')}>{room.game==='mahjong'?'Deal tiles':hand?.result?'Следующая раздача':'Deal hand'}</button>}
         {table && room.role==='player' && !active && (!blackjackAuto||!own?.ready) && matchWinner===null && <button className="spect-primary" aria-pressed={own?.ready} onClick={()=>act('ready',{value:!own?.ready})}>{own?.ready?'Cancel ready':'Ready'}</button>}
+        {spectator&&(multiplayerDice||multiplayerMines)&&room.canSit&&<button className="spect-primary" onClick={()=>act('sit')}>Занять место</button>}
         {spectator && table && <><p>{room.offered?'Seat offered · '+Math.max(0,Math.ceil((room.offered-Date.now())/1000))+' s':room.queued?'Queue #'+room.queued:'Spectator'}</p>
           {(room.offered || room.canSit) && <button className="spect-primary" onClick={()=>act('sit')}>Take seat</button>}
           {!room.canSit && <button className="spect-secondary" onClick={()=>act(room.queued?'cancel':'queue')}>{room.queued?'Leave queue':'Join queue'}</button>}</>}
@@ -226,8 +232,8 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
         {!blackjackRoom && room.state && 'turn' in room.state && active && <p role="status">{room.state.turn===room.seat?'Your turn':'Turn · '+(room.seats[room.state.turn!]?.name??'')}</p>}
         {own?.leaving && room.game==='mahjong' && <p>Finish your turns. Your seat will be released after this hand.</p>}
         {owner && hand?.result && <>{reset ? <><p>Reset all stacks and blinds for a new match?</p><button className="spect-primary" onClick={()=>{setReset(false);void act('newMatch')}}>Reset match</button><button className="spect-secondary" onClick={()=>setReset(false)}>Cancel</button></>:<button className="spect-secondary" onClick={()=>setReset(true)}>New match…</button>}</>}
-        {timer && <p>{room.phase==='round'?'You can register for the next round.':'Waiting for the owner to start a round.'}</p>}
-        {timer && owner && room.phase!=='round' && <button className="spect-primary" onClick={()=>act('startTimed')}>{room.phase==='lobby'?'Start round':'Start next round'}</button>}
+        {timer && room.game!=='roulette' && <p>{room.phase==='round'?'You can register for the next round.':'Waiting for the owner to start a round.'}</p>}
+        {timer && room.game!=='roulette' && owner && room.phase!=='round' && <button className="spect-primary" onClick={()=>act('startTimed')}>{room.phase==='lobby'?'Start round':'Start next round'}</button>}
         {error && !blackjackRoom && <p role="alert">{error}</p>}
       </fieldset>
   const invitation=invite&&<>
@@ -246,6 +252,18 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
       <form onSubmit={e=>{e.preventDefault();if(message.trim()){void act('message',{text:message});setMessage('')}}}><label>Message<input value={message} maxLength={200} onChange={e=>setMessage(e.target.value)}/></label><button className="spect-secondary" disabled={controlsPaused||!message.trim()}>Send</button></form></details>
     {roomActions}
   </div>
+  const sessionProgressBody=<div className="spect-panel-body">
+          <p>{multiplayerDice?'Общий бросок. Каждая ставка меняет только счёт этого стола.':multiplayerMines?'У каждого своё поле. Очки считаются отдельно.':matchRules[room.game]}</p>
+          <strong aria-label="Completed rounds">{room.session.completed} completed {room.game==='poker'?(room.session.completed===1?'hand':'hands'):(room.session.completed===1?'round':'rounds')}</strong>
+          {room.session.scores.length>0&&<ol>{room.session.scores.map((entry,i)=><li key={entry.name+i}><span>{entry.name}</span><b>{entry.score} {room.session.unit}</b></li>)}</ol>}
+        </div>
+  const rouletteHud=integratedRoom&&(!multiplayerMines||multiplayerMines.personal)?<RouletteHud completed={room.session.completed}
+    progress={sessionProgressBody}/>:undefined
+  const rouletteVoice=integratedRoom&&!visitor?<PokerLines character={character}
+    lines={owner||((multiplayerDice||multiplayerMines)&&room.seat>=0)||(room.state?.kind==='roulette'&&(room.state.current||room.state.next))?lines:[]}
+    disabled={controlsPaused} onSay={text=>void act('message',{text,line:true})} onReact={symbol=>void act('react',{symbol})}/>:null
+  const rouletteSettings=<>{invitation}{roomActions}</>
+  const rouletteNotice=integratedRoom?(visitor||(multiplayerDice||multiplayerMines)&&spectator&&room.canSit?controls:error?<p className="roulette-room-error" role="alert">{error}</p>:undefined):undefined
   const blackjackTools=blackjackRoom&&!visitor?<TableTools watchers={room.watchers} players={room.players} capacity={room.capacity} onDismiss={()=>setCopied(false)}>
     <div className="spect-panel-body">{invitation??<p>Приглашение доступно хозяину комнаты.</p>}</div>
   </TableTools>:null
@@ -255,8 +273,8 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
     <header className="spect-titlebar"><div><Spade/><div><h1 id="spect-title">{room.name}</h1><p>{game} · {rule?.short} {room.host}{room.visibility==='private'?' · Invite only':''}</p></div></div><b>{room.role.toUpperCase()}</b></header>
     <RoomNav game={game} rule={rule} role={room.role}/>
     {offline && <div className="network-reconnect-notice"><span role="status"><b>Connection interrupted. Reconnecting…</b> {active?'The turn timer keeps running on the server.':'Your last view stays visible.'}</span><button className="spect-secondary" onClick={()=>retry.current()}>Retry now</button></div>}
-    <div className="spect-grid"><div className={pokerRoom?"spect-room-view network-poker-layout":blackjackRoom?"spect-room-view network-bj-layout":"spect-room-view"}>
-      {room.game!=='poker'?<GameBoard room={room} busy={controlsPaused} controls={blackjackRoom?controls:undefined} voice={blackjackVoice} clock={blackjackRoom?blackjackClock:undefined} controlError={blackjackRoom?error:undefined} play={body=>void act('play',body)}/>:<section className="spect-stage network-poker-screen spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}><div className="poker-playfield">
+    <div className="spect-grid"><div className={pokerRoom?"spect-room-view network-poker-layout":blackjackRoom?"spect-room-view network-bj-layout":rouletteRoom?"spect-room-view network-roulette-layout":diceRoom?"spect-room-view network-dice-layout":slotsRoom?"spect-room-view network-slots-layout":minesRoom?"spect-room-view network-mines-layout":"spect-room-view"}>
+      {room.game!=='poker'?<GameBoard room={room} busy={controlsPaused} controls={blackjackRoom?controls:undefined} voice={integratedRoom?rouletteVoice:blackjackVoice} clock={blackjackRoom?blackjackClock:undefined} controlError={blackjackRoom?error:undefined} startTimed={rouletteRoom?()=>void act('startTimed'):undefined} roomHud={rouletteHud} roomNotice={rouletteNotice} play={body=>void act('play',body)}/>:<section className="spect-stage network-poker-screen spect-poker spect-table-poker poker-classic poker-focus-table poker-symmetric-table" data-poker-seats={room.capacity}><div className="poker-playfield">
         <div className="spect-stage-top"><strong className="spect-tag">{hand?'Hand '+room.serial:'Lobby'}</strong>{visitor&&<span className="spect-tag"><Users size={14}/>{room.players} / {room.capacity}</span>}</div>
         {hand?.result && matchWinner!==null?<PokerResult key={room.serial} animate={played.current===room.serial} poker={{result:hand.result,cards:hand.shownCards}} cards={hand.board} players={dealtPlayers} underlay={felt}
           champion={{seat:matchWinner,hands:room.serial,chips:hand.matchWinnerChips??0}}/>:felt}
@@ -267,13 +285,10 @@ function LiveRoom({id,inviteKey}:{id:string;inviteKey?:string}){
       </div><section className="poker-dock" aria-label="Управление покером" data-live={active} data-your-turn={!!legal}>{controls}</section>
       {!visitor&&<TableTools watchers={room.watchers} players={room.players} capacity={room.capacity} onDismiss={resetTableTools}>{tableTools}</TableTools>}
       </section>}
-      {blackjackRoom?!visitor&&<BlackjackRoomSidebar room={room} settings={roomActions} tableTools={blackjackTools} confirming={confirmClose} paused={controlsPaused} send={text=>act('message',{text})}/>:<aside className="spect-side">{!pokerRoom&&<section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2>{controls}</section>}
+      {integratedRoom?(!visitor&&<BlackjackRoomSidebar room={room} settings={rouletteSettings} tableTools={null}
+        confirming={confirmClose} paused={controlsPaused} send={text=>act('message',{text})}/>):blackjackRoom?!visitor&&<BlackjackRoomSidebar room={room} settings={roomActions} tableTools={blackjackTools} confirming={confirmClose} paused={controlsPaused} send={text=>act('message',{text})}/>:<aside className="spect-side">{!pokerRoom&&<section className="spect-panel"><h2><Spade size={15}/> {room.phase==='result'?'Result':room.phase==='lobby'?'Lobby':'Actions'}</h2>{controls}</section>}
       <section className="spect-panel network-match-sheet" aria-label="Session progress"><h2><Star size={15}/> Session progress</h2>
-        <div className="spect-panel-body">
-          <p>{matchRules[room.game]}</p>
-          <strong aria-label="Completed rounds">{room.session.completed} completed {room.game==='poker'?(room.session.completed===1?'hand':'hands'):(room.session.completed===1?'round':'rounds')}</strong>
-          {room.session.scores.length>0&&<ol>{room.session.scores.map((entry,i)=><li key={entry.name+i}><span>{entry.name}</span><b>{entry.score} {room.session.unit}</b></li>)}</ol>}
-        </div></section>
+        {sessionProgressBody}</section>
       {hand && <PokerJournalEntries events={hand.journal} round={room.serial} players={dealtPlayers} seat={room.seat}/>}
       {!pokerRoom && !visitor && <section className="spect-panel"><h2><Users size={15}/> Table · {room.watchers} watching</h2>{tableTools}</section>}</aside>}
     </div></div>

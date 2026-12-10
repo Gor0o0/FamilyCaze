@@ -41,8 +41,11 @@ function soloPlay(room,b,random,check){
       check(!b.kind||b.kind==='begin','Start another round first')
       if(room.game==='dice'){
         check(['under','seven','over'].includes(b.pick),'Choose a prediction',400)
-        s.dice=[...rollDice(random)];s.pick=b.pick
-      }else if(room.game==='slots')s.symbols=spinSlots(random)
+        s.dice=[...rollDice(random)];s.pick=b.pick;s.rerolledDie=undefined
+      }else if(room.game==='slots'){
+        s.symbols=spinSlots(random);s.slotsLastHeld=[]
+        s.slotsReelTurns=(s.slotsReelTurns??[0,0,0]).map(n=>n+1)
+      }
       else{
         check(['low','high','peak'].includes(b.pick),'Choose a sector prediction',400)
         s.pick=b.pick;s.sector=spinWheel(random);s.spinCount=(s.spinCount??0)+1
@@ -52,13 +55,17 @@ function soloPlay(room,b,random,check){
     }
     if(room.game==='dice'){
       check(b.kind==='bank'||b.kind==='reroll'&&[0,1].includes(b.die),'Keep the dice or reroll one die')
-      if(b.kind==='reroll')s.dice[b.die]=rollDice(random)[0]
+      if(b.kind==='reroll'){s.dice[b.die]=rollDice(random)[0];s.rerolledDie=b.die}
       const sum=s.dice[0]+s.dice[1]
       points=diceBand(sum)===s.pick?(s.pick==='seven'?4:2):0
       result=s.dice.join(' + ')+' = '+sum+(b.kind==='reroll'?' · rerolled':' · kept')
     }else if(room.game==='slots'){
       check(b.kind==='bank'||b.kind==='respin'&&Array.isArray(b.hold)&&b.hold.length<=2&&new Set(b.hold).size===b.hold.length&&b.hold.every(i=>[0,1,2].includes(i)),'Collect or hold up to two reels')
-      if(b.kind==='respin')s.symbols=spinSlots(random).map((symbol,i)=>b.hold.includes(i)?s.symbols[i]:symbol)
+      if(b.kind==='respin'){
+        s.symbols=spinSlots(random).map((symbol,i)=>b.hold.includes(i)?s.symbols[i]:symbol)
+        s.slotsLastHeld=b.hold
+        s.slotsReelTurns=(s.slotsReelTurns??[0,0,0]).map((n,i)=>b.hold.includes(i)?n:n+1)
+      }
       points=slotCombination(s.symbols)
       result=s.symbols.join(' · ')+(b.kind==='respin'?' · respun':' · collected')
     }else{
@@ -307,13 +314,23 @@ export function clockRoster(room){
 export function otherView(room,id){
   const s=room.state
   if(solos.includes(room.game)){
-    return {score:s.score,round:s.round,history:s.history,dice:s.dice,symbols:s.symbols,sector:s.sector,
-      opened:s.opened,hit:s.hit,pick:s.pick,pending:!!s.pending,spinCount:s.spinCount??s.round,banked:!!s.banked,finished:!!s.banked||s.hit!==null||s.opened.length===22}
+    return {score:s.score,round:s.round,history:s.history,dice:s.dice,symbols:s.symbols,sector:s.sector,...(room.game==='dice'?{rerolledDie:s.rerolledDie}:{}),...(room.game==='slots'?{slotsReelTurns:s.slotsReelTurns,slotsLastHeld:s.slotsLastHeld}:{}),
+      opened:s.opened,hit:s.hit,...(room.game==='mines'&&s.hit!==null?{visibleMines:s.mines}:{}),pick:s.pick,pending:!!s.pending,spinCount:s.spinCount??s.round,banked:!!s.banked,finished:!!s.banked||s.hit!==null||s.opened.length===22}
   }
   if(timed.includes(room.game)){
     const c=clock(room), entries=s.entries.get(id)??[]
     const current=entries.find(e=>e.round===c.number),next=entries.find(e=>e.round===c.number+1)
+    const roulettePlayers=room.game==='roulette'?[...room.members].flatMap(([player,profile])=>{
+      const rounds=s.entries.get(player)??[]
+      const entry=rounds.find(e=>e.round===c.number)
+      const queued=rounds.some(e=>e.round===c.number+1)
+      if(player!==room.owner&&!entry&&!queued)return []
+      // Show participation, never somebody else's prediction.
+      return [{id:player,name:profile.name,character:profile.character,host:player===room.owner,mine:player===id,
+        active:!!entry,queued,...(entry&&c.done?{points:roulettePredictionPoints(entry.pick,c.slot)}:{})}]
+    }):undefined
     return {round:c.number,done:c.done,seconds:c.seconds,slot:c.number>0&&c.done&&room.game==='roulette'?c.slot:null,
+      ...(roulettePlayers?{roulettePlayers}:{}),
       crashed:room.game==='crash'&&c.crashed,multiplier:room.game==='crash'?c.multiplier:null,
       current:!!current,pick:current?.pick,next:!!next,nextPick:next?.pick,nextTarget:next?.target,target:current?.target,landing:landingFor(current,c),
       points:current&&c.done?(room.game==='roulette'?roulettePredictionPoints(current.pick,c.slot):flightPoints(current,c)):undefined,

@@ -1,0 +1,54 @@
+.spect-stage.network-game-board.spect-slots{container-type:inline-size;justify-content:flex-start;gap:7px;min-height:0}
+.spect-stage.spect-slots.network-game-board .spect-stage-top{position:relative;inset:auto;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.slots-room-table{display:grid;grid-template-rows:minmax(0,1fr);flex:1 0 auto;width:100%;min-width:0;color:#ffefdc}
+.slots-room-mode{min-width:0;text-align:center;font-size:.68rem;line-height:1.2;letter-spacing:.1em;color:#edc288;font-weight:800}
+.slots-room-main{display:grid;grid-template-columns:minmax(0,2.08fr) minmax(135px,1fr);gap:clamp(7px,1.4cqw,14px);padding-inline-start:clamp(12px,8.5cqw,75px);padding-block-start:8px}
+.slots-machine,.slots-journal{min-width:0;border:1px solid #b88760;border-radius:9px}
+.slots-machine{padding:7px;background:linear-gradient(180deg,#7c293f,#432139);box-shadow:inset 0 0 0 2px #c389754d,0 6px 16px #21101fe0}
+.slots-machine>header{display:flex;align-items:center;justify-content:space-between;gap:5px;border:1px solid #edba768c;border-radius:5px 5px 2px 2px;padding:4px 9px;background:linear-gradient(180deg,#6f2840,#411d31);color:#ffdc91}
+.slots-machine>header strong{letter-spacing:.16em;font-size:clamp(15px,3cqw,32px);text-align:center;text-shadow:0 2px #31182d,0 0 14px #fca24e8c}
+.slots-machine-body{display:grid;gap:8px;margin-top:5px;padding:clamp(7px,1.7cqw,17px);border:1px solid #ab725b;border-radius:4px;background:linear-gradient(170deg,#361e30,#241a27)}
+.slots-machine-reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1cqw,10px)}
+.slots-machine-reel{display:grid;gap:4px;min-width:0;text-align:center}
+.slots-reel-number{font-size:.64rem;letter-spacing:.15em;font-weight:750;color:#efc38f}
+.slots-reel-window{display:grid;place-items:center;position:relative;min-width:0;height:clamp(62px,13cqw,130px);overflow:hidden;border:2px solid #be8963;border-radius:5px;background:linear-gradient(180deg,#b98978 0%,#ffe8d4 29%,#fff5dc 70%,#bd8a74 100%);box-shadow:inset 0 0 11px #4e253b9a}
+.slots-reel-window::after{content:'';position:absolute;inset:50% 0 auto;border-top:1px dashed #9c584545;pointer-events:none}
+.slots-machine-reel[data-held=true] .slots-reel-window{border-color:#ffdb8d;box-shadow:0 0 10px #f0ad5288,inset 0 0 11px #4e253b77}
+.slots-machine-body[data-winning=true] .slots-reel-window::after{border-color:#a44c5a95}
+.slots-reel-symbol{font-family:Georgia,serif;font-size:clamp(28px,10cqw,95px);line-height:1;font-weight:900;color:#4f2942;text-shadow:0 2px #fff3ea}
+.slots-reel-symbol:is([data-symbol='♥'],[data-symbol='◆']){color:#a12750}
+.slots-reel-symbol:is([data-symbol='★'],[data-symbol='7']){color:#884823}
+.slots-reel-symbol[data-spun=true]{animation:slots-reel-drop calc(310ms + var(--reel-index,0)*90ms) both cubic-bezier(.16,.77,.24,1)}
+@keyframes slots-reel-drop{0%{transform:translateY(-110%) scaleY(1.25);filter:blur(4px);opacity:0}70%{transform:translateY(7%) scaleY(.95);filter:blur(0);opacity:1}to{transform:none}}
+.slots-hold{display:flex;justify-content:center;align-items:center;gap:4px;min-height:28px;min-width:0;padding:2px;background:#562e42;border:1px solid #ad787879;border-radius:4px;color:#ffe1b9;font:inherit;font-size:.72rem}
+button.slots-hold{cursor:pointer}button.slots-hold[aria-pressed=true]{border-color:#ffcf79;background:#75503f;color:#fff4c6}
+button.slots-hold:disabled{opacity:.55;cursor:default}
+.slots-machine-controls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.slots-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:1 1 124px}
+.slots-viewer-status{font-size:.75rem;color:#eed0bc}
+.slots-machine-column{display:grid;grid-template-rows:auto minmax(100px,1fr);gap:clamp(7px,1.3cqw,14px);min-width:0}
+.slots-machine-result{margin:0;text-align:center;color:#ffdfaa;font-size:.78rem}
+.slots-rail{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.slots-corner-art{min-height:0;min-width:0;pointer-events:none;background:url("./slots-corner.svg") center bottom / contain no-repeat;opacity:.82}
+.slots-roster{display:flex;flex-direction:column;align-self:start;gap:6px;max-height:clamp(150px,calc(100vh - 350px),465px);overflow:auto;list-style:none;padding:0 1px;margin:0;min-width:0}
+.slots-roster li{display:flex;align-items:center;gap:7px;min-width:0;flex-shrink:0;width:75%;align-self:flex-end;padding:7px 8px;border:1px solid #bc85885c;border-radius:4px;background:#653b515e}
+.slots-roster li[data-player=true]{border-color:#e1b06d;background:#7d4a3e80}
+.slots-roster-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:4px;overflow:hidden;background:#4f2942}
+.slots-roster-avatar img{width:100%;height:100%;object-fit:cover}
+.slots-roster li>span:last-child{display:grid;gap:1px;min-width:0}
+.slots-roster li b{font-size:.77rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slots-roster li small,.slots-journal p{margin:0;color:#efd3c4;font-size:.72rem}
+.slots-roster-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slots-room-voice{justify-self:end;width:max-content;max-width:100%;margin-block-start:5px}
+.slots-journal{margin-block-end:12px;background:linear-gradient(145deg,#442138,#29182d);overflow:visible}
+.slots-journal header{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:38px;padding:4px 8px;border-radius:7px 7px 0 0;background:#64364b66;border-bottom:1px solid #ab746c66}
+.slots-journal header h2{margin:0;font-size:clamp(13px,1.8cqw,17px);color:#ffe1b4}
+.slots-journal header>div{display:flex;align-items:center;gap:6px;font-size:.74rem;white-space:nowrap}
+.slots-journal ol{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;list-style:none;padding:6px;margin:0;max-height:111px;overflow:auto}
+.slots-journal li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:3px 6px;border:1px solid #ab746c55;border-radius:4px;background:#512d4677;font-size:.72rem}
+.slots-journal li b{font-size:1rem}
+.slots-journal li strong[data-win=true]{color:#ffdc81}
+.slots-journal p{padding:8px}
+@container(max-width:550px){.slots-journal ol{grid-template-columns:1fr}}
+@container(max-width:440px){.slots-room-main{grid-template-columns:1fr;padding:0}.slots-rail{display:grid;grid-template-rows:auto auto}.slots-journal{margin-block-end:7px}.slots-roster{max-height:230px}.slots-corner-art{display:none}.slots-room-mode{font-size:.54rem;letter-spacing:.05em}}
+@media(prefers-reduced-motion:reduce){.slots-reel-symbol[data-spun=true]{animation:none}}

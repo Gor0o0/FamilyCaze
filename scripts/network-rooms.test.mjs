@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {roomMiddleware} from '../server/rooms.mjs'
+import {DICE_BET_MS,DICE_RESULT_MS} from '../server/dice-multiplayer.mjs'
 import {startHoldem,playHoldem} from '../src/features/spectator-alpha/holdem.ts'
 
 async function service(t, options, store){
@@ -81,12 +82,50 @@ for(const rule of ['holdem','omaha']){
     assert.equal((await guest.request()).history[0].id,r.id)
   })
 }
+test('active room names are unique across games, players and visibility',async t=>{
+  const person=await service(t), [owner,guest]=await Promise.all([person(),person()])
+  const table={name:'Café Nord',game:'roulette',visibility:'private'}
+  const room=await owner.request('',table,201)
+  assert.deepEqual((await guest.request()).rooms,[])
+  const collision=await guest.request('',{game:'dice',name:'  CAFE\u0301   NORD '},409)
+  assert.equal(collision.error,'That room name is already taken. Choose another name.')
+  await owner.request('',table,409)
+  await owner.request('/'+room.id,{action:'close'})
+  const reused=await guest.request('',{game:'dice',name:'  CAFÉ   NORD '},201)
+  assert.equal(reused.name,'CAFÉ NORD')
+  assert.notEqual(reused.id,room.id)
+})
+
+test('simultaneous room creation admits only one matching name',async t=>{
+  const person=await service(t), [owner,guest]=await Promise.all([person(),person()])
+  const requests=await Promise.allSettled([
+    owner.request('',{game:'dice',name:'Лунный зал'},201),
+    guest.request('',{game:'roulette',name:'ЛУННЫЙ ЗАЛ'},201)
+  ])
+  assert.equal(requests.filter(r=>r.status==='fulfilled').length,1)
+  assert.match(requests.find(r=>r.status==='rejected').reason.message,/room name is already taken/)
+  assert.equal((await owner.request()).rooms.length,1)
+})
+
+test('generated room names avoid occupied names and the current input',async t=>{
+  const person=await service(t), [owner,guest]=await Promise.all([person(),person()])
+  const next=async current=>(await guest.request('/suggest-name?'+new URLSearchParams({current}))).name
+  const name=await next('')
+  assert.ok(name.length>=2&&name.length<=32)
+  assert.notEqual(await next(name.toUpperCase()),name)
+  await owner.request('',{game:'dice',name,visibility:'private'},201)
+  const generated=await next('')
+  assert.notEqual(generated,name)
+  assert.deepEqual((await guest.request()).rooms,[])
+  assert.equal((await guest.request('',{game:'roulette',name:generated},201)).name,generated)
+})
+
 test('participant limit includes owned and watched rooms, releases on close',async t=>{
   const person=await service(t), owner=await person(), watcher=await person()
   const create={name:'Table',capacity:2,rule:'holdem',game:'poker'}
   const rooms=[]
   for(let i=0;i<10;i++) {
-    const room=await owner.request('',create,201)
+    const room=await owner.request('',{...create,name:'Table '+(i+1)},201)
     rooms.push(room.id)
     await watcher.request('/'+room.id,{action:'watch'})
   }
@@ -95,6 +134,126 @@ test('participant limit includes owned and watched rooms, releases on close',asy
   await owner.request('/'+rooms[0],{action:'close'})
   await watcher.request('',create,201)
   assert.equal((await watcher.request()).rooms.filter(r=>r.joined).length,10)
+})
+
+test('Dice selects solo by capacity and resolves simultaneous stakes at server deadlines',async t=>{
+  let at=1000
+  const person=await service(t,{now:()=>at})
+  const [host,guest,viewer]=await Promise.all([person(),person(),person()])
+  const solo=await host.request('',{game:'dice',name:'One seat',capacity:1},201)
+  assert.equal(solo.state.multiplayer,undefined)
+  await guest.request('/'+solo.id,{action:'join'},409)
+  await host.request('',{game:'dice',name:'Invalid seats',capacity:7},400)
+  const table=await host.request('',{game:'dice',name:'Shared Dice',capacity:2},201)
+  const path='/'+table.id, bet=(pick,round=1)=>({action:'play',kind:'diceBet',round,pick})
+  assert.equal(table.capacity,2)
+  assert.equal(table.state.multiplayer.deadline,at+DICE_BET_MS)
+  assert.equal((await guest.request(path,{action:'join'})).role,'player')
+  await viewer.request(path,{action:'join'},409)
+  await viewer.request(path,{action:'watch'})
+  await viewer.request(path,bet('under'),403)
+  await host.request(path,bet('over'))
+  await host.request(path,bet('under'))
+  await guest.request(path,bet('seven'))
+  await guest.request(path,{action:'play',kind:'cancelDiceBet',round:1})
+  await guest.request(path,bet('over'))
+  const waiting=(await viewer.request(path)).state
+  assert.equal(waiting.multiplayer.placed.length,2)
+  assert.equal(waiting.multiplayer.pick,undefined)
+  assert.equal(waiting.dice,undefined)
+  assert.equal((await host.request(path)).state.multiplayer.pick,'under')
+  at+=DICE_BET_MS-1
+  assert.equal((await host.request(path)).state.multiplayer.stage,'betting')
+  at++
+  await guest.request(path,bet('seven'),409)
+  const [h,g,v]=await Promise.all([host.request(path),guest.request(path),viewer.request(path)])
+  assert.equal(h.state.multiplayer.stage,'result')
+  assert.deepEqual(h.state.dice,g.state.dice)
+  assert.deepEqual(g.state.dice,v.state.dice)
+  assert.equal(v.state.multiplayer.lastResult,undefined)
+  const sum=h.state.dice[0]+h.state.dice[1]
+  assert.deepEqual(h.state.multiplayer.lastResult,{pick:'under',won:sum<7,delta:sum<7?1:-1})
+  assert.deepEqual(g.state.multiplayer.lastResult,{pick:'over',won:sum>7,delta:sum>7?1:-1})
+  assert.equal(h.session.completed,1)
+  assert.equal(h.session.scores.reduce((n,x)=>n+x.rounds,0),2)
+  assert.deepEqual(h.session,g.session)
+  at+=DICE_RESULT_MS
+  await host.request(path,bet('seven',1),409)
+  assert.equal((await guest.request(path)).state.multiplayer.round,2)
+  await guest.request(path,bet('seven',2))
+  at+=DICE_BET_MS
+  const second=await guest.request(path)
+  assert.equal(second.session.completed,2)
+  assert.equal(second.state.history.length,2)
+  assert.equal(second.state.score,g.state.multiplayer.lastResult.delta+(second.state.dice[0]+second.state.dice[1]===7?3:-1))
+  assert.equal((await host.request(path)).state.multiplayer.lastResult,undefined)
+  at+=120000
+  assert.equal((await viewer.request(path)).state.multiplayer.stage,'idle')
+  assert.equal((await host.request(path)).state.multiplayer.stage,'betting')
+  assert.equal((await host.request(path)).session.completed,2)
+})
+
+test('Slots admits a host and seven viewers; leaving frees one slot',async t=>{
+  const person=await service(t)
+  const [host,...audience]=await Promise.all(Array.from({length:9},person))
+  const room=await host.request('',{game:'slots',name:'Full house'},201)
+  const path='/'+room.id
+  assert.deepEqual(room.slotsAttendance,{count:1,max:8})
+  await Promise.all(audience.slice(0,7).map(guest=>guest.request(path,{action:'watch'})))
+  const full=await host.request(path)
+  assert.equal(full.slotsViewers.length,7)
+  assert.deepEqual(full.slotsAttendance,{count:8,max:8})
+  assert.equal(full.seats.length,1)
+  await audience[0].request(path,{action:'watch'})
+  await audience[7].request(path,{action:'watch'},409)
+  const preview=await audience[7].request(path)
+  assert.equal(preview.slotsViewers,undefined)
+  await audience[0].request(path,{action:'leave'})
+  await audience[7].request(path,{action:'watch'})
+  const replay=await host.request(path)
+  assert.deepEqual(replay.slotsAttendance,{count:8,max:8})
+  assert.ok(replay.slotsViewers.some(viewer=>viewer.id===audience[7].id))
+  assert.ok(replay.slotsViewers.every(viewer=>viewer.id!==audience[0].id))
+})
+
+test('multiplayer Mines keeps independent fields and publishes only status',async t=>{
+  const person=await service(t)
+  const [host,guest,viewer]=await Promise.all([person(),person(),person()])
+  const initial=await host.request('',{game:'mines',name:'Independent fields',capacity:2},201)
+  const path='/'+initial.id
+  const joined=await guest.request(path,{action:'join'})
+  assert.equal(joined.role,'player')
+  await viewer.request(path,{action:'watch'})
+  const play=(state,tile)=>({action:'play',revision:state.revision,fieldRevision:state.state.minesLobby.fieldRevision,tile})
+  const [a,b]=await Promise.all([host.request(path,play(initial,0)),guest.request(path,play(joined,24))])
+  assert.deepEqual(a.state.opened,[0])
+  assert.deepEqual(b.state.opened,[24])
+  assert.equal(a.state.visibleMines,undefined)
+  assert.equal(b.state.visibleMines,undefined)
+  const view=await viewer.request(path)
+  assert.equal(view.state.minesLobby.personal,false)
+  assert.deepEqual(view.state.opened,[])
+  assert.deepEqual(view.state.history,[])
+  for(const player of view.state.minesLobby.players){
+    assert.equal(player.status,'playing')
+    for(const key of ['opened','visibleMines','hit','history','fieldRevision'])assert.equal(player[key],undefined)
+  }
+  await viewer.request(path,play(view,5),403)
+  await guest.request(path,play(joined,7),409)
+  const settled=await host.request(path,{action:'play',kind:'bank',fieldRevision:a.state.minesLobby.fieldRevision})
+  assert.equal(settled.state.score,1)
+  const other=await guest.request(path)
+  assert.equal(other.state.score,0)
+  assert.equal(other.state.minesLobby.players.find(p=>p.host).status,'banked')
+  assert.equal(other.state.minesLobby.players.find(p=>p.host).points,1)
+  assert.deepEqual(other.state.opened,[24])
+  assert.equal(other.session.completed,0)
+  assert.equal(other.session.scores.length,1)
+  await guest.request(path,{action:'leave'})
+  const reseated=await guest.request(path,{action:'join'})
+  assert.equal(reseated.state.minesLobby.personal,true)
+  assert.deepEqual(reseated.state.opened,[])
+  await guest.request(path,play(other,5),409)
 })
 
 for(const game of ['dice','slots','mines','wheel-of-fortune']){
